@@ -233,6 +233,17 @@ describe("App: jornadas de autenticação simulada", () => {
     expect(
       screen.getByRole("heading", { name: "Voz e leitura" }),
     ).toBeInTheDocument();
+    const boardTab = screen.getByRole("tab", { name: "Prancha" });
+    const accountTab = screen.getByRole("tab", { name: "Minha conta" });
+    expect(boardTab).toHaveAttribute("aria-selected", "true");
+    expect(accountTab).toHaveAttribute("tabindex", "-1");
+    fireEvent.keyDown(boardTab, { key: "End" });
+    expect(accountTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Minha conta" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Voz e leitura" })).not.toBeInTheDocument();
+    fireEvent.keyDown(accountTab, { key: "ArrowRight" });
+    expect(boardTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel", { name: "Prancha" })).toBeVisible();
     navigate("Profissional");
     await act(async () => {
       await vi.dynamicImportSettled();

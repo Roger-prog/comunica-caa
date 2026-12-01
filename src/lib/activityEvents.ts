@@ -1,5 +1,5 @@
 import { normalizeVocabularyText } from "../data/pictograms";
-import type { Comunicacao } from "./database.types";
+import type { ActivityAggregate, Comunicacao } from "./database.types";
 
 export type ActivityPeriod = { from: string; to: string };
 export type ActivityEventType = Comunicacao["event_type"];
@@ -17,6 +17,24 @@ export const activityDateTime = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
 });
 const DAY_MS = 86_400_000;
+const SESSION_IDLE_MS = 30 * 60_000;
+export type ActivitySession = { id: string; lastAt: number };
+
+export function nextActivitySession(previous: ActivitySession | undefined, now = Date.now()): ActivitySession {
+  const withinSession = previous && now >= previous.lastAt && now - previous.lastAt < SESSION_IDLE_MS;
+  return { id: withinSession ? previous.id : crypto.randomUUID(), lastAt: now };
+}
+
+export function groupHistoryBySession(events: readonly Comunicacao[]) {
+  const sessions = new Map<string | null, Comunicacao[]>();
+  for (const event of events) {
+    const sessionId = event.session_id ?? null;
+    const group = sessions.get(sessionId);
+    if (group) group.push(event);
+    else sessions.set(sessionId, [event]);
+  }
+  return [...sessions];
+}
 
 export function todayInSaoPaulo(now = new Date()) {
   return dayFormatter.format(now);
@@ -74,16 +92,20 @@ export function activityInPeriod(events: readonly Comunicacao[], period: Activit
 }
 
 type SymbolCount = { id: string; label: string; custom: boolean; count: number; latest: number };
-type DailyActivity = { day: string; selections: number; messages: number };
+type DailyActivity = ActivityAggregate["days"][number];
+export type ActivitySummary = Omit<ActivityAggregate, "days"> & { byDay: Map<string, DailyActivity> };
 
-export function summarizeActivity(events: readonly Comunicacao[]) {
+export function summarizeActivity(events: readonly Comunicacao[]): ActivitySummary {
   const symbols = new Map<string, SymbolCount>();
   const categories = new Map<string, number>();
   const byDay = new Map<string, DailyActivity>();
   let selections = 0;
   let messages = 0;
   let legacy = 0;
+  const seen = new Set<string>();
   for (const event of events) {
+    if (seen.has(event.id)) continue;
+    seen.add(event.id);
     const type = eventType(event);
     if (type === "legacy_symbol") {
       legacy++;

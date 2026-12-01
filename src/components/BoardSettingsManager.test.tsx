@@ -133,6 +133,47 @@ describe("Preferências da prancha", () => {
     }), 3));
   });
 
+  it("previews the real page boundaries and moves a symbol without reordering its neighbors", async () => {
+    const original = ["agua", "mais", "eu", "ola", "comer"];
+    const data = { ...board, settings: { ...board.settings, homeSymbols: original } };
+    render(<BoardSettingsManager data={data} patientId="patient-1" onChange={vi.fn()} />);
+    switchSection("Favoritos e Início");
+    fireEvent.change(screen.getByRole("combobox", { name: "Cartões por página" }), { target: { value: "4" } });
+    expect(previewOrder()).toEqual(["Água", "Mais", "Eu", "Olá"]);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página da prévia" }));
+    expect(previewOrder()).toEqual(["Comer"]);
+    expect(screen.getByRole("button", { name: "Próxima página da prévia" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("combobox", { name: "Mover símbolo do Início" }), { target: { value: "comer" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Mover para posição no Início" }), { target: { value: "1" } });
+    expect(previewOrder()).toEqual(["Comer", "Água", "Mais", "Eu"]);
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página da prévia" }));
+    expect(previewOrder()).toEqual(["Olá"]);
+    expect(actions.save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar preferências" }));
+    expect(await screen.findByText("Preferências da prancha salvas.")).toBeVisible();
+    expect(actions.save).toHaveBeenCalledWith("patient-1", expect.objectContaining({
+      pageSize: 4, homeSymbols: ["comer", "agua", "mais", "eu", "ola"],
+    }), 3);
+  });
+
+  it("saves individualized category pagination and switch settings, with defaults for older boards", async () => {
+    const older = normalizeBoardSettings({ pageSize: 13 });
+    expect(older).toMatchObject({ pageSize: 13, categoryPageSize: 8, scanningEnabled: false, scanIntervalMs: 1500 });
+    expect(normalizeBoardSettings({ categoryPageSize: 0, scanIntervalMs: 6000 })).toMatchObject({
+      categoryPageSize: 8, scanIntervalMs: 1500,
+    });
+    render(<BoardSettingsManager data={board} patientId="patient-1" onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Habilitar varredura para acionadores" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Tempo de destaque na varredura" }), { target: { value: "750" } });
+    switchSection("Organização");
+    fireEvent.change(screen.getByRole("combobox", { name: "Categorias por página" }), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar preferências" }));
+    expect(await screen.findByText("Preferências da prancha salvas.")).toBeVisible();
+    expect(actions.save).toHaveBeenCalledWith("patient-1", expect.objectContaining({
+      scanningEnabled: true, scanIntervalMs: 750, categoryPageSize: 3,
+    }), 3);
+  });
+
   it("asks for confirmation before restoring the default home without changing favorites", async () => {
     const customized = { ...board, settings: { ...board.settings, favorites: [custom.id] } };
     render(<BoardSettingsManager data={customized} patientId="patient-1" onChange={vi.fn()} />);

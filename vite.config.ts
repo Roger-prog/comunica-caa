@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { handleBoardPhoto } from "./api/board-photo.ts";
 import { handleArasaacImage, handleArasaacSearch } from "./src/lib/arasaacProxy.ts";
+import { requirePublicSupabaseKeys } from "./src/lib/supabaseKeys.ts";
 
 function localBoardApi(mode: string): Plugin {
   function configure(server: { middlewares: Connect.Server }) {
@@ -43,14 +44,17 @@ function localBoardApi(mode: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), localBoardApi(mode)],
-  server: {
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      "/api/tts": { target: "http://127.0.0.1:8000", changeOrigin: true },
+export default defineConfig(({ mode }) => {
+  requirePublicSupabaseKeys({ ...loadEnv(mode, process.cwd(), "VITE_SUPABASE_"), ...process.env });
+  return {
+    plugins: [react(), tailwindcss(), localBoardApi(mode)],
+    server: {
+      port: 5173,
+      strictPort: true,
+      proxy: {
+        "/api/tts": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      },
     },
-  },
-  preview: { port: 4173, strictPort: true },
-}));
+    preview: { port: 4173, strictPort: true },
+  };
+});

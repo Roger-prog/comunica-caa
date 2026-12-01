@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CATALOG_PICTOGRAMS, NEEDS_PICTOGRAM_IDS, PICTOGRAMS } from "../data/pictograms";
 import { DEFAULT_BOARD_SETTINGS } from "../lib/patientBoardModel";
@@ -343,7 +343,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
 
   it("limits the initial view, searches the complete catalog and keeps the sentence across categories", () => {
     const { props } = fixture();
-    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={DEFAULT_BOARD_SETTINGS} />);
+    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{ ...DEFAULT_BOARD_SETTINGS, categoryOrder: ["animais"] }} />);
     expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(12);
     fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
@@ -488,7 +488,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
   it("no modo criança mantém os três controles principais e esconde os controles de adulto", () => {
     const { props } = fixture();
     render(<CommunicationBoard {...props} isChildMode />);
-    expect(screen.queryByRole("button", { name: "Página anterior" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Página anterior" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Próxima página" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Ops, remover último" })).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
@@ -528,7 +528,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
     fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
-    expect(screen.queryByRole("button", { name: "Próxima página" })).not.toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Paginação de categorias" })).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole("group", { name: "Áreas da prancha" }), { key: "Escape" });
     expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voltar a página" })).toBeEnabled();
@@ -600,6 +600,112 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(composer.getByText("Água")).toBeInTheDocument();
     expect(props.onSelect).toHaveBeenCalledTimes(2);
     expect(props.onPlayback).not.toHaveBeenCalled();
+  });
+
+  it("pagina categorias sem alterar a ordem salva e retoma a mesma página ao voltar", () => {
+    const { props } = fixture();
+    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{
+      ...DEFAULT_BOARD_SETTINGS, categoryPageSize: 2,
+      enabledCategories: ["animais", "pessoas", "sentimentos"],
+      categoryOrder: ["pessoas"], favoriteCategories: ["sentimentos"], categoryImages: { animais: 7114 },
+    }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
+    fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
+    const pager = within(screen.getByRole("group", { name: "Paginação de categorias" }));
+    const back = pager.getByRole("button", { name: "Página anterior" });
+    const next = pager.getByRole("button", { name: "Próxima página" });
+    const cards = within(screen.getByRole("group", { name: "Categorias disponíveis" }));
+    expect(cards.getAllByRole("button").map((button) => button.textContent)).toEqual(["Pessoas", "Sentimentos"]);
+    expect(cards.getByRole("button", { name: "Sentimentos" })).toHaveAccessibleDescription("Categoria favorita");
+    expect(back).toBeDisabled();
+    fireEvent.click(next);
+    expect(next).toBeDisabled();
+    expect(pager.getByRole("status")).toHaveTextContent("Página 2 de 2");
+    expect(cards.getAllByRole("button")).toHaveLength(1);
+    const animals = cards.getByRole("button", { name: "Animais" });
+    expect(animals.querySelector("img")).toHaveAttribute("src", "/api/arasaac-image?id=7114");
+    fireEvent.click(animals);
+    expect(screen.getByRole("button", { name: "Falar Gato" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar a página" }));
+    expect(pager.getByRole("status")).toHaveTextContent("Página 2 de 2");
+    expect(screen.getByRole("button", { name: "Animais" })).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeVisible();
+  });
+
+  it("varre com foco real, aciona apenas uma vez por tecla e deixa o toque convencional disponível", () => {
+    vi.useFakeTimers();
+    const advance = (time: number) => act(() => vi.advanceTimersByTime(time));
+    const { props } = fixture();
+    const settings = { ...props.settings!, homeSymbols: ["agua", "mais"], scanningEnabled: true, scanIntervalMs: 500 };
+    try {
+      render(<CommunicationBoard {...props} settings={settings} isChildMode />);
+      const water = screen.getByRole("button", { name: "Falar Água" });
+      const more = screen.getByRole("button", { name: "Falar Mais" });
+      const start = screen.getByRole("button", { name: "Iniciar varredura" });
+      advance(1000);
+      expect(water).not.toHaveAttribute("data-scan-highlighted");
+      fireEvent.click(start);
+      advance(20);
+      expect(water).toHaveFocus();
+      expect(water).toHaveAttribute("data-scan-highlighted", "true");
+      advance(500);
+      expect(more).toHaveFocus();
+      expect(props.onSelect).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(more, { key: " " })).toBe(false);
+      fireEvent.keyDown(more, { key: " ", repeat: true });
+      expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(PICTOGRAMS.find(({ id }) => id === "mais"));
+
+      advance(500);
+      const play = screen.getByRole("button", { name: "Ouvir frase" });
+      expect(play).toHaveFocus();
+      fireEvent.keyDown(play, { key: "Enter" });
+      const startPlayback = vi.mocked(props.speech.speak).mock.lastCall?.[1]?.onStart;
+      startPlayback?.();
+      startPlayback?.();
+      expect(props.onPlayback).toHaveBeenCalledExactlyOnceWith("Mais");
+      fireEvent.click(screen.getByRole("button", { name: "Reiniciar varredura" }));
+      advance(20);
+      expect(water).toHaveFocus();
+      fireEvent.keyDown(water, { key: "Escape" });
+      advance(1000);
+      expect(water).not.toHaveAttribute("data-scan-highlighted");
+      expect(screen.getByRole("button", { name: "Iniciar varredura" })).toBeVisible();
+      fireEvent.click(start);
+      advance(20);
+      fireEvent.pointerDown(more);
+      fireEvent.click(more);
+      expect(props.onSelect).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole("button", { name: "Iniciar varredura" })).toBeVisible();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("permite virar a página pelo acionador e continua no primeiro cartão da página seguinte", () => {
+    vi.useFakeTimers();
+    const advance = (time: number) => act(() => vi.advanceTimersByTime(time));
+    const { props } = fixture();
+    const home = PICTOGRAMS.slice(0, 5);
+    try {
+      render(<CommunicationBoard {...props} isChildMode settings={{
+        ...props.settings!, homeSymbols: home.map(({ id }) => id), pageSize: 4, scanningEnabled: true, scanIntervalMs: 500,
+      }} />);
+      fireEvent.click(screen.getByRole("button", { name: "Iniciar varredura" }));
+      advance(20);
+      advance(3000);
+      const next = screen.getByRole("button", { name: "Próxima página" });
+      expect(next).toHaveFocus();
+      fireEvent.keyDown(next, { key: "Enter" });
+      advance(20);
+      const item = screen.getByRole("button", { name: `Falar ${home[4].label}` });
+      expect(item).toHaveFocus();
+      expect(screen.getByText("Página 2 de 2")).toBeVisible();
+      expect(props.onSelect).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(item, { key: "Tab" })).toBe(true);
+      expect(item).not.toHaveAttribute("data-scan-highlighted");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("mantém Libras opcional para o adulto sem carregar o intérprete ao selecionar", () => {

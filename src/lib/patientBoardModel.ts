@@ -17,6 +17,7 @@ export type BoardSettings = {
   spacing: "compact" | "regular" | "loose";
   contrast: boolean;
   pageSize: number;
+  categoryPageSize: number;
   enabledCategories: string[] | null;
   categoryOrder: string[];
   favoriteCategories: string[];
@@ -27,6 +28,8 @@ export type BoardSettings = {
   voiceURI: string;
   rate: number;
   speakOnSelect: boolean;
+  scanningEnabled: boolean;
+  scanIntervalMs: number;
   historyRecording: boolean;
   maxSentenceSymbols: number;
   quickPhrasesEnabled: boolean;
@@ -41,6 +44,7 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   spacing: "regular",
   contrast: false,
   pageSize: 12,
+  categoryPageSize: 8,
   enabledCategories: null,
   categoryOrder: [],
   favoriteCategories: [],
@@ -51,6 +55,8 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   voiceURI: "",
   rate: 1,
   speakOnSelect: true,
+  scanningEnabled: false,
+  scanIntervalMs: 1500,
   historyRecording: true,
   maxSentenceSymbols: 40,
   quickPhrasesEnabled: true,
@@ -139,6 +145,7 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
     spacing: option(source.spacing, ["compact", "regular", "loose"], "regular"),
     contrast: source.contrast === true,
     pageSize: integer(source.pageSize, 4, 36, 12),
+    categoryPageSize: integer(source.categoryPageSize, 1, 48, DEFAULT_BOARD_SETTINGS.categoryPageSize),
     enabledCategories: Array.isArray(source.enabledCategories) ? strings(source.enabledCategories, 48) : null,
     categoryOrder: strings(source.categoryOrder, 48),
     favoriteCategories: strings(source.favoriteCategories, 48),
@@ -149,6 +156,8 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
     voiceURI: option(source.voiceURI, ["", ...LOCAL_NEURAL_VOICES.map((voice) => voice.voiceURI), "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", LOCAL_SPEECH_VOICE], ""),
     rate: typeof source.rate === "number" && source.rate >= 0.5 && source.rate <= 1.5 ? source.rate : 1,
     speakOnSelect: source.speakOnSelect !== false,
+    scanningEnabled: source.scanningEnabled === true,
+    scanIntervalMs: integer(source.scanIntervalMs, 500, 5000, DEFAULT_BOARD_SETTINGS.scanIntervalMs),
     historyRecording: source.historyRecording !== false,
     maxSentenceSymbols: integer(
       source.maxSentenceSymbols, MIN_SENTENCE_SYMBOLS, MAX_SENTENCE_SYMBOLS, DEFAULT_BOARD_SETTINGS.maxSentenceSymbols,

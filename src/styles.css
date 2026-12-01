@@ -184,6 +184,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
    figuras grandes, poucos botões e muito espaço para tocar.
    ------------------------------------------------------------------ */
 .kid-board {
+  --kid-top-offset: var(--kid-composer-height, 0px);
   --color-white: #fff;
   --color-ink: #2e2937;
   --color-stone-200: #e7e5e4;
@@ -377,7 +378,19 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   min-width: 0;
   flex-direction: column;
   gap: 0.75rem;
+  scroll-margin-block-start: calc(var(--kid-top-offset) + 0.25rem);
 }
+
+.kid-cards [data-scan-target="card"] {
+  scroll-margin-block-start: calc(var(--kid-top-offset) + 7.5rem);
+}
+
+.kid-board [data-scan-highlighted] {
+  outline: 4px solid var(--color-brand-700);
+  outline-offset: 3px;
+}
+
+.board-contrast [data-scan-highlighted] { outline-color: #000; }
 
 .kid-area-grid {
   display: grid;
@@ -470,6 +483,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   position: relative;
   display: flex;
   min-height: 9rem;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -483,6 +497,13 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.kid-folder-star {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
 }
 
 .kid-folder::before {
@@ -663,8 +684,11 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
 }
 
 
-/* Paginação legível e em posição estável ao final dos cartões. */
+/* Controles de página à vista enquanto se percorrem os cartões. */
 .kid-pagination {
+  position: sticky;
+  top: var(--kid-top-offset);
+  z-index: 5;
   display: flex;
   min-height: 4.25rem;
   align-items: center;
@@ -741,7 +765,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   }
   .kid-dock {
     position: sticky;
-    top: 1rem;
+    top: calc(var(--kid-top-offset) + 0.25rem);
     bottom: auto;
     align-self: start;
     flex-direction: column;
@@ -758,11 +782,12 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
     font-size: 0.875rem;
   }
   .kid-dock-btn .kid-control-pictogram { width: 4.25rem; }
-  .kid-hint-btn { min-height: 9rem; font-size: 0.8125rem; }
+  .kid-hint-btn { font-size: 0.8125rem; }
   .kid-exit { width: 100%; }
 }
 
 @media (max-width: 767px) {
+  .kid-board { --kid-top-offset: 0px; }
   .kid-top { position: static; }
   .kid-answer { min-height: 5rem; }
   .kid-dock-btn { flex-direction: column; font-size: 0.875rem; min-height: 7.75rem; }
@@ -772,7 +797,10 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   .kid-strip-row { gap: 0.25rem; }
   .kid-play { min-width: 4.5rem; }
   .kid-pagination { padding: 0.5rem; }
-  .kid-pagination-btn { flex: 1 1 8rem; }
+  .kid-pagination-actions { width: 100%; flex-wrap: nowrap; }
+  .kid-pagination-btn { flex: 1 1 0; }
+  .kid-pagination-btn .kid-previous-pictogram { width: 1.75rem; height: 1.75rem; }
+  .kid-cards [data-scan-target="card"] { scroll-margin-block-end: 9rem; }
   .kid-slot-label { max-width: 4.5rem; }
 }
 
@@ -794,6 +822,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
 .board-contrast .kid-pagination-btn { border-color: #000; color: #000; }
 
 @media (max-height: 520px) and (orientation: landscape) {
+  .kid-board { --kid-top-offset: 0px; }
   .kid-top { position: static; }
   .kid-answer { min-height: 4rem; }
   .kid-dock-btn { min-height: 6.5rem; }

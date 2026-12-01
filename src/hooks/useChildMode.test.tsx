@@ -82,6 +82,7 @@ describe("useChildMode", () => {
     }
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("requests fullscreen synchronously before deriving the configured PIN", async () => {
@@ -147,6 +148,31 @@ describe("useChildMode", () => {
     expect(result.current.isChildMode).toBe(true);
     expect(result.current.dialogMode).toBeNull();
     expect(requestFullscreen).toHaveBeenCalledTimes(2);
+  });
+
+  it("blocks repeated guesses across dialog openings and allows a retry after the pause", async () => {
+    vi.useFakeTimers();
+    const { result } = renderMode();
+    await lock(result);
+    act(() => result.current.requestUnlock());
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await act(async () => {
+        expect(await result.current.submitPin("9631")).toBe(false);
+      });
+    }
+    expect(result.current.unlockBlocked).toBe(true);
+    act(() => result.current.cancelDialog());
+    act(() => result.current.requestUnlock());
+    await act(async () => {
+      expect(await result.current.submitPin(TEST_PIN)).toBe(false);
+    });
+    expect(result.current.isChildMode).toBe(true);
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(result.current.unlockBlocked).toBe(false);
+    await act(async () => {
+      expect(await result.current.submitPin(TEST_PIN)).toBe(true);
+    });
+    expect(result.current.isChildMode).toBe(false);
   });
 
   it("does not unlock when the browser leaves fullscreen with Esc", async () => {

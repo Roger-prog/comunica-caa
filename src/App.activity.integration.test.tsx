@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import type { Comunicacao, Database } from "./lib/database.types";
+import { activityInPeriod, summarizeActivity } from "./lib/activityEvents";
 import { DEFAULT_BOARD_SETTINGS, type BoardSettingsRow, type CustomSymbol } from "./lib/patientBoardModel";
 
 const fixture = vi.hoisted(() => ({
@@ -111,6 +112,13 @@ function connect({ twoPatients = false, professionalBoardAccess = false } = {}) 
       can_manage: viewer.id === parentId, retention_days: viewer.id === parentId ? 90 : null,
     }]);
     if (name === "list_caa_pronunciation" || name === "list_caa_pronunciation_access") return json([]);
+    if (name === "list_caa_patient_observations") return json({ can_write: viewer.id === therapistId, items: [] });
+    if (name === "summarize_caa_activity") {
+      const scoped = viewer.id === parentId || viewer.id === therapistId && body.p_crianca_id === patientId
+        ? events.filter((event) => event.crianca_id === body.p_crianca_id) : [];
+      const { byDay, ...summary } = summarizeActivity(activityInPeriod(scoped, { from: body.p_from, to: body.p_to }));
+      return json({ ...summary, days: [...byDay.values()] });
+    }
     if (name === "query_caa_history") {
       const start = body.p_from && Date.parse(body.p_from + "T00:00:00-03:00");
       const end = body.p_to && Date.parse(body.p_to + "T00:00:00-03:00") + 86_400_000;
@@ -279,6 +287,40 @@ it("persists custom and official selections and one played message across a relo
   expect(screen.queryByRole("button", { name: "Iniciar modo comunicação" })).not.toBeInTheDocument();
 }, 20_000);
 
+it("records a successful playback once while preserving four deliberate replays within one session", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect();
+  mount("/login");
+  await signIn("responsavel@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+  const play = screen.getByRole("button", { name: "Ouvir frase" });
+  // No start signal for the failed attempt; repeated notifications for one
+  // successful attempt are ignored by the same playback command.
+  fixture.speak.mockImplementationOnce(() => {});
+  fireEvent.click(play);
+  fixture.speak.mockImplementationOnce((_text, options) => {
+    options?.onStart?.();
+    options?.onStart?.();
+  });
+  for (let index = 0; index < 4; index++) fireEvent.click(play);
+  await waitFor(() => expect(events).toHaveLength(5));
+  const replays = events.filter((event) => event.event_type === "message_playback");
+  expect(replays).toHaveLength(4);
+  expect(replays.every((event) => event.rotulo === "Água")).toBe(true);
+  expect(new Set(replays.map((event) => event.id)).size).toBe(4);
+  expect(events[0].session_id).toEqual(expect.any(String));
+  expect(new Set(events.map((event) => event.session_id)).size).toBe(1);
+
+  navigate("Histórico");
+  fireEvent.change(screen.getByRole("combobox", { name: "Visualização" }), { target: { value: "session" } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "message_playback" } });
+  await waitFor(() => expect(screen.getAllByText("Mensagem reproduzida")).toHaveLength(4));
+  expect(screen.getByText(/^Sessão ·/)).toBeInTheDocument();
+  navigate("Evolução");
+  expect((await screen.findByText("Mensagens reproduzidas")).closest("div")).toHaveTextContent("4");
+}, 20_000);
+
 it("can search older history, pause recording and delete only records before a selected cutoff", async () => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -304,6 +346,7 @@ it("can search older history, pause recording and delete only records before a s
   expect(screen.queryByRole("button", { name: "Carregar registros anteriores" })).not.toBeInTheDocument();
 
   navigate("Ajustes");
+  fireEvent.click(screen.getByRole("tab", { name: "Histórico e privacidade" }));
   fireEvent.click(await screen.findByRole("button", { name: "Pausar novos registros" }));
   await screen.findByRole("button", { name: "Retomar registros" });
   navigate("Prancha");
@@ -312,6 +355,7 @@ it("can search older history, pause recording and delete only records before a s
   expect(events).toHaveLength(502);
 
   navigate("Ajustes");
+  fireEvent.click(screen.getByRole("tab", { name: "Histórico e privacidade" }));
   fireEvent.click(await screen.findByRole("button", { name: "Excluir registros" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
   await screen.findByText("Os registros selecionados foram excluídos.");

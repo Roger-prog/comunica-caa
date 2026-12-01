@@ -6,12 +6,15 @@ import {
   type Recording, type RecordingAccess, type RecordingNote, type RecordingSettings,
 } from "../lib/pronunciation";
 import { PronunciationRecorder, useClipUrl } from "./PronunciationRecorder";
+import { ProfessionalObservations } from "./ProfessionalObservations";
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
 }
 
-function RecordingReview({ recording }: { recording: Recording }) {
+function RecordingReview({
+  recording, notesRevision, onNotesChanged,
+}: { recording: Recording; notesRevision: number; onNotesChanged: () => void }) {
   const [audio, setAudio] = useState<Blob>();
   const [notes, setNotes] = useState<RecordingNote[]>();
   const [observation, setObservation] = useState("");
@@ -20,7 +23,6 @@ function RecordingReview({ recording }: { recording: Recording }) {
   const [notesError, setNotesError] = useState("");
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [revision, setRevision] = useState(0);
   const url = useClipUrl(audio);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ function RecordingReview({ recording }: { recording: Recording }) {
       if (!controller.signal.aborted) setNotesError(message(problem));
     });
     return () => controller.abort();
-  }, [recording.id, revision]);
+  }, [recording.id, notesRevision]);
 
   async function submit() {
     if (saving || !observation.trim()) return;
@@ -54,7 +56,7 @@ function RecordingReview({ recording }: { recording: Recording }) {
     try {
       await saveRecordingNote(recording.id, observation);
       setNotes(undefined);
-      setRevision((value) => value + 1);
+      onNotesChanged();
     } catch (problem) {
       setError(message(problem));
     } finally {
@@ -75,7 +77,7 @@ function RecordingReview({ recording }: { recording: Recording }) {
             {playing && <p role="status" className="text-sm">Reproduzindo.</p>}
           </div>
         )}
-      <h3 className="font-semibold">Observações profissionais</h3>
+      <h3 className="font-semibold">Observações desta gravação</h3>
       {notesError ? <p role="alert" className="text-sm text-red-800 dark:text-red-300">{notesError}</p>
         : !notes ? <p role="status" className="text-sm">Carregando observações…</p>
         : notes.length ? (
@@ -108,7 +110,9 @@ function RecordingReview({ recording }: { recording: Recording }) {
   );
 }
 
-function RecordingHistory({ patientId, revision }: { patientId: string; revision: number }) {
+function RecordingHistory({
+  patientId, revision, notesRevision, onNotesChanged,
+}: { patientId: string; revision: number; notesRevision: number; onNotesChanged: () => void }) {
   const [rows, setRows] = useState<Recording[]>([]);
   const [hasOlder, setHasOlder] = useState(false);
   const [request, setRequest] = useState<{ cursor?: Recording; revision: number }>();
@@ -153,6 +157,7 @@ function RecordingHistory({ patientId, revision }: { patientId: string; revision
       setConfirmDelete("");
       setFeedback("Gravação excluída.");
       setRequest({ revision });
+      onNotesChanged();
     } catch (problem) {
       setError(message(problem));
     } finally {
@@ -197,7 +202,8 @@ function RecordingHistory({ patientId, revision }: { patientId: string; revision
                   </div>
                 </div>
               )}
-              {playingId === recording.id && <RecordingReview recording={recording} />}
+              {playingId === recording.id && <RecordingReview
+                recording={recording} notesRevision={notesRevision} onNotesChanged={onNotesChanged} />}
             </li>
           ))}
         </ul>
@@ -294,62 +300,73 @@ function RecordingPermissions({
 }
 
 export function PronunciationRecordings({
-  patientId, preview = false,
-}: { patientId?: string; preview?: boolean; suggestions?: string[] }) {
+  patientId, preview = false, mode = "evolution",
+}: { patientId?: string; preview?: boolean; suggestions?: string[]; mode?: "evolution" | "settings" }) {
   const titleId = useId();
-  const [settings, setSettings] = useState<RecordingSettings>();
-  const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState<{ patientId: string; settings?: RecordingSettings; error?: string }>();
   const [retry, setRetry] = useState(0);
   const [revision, setRevision] = useState(0);
+  const [noteRevision, setNoteRevision] = useState(0);
   const refresh = () => setRevision((value) => value + 1);
+  const refreshNotes = () => setNoteRevision((value) => value + 1);
+  const manage = mode === "settings";
+  const current = loaded?.patientId === patientId ? loaded : undefined;
+  const settings = current?.settings;
 
   useEffect(() => {
     if (!patientId || preview) return;
     const controller = new AbortController();
     void getRecordingSettings(patientId, controller.signal).then((data) => {
-      if (!controller.signal.aborted) setSettings(data);
+      if (!controller.signal.aborted) setLoaded({ patientId, settings: data });
     }).catch((problem: unknown) => {
-      if (!controller.signal.aborted) setError(message(problem));
+      if (!controller.signal.aborted) setLoaded({ patientId, error: message(problem) });
     });
     return () => controller.abort();
   }, [patientId, preview, retry]);
 
   return (
-    <section className="surface space-y-5 p-5 sm:p-6" aria-labelledby={titleId}>
-      <h2 id={titleId} className="text-xl font-semibold">Escuta da pronúncia</h2>
-      <p className="text-sm text-stone-700">
-        {preview
-          ? "Grave uma palavra para escutar e analisar a pronúncia. O áudio fica neste dispositivo até você sair desta tela."
-          : "Grave uma palavra para escutar e analisar a pronúncia. Você pode escutar antes de salvar; gravações salvas ficam privadas neste perfil."}
-      </p>
-      {preview ? <PronunciationRecorder />
-        : !patientId ? <p className="text-sm text-stone-600">Selecione um perfil para consultar as gravações.</p>
-        : error ? (
-          <div className="space-y-2">
-            <p role="alert" className="text-sm text-red-800 dark:text-red-300">{error}</p>
-            <button type="button" className="button-secondary" onClick={() => {
-              setError("");
-              setRetry((value) => value + 1);
-            }}>Tentar novamente</button>
-          </div>
-        ) : !settings ? <p role="status" className="text-sm">Carregando ajustes de gravação…</p>
-        : !settings.can_read ? <p className="text-sm text-stone-600">O responsável titular pode autorizar o acesso às gravações.</p>
-        : (
-          <>
-            {settings.can_record && (
-              <PronunciationRecorder patientId={patientId} retentionDays={settings.retention_days}
-                onSaved={refresh} />
-            )}
-            {settings.can_manage && settings.retention_days !== null && (
-              <RecordingPermissions patientId={patientId} retentionDays={settings.retention_days}
-                onRetentionSaved={(days) => {
-                  setSettings({ ...settings, retention_days: days });
-                  refresh();
-                }} />
-            )}
-            <RecordingHistory patientId={patientId} revision={revision} />
-          </>
-        )}
-    </section>
+    <>
+      <section className="surface space-y-5 p-5 sm:p-6" aria-labelledby={titleId}>
+        <h2 id={titleId} className="text-xl font-semibold">{manage ? "Gerenciamento de gravações" : "Escuta da pronúncia"}</h2>
+        {(preview || settings?.can_record) && !manage && <p className="text-sm text-stone-700">
+          {preview
+            ? "Grave uma palavra para escutar e analisar a pronúncia. O áudio fica neste dispositivo até você sair desta tela."
+            : "Grave uma palavra para escutar e analisar a pronúncia. Você pode escutar antes de salvar; gravações salvas ficam privadas neste perfil."}
+        </p>}
+        {preview ? (
+          manage ? <p className="text-sm text-stone-600">Entre na sua conta para gerenciar gravações.</p> : <PronunciationRecorder />
+        ) : !patientId ? <p className="text-sm text-stone-600">Selecione um perfil para consultar as gravações.</p>
+          : current?.error ? (
+            <div className="space-y-2">
+              <p role="alert" className="text-sm text-red-800 dark:text-red-300">{current.error}</p>
+              <button type="button" className="button-secondary" onClick={() => {
+                setLoaded(undefined);
+                setRetry((value) => value + 1);
+              }}>Tentar novamente</button>
+            </div>
+          ) : !settings ? <p role="status" className="text-sm">Carregando ajustes de gravação…</p>
+            : !settings.can_read ? <p className="text-sm text-stone-600">O responsável titular pode autorizar o acesso às gravações.</p>
+              : (
+                <>
+                  {settings.can_record && !manage && (
+                    <PronunciationRecorder patientId={patientId} retentionDays={settings.retention_days} onSaved={refresh} />
+                  )}
+                  {manage && settings.can_manage && settings.retention_days !== null && (
+                    <RecordingPermissions patientId={patientId} retentionDays={settings.retention_days}
+                      onRetentionSaved={(days) => {
+                        setLoaded((previous) => previous?.patientId === patientId && previous.settings
+                          ? { patientId, settings: { ...previous.settings, retention_days: days } } : previous);
+                        refresh();
+                      }} />
+                  )}
+                  <RecordingHistory patientId={patientId} revision={revision}
+                    notesRevision={noteRevision} onNotesChanged={refreshNotes} />
+                </>
+              )}
+      </section>
+      {!manage && !preview && patientId && (
+        <ProfessionalObservations key={patientId} patientId={patientId} revision={noteRevision} onChanged={refreshNotes} />
+      )}
+    </>
   );
 }

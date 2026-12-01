@@ -25,6 +25,9 @@ vi.mock("../lib/professional", () => ({
 }));
 vi.mock("../lib/patientReport", () => ({ downloadPatientReport: download }));
 vi.mock("../lib/patientBoard", () => ({ usePatientBoard: loadBoard }));
+vi.mock("../lib/patientObservations", () => ({
+  listPatientObservations: vi.fn().mockResolvedValue({ items: [], canWrite: false, hasOlder: false }),
+}));
 vi.mock("../lib/pronunciation", async (importOriginal) => ({
   ...await importOriginal<typeof import("../lib/pronunciation")>(),
   getRecordingSettings: vi.fn().mockResolvedValue({

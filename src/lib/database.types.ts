@@ -33,6 +33,28 @@ export type Comunicacao = {
   event_type: CommunicationEventType;
   symbol_source: CommunicationSymbolSource | null;
   arasaac_id: number | null;
+  session_id?: string | null;
+};
+export type ActivityAggregate = {
+  selections: number;
+  messages: number;
+  legacy: number;
+  symbols: number;
+  categories: number;
+  days: { day: string; selections: number; messages: number }[];
+  byCategory: [string, number][];
+  top: { id: string; label: string; count: number; custom: boolean }[];
+};
+export type PatientObservation = {
+  id: string;
+  patient_name: string;
+  author_name: string;
+  observation: string;
+  created_at: string;
+  updated_at: string;
+  recording_practice: string | null;
+  recording_created_at: string | null;
+  can_edit: boolean;
 };
 export type CaaInvitation = {
   id: string;
@@ -121,6 +143,7 @@ export type Database = {
           event_type?: CommunicationEventType;
           symbol_source?: CommunicationSymbolSource | null;
           arasaac_id?: number | null;
+          session_id?: string;
         };
         Update: never;
         Relationships: [
@@ -168,6 +191,22 @@ export type Database = {
       caa_events: { Row: Comunicacao; Relationships: [] };
     };
     Functions: {
+      list_caa_patient_observations: {
+        Args: { p_crianca_id: string; p_before_time: string | null; p_before_id: string | null };
+        Returns: { can_write: boolean; items: PatientObservation[] };
+      };
+      save_caa_patient_observation: {
+        Args: { p_crianca_id: string; p_note_id: string | null; p_observation: string };
+        Returns: undefined;
+      };
+      delete_caa_patient_observation: {
+        Args: { p_crianca_id: string; p_note_id: string };
+        Returns: undefined;
+      };
+      summarize_caa_activity: {
+        Args: { p_crianca_id: string; p_from: string; p_to: string };
+        Returns: ActivityAggregate;
+      };
       get_caa_pronunciation_settings: {
         Args: { p_crianca_id: string };
         Returns: { can_read: boolean; can_record: boolean; can_manage: boolean; retention_days: number | null }[];

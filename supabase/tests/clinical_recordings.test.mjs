@@ -7,6 +7,7 @@ const OWNER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const PROFESSIONAL = '33333333-3333-4333-8333-333333333333';
 const CO_GUARDIAN = '44444444-4444-4444-8444-444444444444';
+const OTHER_PROFESSIONAL = '55555555-5555-4555-8555-555555555555';
 const PATIENT = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const OTHER_PATIENT = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const CLIP = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
@@ -29,6 +30,8 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
+    create table auth.sessions (id uuid primary key, user_id uuid not null, created_at timestamptz not null default now());
+    create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
     grant usage on schema auth to anon, authenticated;
     create schema storage;
     create table storage.buckets (
@@ -37,6 +40,7 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     );
     create table storage.objects (
       bucket_id text references storage.buckets, name text, metadata jsonb,
+      owner_id text, owner uuid,
       primary key (bucket_id, name)
     );
     create function storage.allow_any_operation(text[]) returns boolean language sql stable as $$
@@ -46,7 +50,7 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     alter table storage.buckets enable row level security;
   `);
   const migrations = new URL('../migrations/', import.meta.url);
-  for (const entry of (await readdir(migrations)).sort().filter((name) => name <= '013_history_query.sql')) {
+  for (const entry of (await readdir(migrations)).sort().filter((name) => name <= '015_activity_sessions.sql')) {
     await db.exec(await readFile(new URL(entry, migrations), 'utf8'));
   }
 
@@ -55,6 +59,7 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     [OTHER, 'responsavel', 'other@example.test'],
     [CO_GUARDIAN, 'responsavel', 'guardian@example.test'],
     [PROFESSIONAL, 'fonoaudiologo', 'professional@example.test'],
+    [OTHER_PROFESSIONAL, 'fonoaudiologo', 'other-professional@example.test'],
   ]) {
     await db.query('insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values($1,$2,$3,now())',
       [id, email, { role, nome: 'Conta fictícia', consent: true }]);
@@ -63,6 +68,20 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     [PATIENT, OWNER, 'Paciente A', OTHER_PATIENT, OTHER, 'Paciente B']);
   await db.query('insert into public.caa_members(crianca_id,professional_id) values($1,$2)', [PATIENT, PROFESSIONAL]);
   await db.query('insert into public.caa_guardian_members(crianca_id,guardian_id) values($1,$2)', [PATIENT, CO_GUARDIAN]);
+
+  await t.test('migrates existing recording observations with the same author, audio and text', async () => {
+    await db.query(`insert into comunica_pronunciation_private.recordings
+      (id, crianca_id, captured_by, practice, mime_type, audio, created_at, expires_at)
+      values ($1, $2, $3, 'Água', 'audio/webm', decode($4, 'base64'), now(), now() + interval '1 day')`,
+    [CLIP, PATIENT, OWNER, fixtureClip]);
+    const [previous] = (await db.query(`insert into comunica_pronunciation_private.notes
+      (recording_id, author_id, observation) values ($1, $2, 'Observação existente') returning *`,
+    [CLIP, PROFESSIONAL])).rows;
+    await db.exec(await readFile(new URL('016_professional_observations.sql', migrations), 'utf8'));
+    const [migrated] = (await db.query('select * from comunica_pronunciation_private.notes where id=$1', [previous.id])).rows;
+    assert.deepEqual(migrated, { ...previous, crianca_id: PATIENT, created_at: previous.updated_at });
+    await db.query('delete from comunica_pronunciation_private.recordings where id=$1', [CLIP]);
+  });
 
   async function as(id, sql, args = []) {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id ?? '']);
@@ -176,5 +195,96 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     const next = await history(OWNER, [...range, null, 'paginar', last.created_at, last.id]);
     assert.equal(next.length, 10);
     assert.equal(next[0].id, page.at(-1).id);
+  });
+
+  await t.test('aggregates all events in a range, including co-guardian access and repeated messages', async () => {
+    await db.query('insert into public.caa_guardian_members(crianca_id,guardian_id) values($1,$2)', [PATIENT, CO_GUARDIAN]);
+    await db.query(`
+      insert into public.comunicacoes (crianca_id, usuario_id, event_type, rotulo, created_at, session_id)
+      select $1,$2,'message_playback','Eu quero Água','2024-10-18 03:00:00+00',$3 from generate_series(1, 4);
+    `, [PATIENT, OWNER, CLIP]);
+    await db.query(`
+      insert into public.comunicacoes (crianca_id, usuario_id, event_type, rotulo, pictograma_id,
+        categoria, symbol_source, created_at)
+      select $1,$2,'symbol_selection','Água','agua','Comida','custom','2024-10-18 12:00:00+00'
+      from generate_series(1, 10001);
+    `, [PATIENT, OWNER]);
+    await db.query(`
+      insert into public.comunicacoes (crianca_id, usuario_id, event_type, rotulo, pictograma_id,
+        categoria, symbol_source, created_at) values
+        ($1,$2,'symbol_selection','Água','agua','Necessidades','catalog','2024-10-18 15:00:00+00'),
+        ($1,$2,'symbol_selection','Dia seguinte','outro','Necessidades','catalog','2024-10-19 03:00:00+00'),
+        ($3,$4,'symbol_selection','Outro paciente','outro','Necessidades','catalog','2024-10-18 15:00:00+00')
+    `, [PATIENT, OWNER, OTHER_PATIENT, OTHER]);
+    const stats = (user) => as(user, 'select public.summarize_caa_activity($1,$2,$2) as stats', [PATIENT, '2024-10-18']);
+    const [{ stats: result }] = await stats(OWNER);
+    assert.equal(result.selections, 10002);
+    assert.equal(result.messages, 4);
+    assert.equal(result.symbols, 2);
+    assert.equal(result.categories, 2);
+    assert.deepEqual(result.days, [{ day: '2024-10-18', selections: 10002, messages: 4 }]);
+    assert.deepEqual(result.top[0], { id: 'custom:agua', label: 'Água', count: 10001, custom: true });
+    assert.deepEqual(await stats(CO_GUARDIAN), await stats(OWNER));
+    const [{ stats: restricted }] = await stats(OTHER);
+    assert.equal(restricted.selections + restricted.messages, 0);
+    await denied(stats(null));
+    const history = await as(CO_GUARDIAN, 'select * from public.query_caa_history($1,$2,$2,$3,null,null,null)',
+      [PATIENT, '2024-10-18', 'message_playback']);
+    assert.equal(history.length, 4);
+    assert.ok(history.every((row) => row.session_id === CLIP));
+  });
+
+  await t.test('lists, edits and deletes patient notes only with the corresponding live links', async () => {
+    await db.query(`insert into public.caa_members(crianca_id,professional_id,approved_at)
+      values($1,$2,now()),($1,$3,now())`, [PATIENT, PROFESSIONAL, OTHER_PROFESSIONAL]);
+    const observations = async (user, patient = PATIENT) => (await as(
+      user, 'select public.list_caa_patient_observations($1,null,null) as result', [patient],
+    ))[0].result;
+    const write = (user, id, text, patient = PATIENT) => as(
+      user, 'select public.save_caa_patient_observation($1,$2,$3)', [patient, id, text],
+    );
+    const deleteNote = (user, id, patient = PATIENT) => as(
+      user, 'select public.delete_caa_patient_observation($1,$2)', [patient, id],
+    );
+    await denied(observations(null));
+    await denied(observations(OTHER));
+    await denied(observations(PROFESSIONAL, OTHER_PATIENT));
+    await denied(as(OWNER, 'select * from comunica_pronunciation_private.notes'));
+    await denied(write(OWNER, null, 'Responsável não escreve nota profissional'));
+    await denied(write(PROFESSIONAL, null, 'Outro paciente', OTHER_PATIENT));
+    await write(PROFESSIONAL, null, 'Acompanhamento pela prancha');
+    const { items, can_write: canWrite } = await observations(PROFESSIONAL);
+    const [boardNote] = items;
+    assert.equal(canWrite, true);
+    assert.equal(boardNote.can_edit, true);
+    assert.equal(boardNote.patient_name, 'Paciente A');
+    assert.equal(boardNote.recording_practice, null);
+    assert.equal(boardNote.created_at, boardNote.updated_at);
+    assert.equal((await observations(OWNER)).items[0].can_edit, false);
+    assert.equal((await observations(CO_GUARDIAN)).items[0].can_edit, false);
+    assert.equal((await observations(OTHER_PROFESSIONAL)).items[0].can_edit, false);
+    await denied(write(OTHER_PROFESSIONAL, boardNote.id, 'Sobrescrever autor'));
+    await denied(deleteNote(OTHER_PROFESSIONAL, boardNote.id));
+    await write(PROFESSIONAL, boardNote.id, 'Observação revisada');
+    assert.equal((await observations(OWNER)).items[0].observation, 'Observação revisada');
+
+    await save(OWNER, CLIP);
+    await allow(OWNER, true, true);
+    await note(PROFESSIONAL, 'Acompanhamento pelo áudio');
+    const audio = (await observations(OWNER)).items.find((item) => item.recording_practice === 'Água');
+    assert.ok(audio?.recording_created_at);
+    assert.ok(!(await observations(OTHER_PROFESSIONAL)).items.some((item) => item.id === audio.id));
+    await allow(OWNER, true, false);
+    assert.equal((await observations(PROFESSIONAL)).items.find((item) => item.id === audio.id).can_edit, false);
+    await denied(write(PROFESSIONAL, audio.id, 'Edição sem permissão para voz'));
+    await denied(deleteNote(PROFESSIONAL, audio.id));
+    await allow(OWNER, true, true);
+    await deleteNote(PROFESSIONAL, audio.id);
+    assert.equal((await observations(OWNER)).items.length, 1);
+    assert.ok((await read(OWNER)).length);
+    await db.query('delete from public.caa_members where crianca_id=$1 and professional_id=$2', [PATIENT, PROFESSIONAL]);
+    await denied(observations(PROFESSIONAL));
+    await denied(deleteNote(PROFESSIONAL, boardNote.id));
+    assert.equal((await observations(OWNER)).items[0].observation, 'Observação revisada');
   });
 });

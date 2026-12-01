@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { Readable } from "node:stream";
+import { isSupabasePublicKey, supabaseTokenRole } from "../src/lib/supabaseKeys.ts";
 
 const UUID = "[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}";
 const PHOTO_PATH = new RegExp("^" + UUID + "/" + UUID + "$");
@@ -62,7 +63,10 @@ export async function boardPhotoResponse(
 ): Promise<Response> {
   if (request.method !== "POST") return errorResponse(405);
   const authorization = request.headers.get("authorization");
-  if (!authorization || !/^Bearer [A-Za-z0-9_.-]{20,5000}$/.test(authorization))
+  // The token shape is a guard against forwarding a service credential. Only
+  // Supabase verifies the signature and applies the caller's RLS policies.
+  if (!authorization || !/^Bearer [A-Za-z0-9_.-]{20,5000}$/.test(authorization) ||
+    supabaseTokenRole(authorization.slice(7)) !== "authenticated")
     return errorResponse(401);
   if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json" ||
       Number(request.headers.get("content-length")) > 512) return errorResponse(400);
@@ -82,7 +86,7 @@ export async function boardPhotoResponse(
 
   const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim();
   const serviceKey = env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!publicKey || !serviceKey) return errorResponse(503);
+  if (!publicKey || !isSupabasePublicKey(publicKey) || !serviceKey) return errorResponse(503);
 
   try {
     const url = new URL(env.VITE_SUPABASE_URL?.trim() ?? "");
@@ -94,17 +98,21 @@ export async function boardPhotoResponse(
     metadata.searchParams.set("image_path", "eq." + path);
     metadata.searchParams.set("limit", "1");
 
+    const accessHeaders = { apikey: publicKey, Authorization: authorization, "Cache-Control": "no-store" };
+    async function accessError() {
+      const access = await fetch(metadata, {
+        headers: accessHeaders,
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+      });
+      if (access.status === 401) return errorResponse(401);
+      if (access.status === 403) return errorResponse(404);
+      if (!access.ok) return errorResponse(502);
+      const rows: unknown = await access.json();
+      return Array.isArray(rows) && rows.length === 1 && rows[0]?.image_path === path ? null : errorResponse(404);
+    }
     // PostgREST evaluates the active patient's RLS against the caller's own JWT.
-    const access = await fetch(metadata, {
-      headers: { apikey: publicKey, Authorization: authorization, "Cache-Control": "no-store" },
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
-    });
-    if (access.status === 401) return errorResponse(401);
-    if (access.status === 403) return errorResponse(404);
-    if (!access.ok) return errorResponse(502);
-    const rows: unknown = await access.json();
-    if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.image_path !== path)
-      return errorResponse(404);
+    const initialError = await accessError();
+    if (initialError) return initialError;
 
     // The privileged request is reachable only after a fresh authorization check.
     const objectUrl = new URL("/storage/v1/object/authenticated/" + BUCKET + "/" + path, url);
@@ -124,6 +132,9 @@ export async function boardPhotoResponse(
     const type = bytes && imageType(bytes);
     if (!bytes || !type) return errorResponse(502);
 
+    // The link or image may have changed while Storage was reading the file.
+    const finalError = await accessError();
+    if (finalError) return finalError;
     return new Response(bytes, {
       headers: { ...NO_STORE, "Content-Type": type, "Content-Length": String(bytes.length) },
     });

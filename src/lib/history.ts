@@ -1,9 +1,23 @@
 import { normalizeVocabularyText } from "../data/pictograms";
-import type { ActivityFilter, ActivityPeriod } from "./activityEvents";
+import type { ActivityFilter, ActivityPeriod, ActivitySummary } from "./activityEvents";
 import type { Comunicacao } from "./database.types";
 import { supabase } from "./supabase";
 
 const PAGE_SIZE = 100;
+
+export async function fetchActivitySummary(
+  patientId: string, period: ActivityPeriod, signal: AbortSignal,
+): Promise<ActivitySummary> {
+  if (!supabase) throw new Error("A conexão com os indicadores de uso está indisponível.");
+  const { data, error } = await supabase.rpc("summarize_caa_activity", {
+    p_crianca_id: patientId,
+    p_from: period.from,
+    p_to: period.to,
+  }).abortSignal(signal);
+  if (error || !data) throw new Error("Não foi possível carregar os indicadores do período. Tente novamente.");
+  const { days, ...metrics } = data;
+  return { ...metrics, byDay: new Map(days.map((day) => [day.day, day])) };
+}
 
 export async function fetchHistoryPage(
   patientId: string, period: ActivityPeriod | null, filter: ActivityFilter, search: string,

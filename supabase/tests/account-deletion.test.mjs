@@ -12,6 +12,7 @@ const PROFESSIONAL = '66666666-6666-4666-8666-666666666666';
 const SHARED_CHILD = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const SOLE_CHILD = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const RECORDING = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const SUCCESSOR_RECORDING = '99999999-9999-4999-8999-999999999999';
 const STALE_SESSION = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const BUCKET = 'caa-symbol-images';
 const PHOTO = `${SHARED_CHILD}/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee.webp`;
@@ -24,6 +25,9 @@ const throughAccountDeletion = (await readdir(migrationFolder))
 const migrations = await Promise.all(throughAccountDeletion.map(
   (name) => readFile(new URL(name, migrationFolder), 'utf8'),
 ));
+const recentMigrations = await Promise.all((await readdir(migrationFolder))
+  .filter((name) => /^01[5-7]_.*\.sql$/.test(name)).sort()
+  .map((name) => readFile(new URL(name, migrationFolder), 'utf8')));
 
 async function fixture(db) {
   await db.exec(`
@@ -104,6 +108,7 @@ async function fixture(db) {
   [RECORDING, SHARED_CHILD, OWNER, AUDIO]);
   await db.query(`insert into comunica_pronunciation_private.notes (recording_id,author_id,observation)
     values ($1,$2,'Observação profissional')`, [RECORDING, PROFESSIONAL]);
+  for (const migration of recentMigrations) await db.exec(migration);
 }
 
 test('PostgreSQL: exclusão de conta com autenticação recente e preservação dos pacientes', async (t) => {
@@ -122,6 +127,36 @@ test('PostgreSQL: exclusão de conta com autenticação recente e preservação 
     asUser(id, async () => (await db.query('select public.confirm_caa_account_deletion($1,$2,$3,$4) as outcome',
       [expected, literal, JSON.stringify(plan.patients), plan.review_reason])).rows[0].outcome, session);
   const exists = async (id) => (await db.query('select id from auth.users where id=$1', [id])).rows.length === 1;
+
+  await t.test('reserva de foto e exclusão de áudio respeitam as permissões atuais', async () => {
+    const stagedPath = (await asUser(PROFESSIONAL, () => db.query(
+      'select public.reserve_caa_symbol_image($1, true) as path', [SHARED_CHILD]))).rows[0].path;
+    const mayUpload = async () => (await asUser(PROFESSIONAL, () => db.query(
+      'select comunica_board_private.can_upload_image($1) as allowed', [stagedPath]))).rows[0].allowed;
+    assert.equal(await mayUpload(), true);
+    await asUser(OWNER, () => db.query('select public.set_caa_board_member_access($1,$2,false)',
+      [SHARED_CHILD, PROFESSIONAL]));
+    assert.equal(await mayUpload(), false);
+    assert.deepEqual((await asUser(PROFESSIONAL, () => db.query(
+      'select image_path from public.caa_custom_symbols where crianca_id = $1', [SHARED_CHILD]))).rows, []);
+    await asUser(OWNER, () => db.query('select public.set_caa_board_member_access($1,$2,true)',
+      [SHARED_CHILD, PROFESSIONAL]));
+    assert.equal(await mayUpload(), false);
+
+    await asUser(SUCCESSOR, () => db.query('select public.save_caa_pronunciation($1,$2,$3,$4,$5,true)',
+      [SHARED_CHILD, SUCCESSOR_RECORDING, 'Água', 'audio/webm', Buffer.from(AUDIO, 'hex').toString('base64')]));
+    const allowEditing = (allowed) => asUser(OWNER, () => db.query('select public.set_caa_guardian_permissions($1,$2,$3,true)',
+      [SHARED_CHILD, SUCCESSOR, allowed]));
+    const removeClip = () => asUser(SUCCESSOR, () => db.query('select public.delete_caa_pronunciation($1)', [SUCCESSOR_RECORDING]));
+    await allowEditing(false);
+    await assert.rejects(removeClip(), { code: '42501' });
+    assert.equal((await asUser(OWNER, () => db.query(
+      'select mime_type from public.get_caa_pronunciation_audio($1)', [SUCCESSOR_RECORDING]))).rows[0].mime_type, 'audio/webm');
+    await allowEditing(true);
+    await removeClip();
+    await assert.rejects(asUser(OWNER, () => db.query('select * from public.get_caa_pronunciation_audio($1)', [SUCCESSOR_RECORDING])),
+      { code: '42501' });
+  });
 
   await t.test('nega outra identidade, sessão antiga e sessão de outra conta', async () => {
     const plan = await preview(EMPTY, EMPTY, STALE_SESSION);

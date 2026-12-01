@@ -1,15 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { activityInPeriod, dailyActivity, recentActivityPeriod, summarizeActivity, todayInSaoPaulo } from "../lib/activityEvents";
+import { activityInPeriod, dailyActivity, nextActivitySession, recentActivityPeriod, summarizeActivity, todayInSaoPaulo } from "../lib/activityEvents";
 import type { Comunicacao } from "../lib/database.types";
 import { Evolution, History } from "./ActivityViews";
 
-const { fetchEvents, fetchHistory } = vi.hoisted(() => ({ fetchEvents: vi.fn(), fetchHistory: vi.fn() }));
-vi.mock("../lib/professional", () => ({
-  fetchGuardianPatientEvents: fetchEvents,
-  ProfessionalError: class extends Error {},
-}));
-vi.mock("../lib/history", () => ({ fetchHistoryPage: fetchHistory }));
+const { fetchSummary, fetchHistory } = vi.hoisted(() => ({ fetchSummary: vi.fn(), fetchHistory: vi.fn() }));
+vi.mock("../lib/history", () => ({ fetchHistoryPage: fetchHistory, fetchActivitySummary: fetchSummary }));
 
 function dateInPeriod(daysAgo = 0) {
   const date = new Date();
@@ -52,6 +48,31 @@ const playedMessage = () => event("message", {
 });
 
 describe("History", () => {
+  it("groups sessions without losing repeated messages or assigning a session to older records", () => {
+    const [first, second, legacy] = [
+      { ...playedMessage(), id: "first", session_id: "session" },
+      { ...playedMessage(), id: "second", session_id: "session" },
+      event("legacy", { rotulo: "Registro antigo" }),
+    ];
+    render(<History events={[first, second, legacy]} loading={false} onBoard={vi.fn()} />);
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+    const view = screen.getByRole("combobox", { name: "Visualização" });
+    fireEvent.change(view, { target: { value: "session" } });
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+    expect(screen.getByText("Registros sem sessão identificada")).toBeInTheDocument();
+    expect(screen.getByText("Registro antigo")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "message_playback" } });
+    expect(screen.queryByText("Registro antigo")).not.toBeInTheDocument();
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+  });
+
+  it("creates a different session after thirty minutes without activity", () => {
+    const first = nextActivitySession(undefined, 1000);
+    const continuation = nextActivitySession(first, first.lastAt + 29 * 60_000);
+    expect(continuation.id).toBe(first.id);
+    expect(nextActivitySession(continuation, continuation.lastAt + 30 * 60_000).id).not.toBe(first.id);
+  });
+
   it("uses ARASAAC art for known historical symbols and filters full message text by type", () => {
     const { container } = render(<History events={[event("official"), customSelection(), playedMessage()]} loading={false} onBoard={vi.fn()} />);
     const list = screen.getByRole("region", { name: "Registros de comunicação" });
@@ -130,6 +151,7 @@ describe("Evolution", () => {
       event("official"),
       customSelection(),
       playedMessage(),
+      playedMessage(), // repeated delivery of the same event ID
       event("previous", { created_at: dateInPeriod(14) }),
       event("legacy", { event_type: "legacy_symbol", symbol_source: null }),
     ];
@@ -143,28 +165,28 @@ describe("Evolution", () => {
   });
 
   it("loads the full authenticated range, cancels an old patient request and validates custom periods", async () => {
-    let resolveFirst!: (events: Comunicacao[]) => void;
-    const first = new Promise<Comunicacao[]>((resolve) => { resolveFirst = resolve; });
-    const full = Array.from({ length: 515 }, (_, index) => event(`other-${index}`, { crianca_id: "patient-b" }));
+    let resolveFirst!: (summary: ReturnType<typeof summarizeActivity>) => void;
+    const first = new Promise<ReturnType<typeof summarizeActivity>>((resolve) => { resolveFirst = resolve; });
+    const full = { ...summarizeActivity([]), selections: 515 };
     const recent = [event("recent")];
-    fetchEvents.mockClear().mockReturnValueOnce(first).mockResolvedValue(full);
+    fetchSummary.mockClear().mockReturnValueOnce(first).mockResolvedValue(full);
     const onBoard = vi.fn();
     const { rerender } = render(<Evolution patientId="patient-a" events={recent} onBoard={onBoard} />);
-    const signal = fetchEvents.mock.calls[0][2] as AbortSignal;
+    const signal = fetchSummary.mock.calls[0][2] as AbortSignal;
     rerender(<Evolution patientId="patient-b" events={recent} onBoard={onBoard} />);
     expect(signal.aborted).toBe(true);
     await waitFor(() => expect(screen.getByText("Seleções de símbolos").closest("div")).toHaveTextContent("515"));
-    await act(async () => resolveFirst([event("old-patient", { rotulo: "Registro de outro paciente" })]));
+    await act(async () => resolveFirst(summarizeActivity([event("old-patient", { rotulo: "Registro de outro paciente" })])));
     expect(screen.queryByText("Registro de outro paciente")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Período" }), { target: { value: "custom" } });
     const today = todayInSaoPaulo();
     fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: today } });
-    await waitFor(() => expect(fetchEvents).toHaveBeenLastCalledWith("patient-b", { from: today, to: today }, expect.any(AbortSignal)));
-    const beforeInvalidRange = fetchEvents.mock.calls.length;
+    await waitFor(() => expect(fetchSummary).toHaveBeenLastCalledWith("patient-b", { from: today, to: today }, expect.any(AbortSignal)));
+    const beforeInvalidRange = fetchSummary.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2020-01-01" } });
     expect(screen.getByRole("alert")).toHaveTextContent("A data inicial deve ser anterior");
-    expect(fetchEvents).toHaveBeenCalledTimes(beforeInvalidRange);
+    expect(fetchSummary).toHaveBeenCalledTimes(beforeInvalidRange);
   });
 
   it("groups São Paulo dates at midnight without omitting zero-activity days", () => {

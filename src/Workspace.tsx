@@ -32,6 +32,7 @@ import { useChildMode } from "./hooks/useChildMode";
 import { PatientInvitation } from "./components/PatientInvitation";
 import { PatientBoardPanel } from "./components/PatientBoardPanel";
 import { HistoryControls } from "./components/HistoryControls";
+import { SettingsSections } from "./components/SettingsSections";
 import { applyPatientBoard } from "./lib/boardPresentation";
 import { usePatientBoard } from "./lib/patientBoard";
 import { DEFAULT_LOCAL_NEURAL_VOICE } from "./lib/localNeuralVoices";
@@ -82,7 +83,7 @@ const navigation = [
     label: "Ajustes",
     Icon: Settings2,
     title: "Do seu jeito",
-    description: "Escolha a voz e o tamanho dos símbolos.",
+    description: "Personalize a prancha e gerencie vínculos, privacidade e sua conta.",
   },
   {
     id: "professional" as const,
@@ -703,194 +704,198 @@ export default function Workspace({
             </div>
           )}
           {view === "settings" && (
-            <div className="max-w-3xl space-y-6">
-              {canManageChildren && (preview || !patientId || patientIsOwned) && (
-                <PatientInvitation
-                  key={"invitation-" + workspace.selectedId}
-                  child={workspace.selectedChild}
-                  preview={preview}
-                />
-              )}
-              {canManageChildren && !preview && <LinkGuardian onLinked={(id) => {
-                workspace.setSelectedId(id);
-                workspace.reload();
-              }} />}
-              {patientId && guardianAccess && <GuardianLinks key={patientId} patientId={patientId} access={guardianAccess} />}
-              {patientId && guardianAccess?.can_edit && workspace.selectedChild && session?.user.id && (
-                <PatientBoardPanel
-                  key={patientId}
-                  patientId={patientId}
-                  patientName={workspace.selectedChild.nome}
-                  userId={session.user.id}
-                  state={patientBoard}
-                  canDeleteAny={patientIsOwned}
-                />
-              )}
-              {patientId && patientIsOwned && patientBoard.board && (
-                <HistoryControls
-                  key={"history-" + patientId}
-                  patientId={patientId}
-                  board={patientBoard.board}
-                  disabled={patientBoard.status !== "ready" || workspace.pendingWrites > 0}
-                  onSettingsSaved={patientBoard.reload}
-                  onDelete={workspace.deleteHistory}
-                />
-              )}
-              {canManageChildren && !patientId && (
-                <>
-                  <section
-                    className="surface p-6"
-                    aria-labelledby="voice-settings"
-                  >
-                    <h2
-                      id="voice-settings"
-                      className="mb-2 text-lg font-semibold"
+            <SettingsSections accountOnly={!canManageChildren} onChange={speech.stop} panels={{
+              board: <>
+                {patientId && guardianAccess?.can_edit && workspace.selectedChild && session?.user.id && (
+                  <PatientBoardPanel
+                    key={patientId}
+                    patientId={patientId}
+                    patientName={workspace.selectedChild.nome}
+                    userId={session.user.id}
+                    state={patientBoard}
+                    canDeleteAny={patientIsOwned}
+                  />
+                )}
+                {patientId && guardianAccess && !guardianAccess.can_edit && (
+                  <p className="surface p-5 text-sm text-stone-600">A personalização da prancha requer permissão de edição para este perfil.</p>
+                )}
+                {!patientId && (
+                  <>
+                    <section
+                      className="surface p-6"
+                      aria-labelledby="voice-settings"
                     >
-                      Voz e leitura
-                    </h2>
-                    <p className="mb-6 text-sm leading-6 text-stone-500">
-                      Escolha uma voz em português do Brasil para a prancha.
-                    </p>
-                    <label
-                      htmlFor="voice"
-                      className="mb-2 block text-sm font-medium"
-                    >
-                      Voz da prancha
-                    </label>
-                    <select
-                      id="voice"
-                      className="input-field"
-                      value={preferences.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE}
-                      onChange={(event) =>
-                        setPreferences({
-                          ...preferences,
-                          voiceURI: event.target.value,
-                        })
-                      }
-                    >
-                      <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
-                      {speech.voices.map((voice) => (
-                        <option key={voice.voiceURI} value={voice.voiceURI}>
-                          {voice.name} ({voice.lang})
-                        </option>
-                      ))}
-                    </select>
-                    <label
-                      htmlFor="rate"
-                      className="mt-6 mb-3 block text-sm font-medium"
-                    >
-                      Velocidade da fala: {preferences.rate.toFixed(1)}×
-                    </label>
-                    <input
-                      id="rate"
-                      className="min-h-12 w-full accent-brand"
-                      type="range"
-                      min="0.5"
-                      max="1.5"
-                      step="0.1"
-                      value={preferences.rate}
-                      onChange={(event) =>
-                        setPreferences({
-                          ...preferences,
-                          rate: Number(event.target.value),
-                        })
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="button-secondary mt-4"
-                      disabled={!speech.supported}
-                      onClick={() =>
-                        speech.speak("Olá", { ...preferences, offlineOnly: true })
-                      }
-                    >
-                      <Volume2 size={18} aria-hidden="true" />
-                      Testar voz
-                    </button>
-                    <SpeechFeedback speech={speech} />
-                  </section>
-                  <section
-                    className="surface p-6"
-                    aria-labelledby="board-settings"
-                  >
-                    <h2
-                      id="board-settings"
-                      className="mb-5 text-lg font-semibold"
-                    >
-                      Visual da prancha
-                    </h2>
-                    <label className="flex min-h-12 items-center gap-4">
-                      <input
-                        type="checkbox"
-                        className="h-6 w-6 accent-brand"
-                        checked={preferences.largeCards}
+                      <h2
+                        id="voice-settings"
+                        className="mb-2 text-lg font-semibold"
+                      >
+                        Voz e leitura
+                      </h2>
+                      <p className="mb-6 text-sm leading-6 text-stone-500">
+                        Escolha uma voz em português do Brasil para a prancha.
+                      </p>
+                      <label
+                        htmlFor="voice"
+                        className="mb-2 block text-sm font-medium"
+                      >
+                        Voz da prancha
+                      </label>
+                      <select
+                        id="voice"
+                        className="input-field"
+                        value={preferences.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE}
                         onChange={(event) =>
                           setPreferences({
                             ...preferences,
-                            largeCards: event.target.checked,
+                            voiceURI: event.target.value,
+                          })
+                        }
+                      >
+                        <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
+                        {speech.voices.map((voice) => (
+                          <option key={voice.voiceURI} value={voice.voiceURI}>
+                            {voice.name} ({voice.lang})
+                          </option>
+                        ))}
+                      </select>
+                      <label
+                        htmlFor="rate"
+                        className="mt-6 mb-3 block text-sm font-medium"
+                      >
+                        Velocidade da fala: {preferences.rate.toFixed(1)}×
+                      </label>
+                      <input
+                        id="rate"
+                        className="min-h-12 w-full accent-brand"
+                        type="range"
+                        min="0.5"
+                        max="1.5"
+                        step="0.1"
+                        value={preferences.rate}
+                        onChange={(event) =>
+                          setPreferences({
+                            ...preferences,
+                            rate: Number(event.target.value),
                           })
                         }
                       />
-                      <span>
-                        <span className="block text-sm font-semibold">
-                          Símbolos ampliados
+                      <button
+                        type="button"
+                        className="button-secondary mt-4"
+                        disabled={!speech.supported}
+                        onClick={() =>
+                          speech.speak("Olá", { ...preferences, offlineOnly: true })
+                        }
+                      >
+                        <Volume2 size={18} aria-hidden="true" />
+                        Testar voz
+                      </button>
+                      <SpeechFeedback speech={speech} />
+                    </section>
+                    <section
+                      className="surface p-6"
+                      aria-labelledby="board-settings"
+                    >
+                      <h2
+                        id="board-settings"
+                        className="mb-5 text-lg font-semibold"
+                      >
+                        Visual da prancha
+                      </h2>
+                      <label className="flex min-h-12 items-center gap-4">
+                        <input
+                          type="checkbox"
+                          className="h-6 w-6 accent-brand"
+                          checked={preferences.largeCards}
+                          onChange={(event) =>
+                            setPreferences({
+                              ...preferences,
+                              largeCards: event.target.checked,
+                            })
+                          }
+                        />
+                        <span>
+                          <span className="block text-sm font-semibold">
+                            Símbolos ampliados
+                          </span>
+                          <span className="mt-1 block text-sm text-stone-500">
+                            Cartões maiores, com menos símbolos por linha.
+                          </span>
                         </span>
-                        <span className="mt-1 block text-sm text-stone-500">
-                          Cartões maiores, com menos símbolos por linha.
-                        </span>
-                      </span>
-                    </label>
-                  </section>
-                </>
-              )}
-              <section
-                className="surface p-6"
-                aria-labelledby="account-settings"
-              >
-                <h2
-                  id="account-settings"
-                  className="mb-4 text-lg font-semibold"
-                >
-                  {canManageChildren ? "Conta e perfis" : "Conta profissional"}
-                </h2>
-                <p className="font-medium">{displayName}</p>
-                {user && !preview && <AccountOptions key={user.id} user={user} signOut={signOut} onRoleChanged={retrySession} />}
-                {user && (
-                  <p className="mt-1 break-all text-sm text-stone-500">
-                    {user.email}
+                      </label>
+                    </section>
+                  </>
+                )}
+                {!patientId && (
+                  <p className="text-xs leading-5 text-stone-500">
+                    Preferências de voz e tamanho são salvas somente neste navegador.
                   </p>
                 )}
-                <p className="mt-4 flex items-center gap-2 text-sm text-stone-600">
-                  <Check
-                    size={17}
-                    className="text-brand-600"
-                    aria-hidden="true"
-                  />
-                  {preview
-                    ? "Dados de exemplo somente nesta sessão."
-                    : canManageChildren
-                      ? "Os perfis desta conta são protegidos por controle de acesso no banco."
-                      : "Consulta restrita aos pacientes vinculados à sua conta."}
-                </p>
-                {canManageChildren && (
-                  <button
-                    type="button"
-                    className="button-secondary mt-5"
-                    onClick={() => setShowChildForm(true)}
-                  >
-                    <Plus size={17} aria-hidden="true" />
-                    Adicionar perfil
-                  </button>
+              </>,
+              connections: <>
+                {(preview || !patientId || patientIsOwned) && (
+                  <PatientInvitation key={workspace.selectedId} child={workspace.selectedChild} preview={preview} />
                 )}
-              </section>
-              {canManageChildren && !patientId && (
-                <p className="text-xs leading-5 text-stone-500">
-                  Preferências de voz e tamanho são salvas somente neste
-                  navegador. Dependendo da voz escolhida e do texto, a prancha
-                  usa os áudios incluídos ou gera a fala no seu dispositivo em português do Brasil.
-                </p>
-              )}
-            </div>
+                {!preview && <LinkGuardian onLinked={(id) => {
+                  workspace.setSelectedId(id);
+                  workspace.reload();
+                }} />}
+                {patientId && guardianAccess && <GuardianLinks key={patientId} patientId={patientId} access={guardianAccess} />}
+              </>,
+              privacy: <>
+                {patientId && patientIsOwned && patientBoard.board && (
+                  <HistoryControls
+                    key={patientId}
+                    patientId={patientId}
+                    board={patientBoard.board}
+                    disabled={patientBoard.status !== "ready" || workspace.pendingWrites > 0}
+                    onSettingsSaved={patientBoard.reload}
+                    onDelete={workspace.deleteHistory}
+                  />
+                )}
+                {patientId && guardianAccess && (
+                  <PronunciationRecordings key={patientId} patientId={patientId} mode="settings" />
+                )}
+                <section className="surface space-y-3 p-5 sm:p-6" aria-labelledby="settings-privacy">
+                  <h2 id="settings-privacy" className="text-lg font-semibold">Privacidade</h2>
+                  <p className="text-sm text-stone-600">O titular do perfil administra o histórico, define a retenção de gravações e controla quem pode acessá-las.</p>
+                  <Link to="/privacidade" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline underline-offset-4">
+                    Consulte a política de privacidade
+                  </Link>
+                </section>
+              </>,
+              account: (
+                <section
+                  className="surface p-6"
+                  aria-labelledby="account-settings"
+                >
+                  <h2 id="account-settings" className="mb-4 text-lg font-semibold">
+                    {canManageChildren ? "Conta e perfis" : "Conta profissional"}
+                  </h2>
+                  <p className="font-medium">{displayName}</p>
+                  {user && !preview && <AccountOptions key={user.id} user={user} signOut={signOut} onRoleChanged={retrySession} />}
+                  {user && (
+                    <p className="mt-1 break-all text-sm text-stone-500">
+                      {user.email}
+                    </p>
+                  )}
+                  <p className="mt-4 flex items-center gap-2 text-sm text-stone-600">
+                    <Check size={17} className="text-brand-600" aria-hidden="true" />
+                    {preview
+                      ? "Dados de exemplo somente nesta sessão."
+                      : canManageChildren
+                        ? "Os perfis desta conta são protegidos por controle de acesso no banco."
+                        : "Consulta restrita aos pacientes vinculados à sua conta."}
+                  </p>
+                  {canManageChildren && (
+                    <button type="button" className="button-secondary mt-5" onClick={() => setShowChildForm(true)}>
+                      <Plus size={17} aria-hidden="true" />
+                      Adicionar perfil
+                    </button>
+                  )}
+                </section>
+              ),
+            }} />
           )}
           {!isChildMode && (
             <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-5 text-xs text-stone-500">
@@ -910,6 +915,7 @@ export default function Workspace({
       <ChildModePinDialog
         open={childMode.dialogMode !== null}
         mode={childMode.dialogMode ?? "unlock"}
+        unlockBlocked={childMode.unlockBlocked}
         onCancel={childMode.cancelDialog}
         onSubmit={childMode.submitPin}
       />

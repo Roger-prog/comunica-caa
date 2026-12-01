@@ -7,16 +7,17 @@ import {
   dailyActivity,
   eventTypeLabel,
   filterActivity,
+  groupHistoryBySession,
   recentActivityPeriod,
   summarizeActivity,
   todayInSaoPaulo,
   validateActivityPeriod,
   type ActivityFilter,
   type ActivityPeriod,
+  type ActivitySummary,
 } from "../lib/activityEvents";
 import type { Comunicacao } from "../lib/database.types";
-import { fetchHistoryPage } from "../lib/history";
-import { fetchGuardianPatientEvents, ProfessionalError } from "../lib/professional";
+import { fetchActivitySummary, fetchHistoryPage } from "../lib/history";
 import { ActivitySymbol } from "./ActivitySymbol";
 
 const noEvents: Comunicacao[] = [];
@@ -103,7 +104,7 @@ export function Evolution({
   const [remote, setRemote] = useState<{
     key: string;
     localSnapshot: Comunicacao[];
-    events: Comunicacao[];
+    summary?: ActivitySummary;
     error?: string;
   } | null>(null);
   const today = todayInSaoPaulo();
@@ -116,13 +117,13 @@ export function Evolution({
   useEffect(() => {
     if (!patientId || !key || invalidPeriod) return;
     const controller = new AbortController();
-    void fetchGuardianPatientEvents(patientId, { from, to }, controller.signal)
+    void fetchActivitySummary(patientId, { from, to }, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setRemote({ key, localSnapshot: events, events: data });
+        if (!controller.signal.aborted) setRemote({ key, localSnapshot: events, summary: data });
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setRemote({ key, localSnapshot: events, events: noEvents, error: error instanceof ProfessionalError
+          setRemote({ key, localSnapshot: events, error: error instanceof Error
             ? error.message
             : "Não foi possível carregar os registros do período." });
         }
@@ -132,11 +133,11 @@ export function Evolution({
     return () => controller.abort();
   }, [patientId, key, invalidPeriod, from, to, events]);
 
-  const visible = useMemo(
-    () => patientId ? active?.events ?? noEvents : activityInPeriod(events, { from, to }),
-    [patientId, active, events, from, to],
-  );
-  const summary = useMemo(() => summarizeActivity(visible), [visible]);
+  const localSummary = useMemo(() => summarizeActivity(
+    patientId ? noEvents : activityInPeriod(events, { from, to }),
+  ), [patientId, events, from, to]);
+  const summary = active?.summary ?? localSummary;
+  const hasEvents = summary.selections + summary.messages + summary.legacy > 0;
   const waiting = patientId ? !active : loading;
   return (
     <div className="space-y-6">
@@ -147,6 +148,7 @@ export function Evolution({
           <select className="input-field w-auto" value={range} onChange={(event) => setRange(event.target.value)}>
             <option value="7">Últimos 7 dias</option>
             <option value="30">Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
             <option value="custom">Período personalizado</option>
           </select>
         </label>
@@ -188,8 +190,8 @@ export function Evolution({
                 </div>
               ))}
             </div>
-            {visible.length || patientId ? <DailyActivityChart period={period} byDay={summary.byDay} /> : null}
-            {!visible.length && <EmptyActivity onBoard={onBoard} />}
+            {hasEvents || patientId ? <DailyActivityChart period={period} byDay={summary.byDay} /> : null}
+            {!hasEvents && <EmptyActivity onBoard={onBoard} />}
             {summary.byCategory.length > 0 && <section className="surface space-y-3 p-5">
               <h2 className="text-lg font-semibold">Seleções por categoria</h2>
               <ul className="grid gap-3">{summary.byCategory.map(([label, count]) =>
@@ -230,6 +232,33 @@ export function Evolution({
   );
 }
 
+function HistoryEventList({
+  events, catalog,
+}: {
+  events: readonly Comunicacao[];
+  catalog?: ReadonlyMap<string, Pictogram>;
+}) {
+  return (
+    <ul className="divide-y divide-stone-100">
+      {events.map((event) => (
+        <li key={event.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 sm:p-5">
+          <ActivitySymbol event={event} catalog={catalog} />
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold break-words">{event.rotulo}</p>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-600">
+              {[eventTypeLabel(event), event.symbol_source === "custom" ? "Personalizado" : null, event.categoria].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <time className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-600" dateTime={event.created_at}>
+            <Clock3 size={14} aria-hidden="true" />
+            {activityDateTime.format(new Date(event.created_at))}
+          </time>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function History({
   events, loading, onBoard, catalog, patientId,
 }: {
@@ -240,6 +269,7 @@ export function History({
   patientId?: string;
 }) {
   const [search, setSearch] = useState("");
+  const [bySession, setBySession] = useState(false);
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [range, setRange] = useState("all");
   const [custom, setCustom] = useState<ActivityPeriod>(() => recentActivityPeriod(7));
@@ -295,6 +325,14 @@ export function History({
       <p className="text-sm text-stone-600">Horário de Brasília.</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="grid gap-2 text-sm font-medium">
+          Visualização
+          <select className="input-field w-auto" value={bySession ? "session" : "event"}
+            onChange={(event) => setBySession(event.target.value === "session")}>
+            <option value="event">Eventos individuais</option>
+            <option value="session">Sessões de uso</option>
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm font-medium">
           Período do histórico
           <select className="input-field" value={range} onChange={(event) => setRange(event.target.value)}>
             <option value="all">Todo o período disponível</option>
@@ -343,23 +381,24 @@ export function History({
           </div>
         ) : !filtered.length && !waiting && !hasFilters ? <EmptyActivity onBoard={onBoard} /> : (
         <section className="surface overflow-hidden" aria-label="Registros de comunicação" aria-busy={waiting}>
-          <ul className="divide-y divide-stone-100">
-            {filtered.map((event) => (
-              <li key={event.id} className="flex flex-wrap items-start gap-x-3 gap-y-2 p-4 sm:p-5">
-                <ActivitySymbol event={event} catalog={byId} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold break-words">{event.rotulo}</p>
-                  <p className="mt-1 text-xs text-stone-500 dark:text-stone-600">
-                    {[eventTypeLabel(event), event.symbol_source === "custom" ? "Personalizado" : null, event.categoria].filter(Boolean).join(" · ")}
-                  </p>
-                </div>
-                <time className="flex items-center gap-2 text-xs text-stone-500 dark:text-stone-600" dateTime={event.created_at}>
-                  <Clock3 size={14} aria-hidden="true" />
-                  {activityDateTime.format(new Date(event.created_at))}
-                </time>
-              </li>
-            ))}
-          </ul>
+          {bySession ? (
+            <ul className="divide-y divide-stone-200">
+              {groupHistoryBySession(filtered).map(([id, group]) => (
+                <li key={id ?? "unassigned"}>
+                  <details open>
+                    <summary className="cursor-pointer bg-brand-50 px-4 py-3 font-semibold">
+                      {id ? (
+                        <>Sessão · <time dateTime={group[0].created_at}>
+                          {activityDateTime.format(new Date(group[0].created_at))}
+                        </time></>
+                      ) : "Registros sem sessão identificada"}
+                    </summary>
+                    <HistoryEventList events={group} catalog={byId} />
+                  </details>
+                </li>
+              ))}
+            </ul>
+          ) : <HistoryEventList events={filtered} catalog={byId} />}
           {!filtered.length && !waiting && <p className="p-8 text-center text-sm text-stone-600">Nenhum registro corresponde aos filtros.</p>}
         </section>
       )}

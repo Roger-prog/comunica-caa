@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import type { Comunicacao, Crianca, Profile } from "../lib/database.types";
 import type { Pictogram } from "../data/pictograms";
 import { supabase } from "../lib/supabase";
+import { nextActivitySession, type ActivitySession } from "../lib/activityEvents";
 
 const demoChild: Crianca = {
   id: "demo",
@@ -45,6 +46,7 @@ export function useWorkspace(
   );
   const [selectedId, setSelectedId] = useState(preview ? demoChild.id : "");
   const [byChild, setByChild] = useState<Record<string, Comunicacao[]>>({});
+  const sessions = useRef(new Map<string, ActivitySession>());
   const [loading, setLoading] = useState(!preview && enabled);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -144,9 +146,12 @@ export function useWorkspace(
   const recordEvent = useCallback(
     (details: EventDetails) => {
       if (!enabled || !selectedChild) return;
+      const session = nextActivitySession(sessions.current.get(selectedId));
+      sessions.current.set(selectedId, session);
       const event = {
         ...details,
         id: crypto.randomUUID(),
+        session_id: session.id,
         usuario_id: selectedChild.usuario_id,
         crianca_id: selectedId,
       };

@@ -6,6 +6,10 @@ import {
 } from "../lib/pronunciation";
 import { PronunciationRecordings } from "./PronunciationRecordings";
 
+vi.mock("../lib/patientObservations", () => ({
+  listPatientObservations: async () => ({ items: [], canWrite: false, hasOlder: false }),
+}));
+
 vi.mock("../lib/pronunciation", async (importOriginal) => {
   const original = await importOriginal<typeof import("../lib/pronunciation")>();
   return {
@@ -172,6 +176,15 @@ describe("voice recordings", () => {
     fireEvent.click(within(confirm).getByRole("button", { name: "Confirmar exclusão" }));
     expect(deleteRecording).toHaveBeenCalledWith(record.id);
     expect(await screen.findByText("Gravação excluída.")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhuma gravação neste perfil.")).toBeInTheDocument();
+  });
+
+  it("clears another patient's recordings as soon as the selected patient changes", async () => {
+    vi.mocked(listRecordings).mockResolvedValueOnce({ items: [record], hasOlder: false }).mockResolvedValue({ items: [], hasOlder: false });
+    const { rerender } = render(<PronunciationRecordings patientId="patient-1" mode="settings" />);
+    expect(await screen.findByText(record.practice, { selector: "p" })).toBeInTheDocument();
+    rerender(<PronunciationRecordings patientId="patient-2" mode="settings" />);
+    expect(screen.queryByText(record.practice, { selector: "p" })).not.toBeInTheDocument();
     expect(await screen.findByText("Nenhuma gravação neste perfil.")).toBeInTheDocument();
   });
 });

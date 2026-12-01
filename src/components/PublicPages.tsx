@@ -173,7 +173,8 @@ export function PrivacyPage() {
             O responsável informa os nomes dos perfis de crianças e utiliza a
             prancha. Quando o histórico está ativo, o sistema registra as seleções
             de símbolos, inclusive símbolos próprios, e o texto das mensagens cuja
-            leitura foi iniciada. Os registros incluem data, horário e perfil. As
+            leitura foi iniciada. Os registros incluem data, horário e perfil. Os
+            novos registros também incluem um identificador da sessão de uso. As
             seleções incluem o rótulo e a categoria do símbolo. As fotos privadas
             ficam no armazenamento da prancha, sem cópias no histórico. Também são
             armazenados convites temporários e vínculos com responsáveis e profissionais.
@@ -183,6 +184,11 @@ export function PrivacyPage() {
             símbolos próprios, frases faladas e, quando autorizadas, fotografias.
             Os ajustes gerais da demonstração ficam no navegador. Informações
             de sessão permitem manter o acesso e recuperar a senha.
+          </p>
+          <p>
+            Observações manuais sobre o uso da prancha ou uma gravação incluem
+            texto, data, paciente e profissional responsável. Uma observação pode
+            estar vinculada à gravação que foi analisada.
           </p>
         </PrivacySection>
         <PrivacySection title="Finalidades e acesso aos registros">
@@ -195,8 +201,10 @@ export function PrivacyPage() {
           <p>
             Responsáveis vinculados podem visualizar os dados dos perfis
             autorizados. As permissões de edição e de gestão de vínculos são
-            concedidas separadamente. O profissional pode consultar o histórico
-            após a aprovação do vínculo pelo responsável. A personalização e o
+            concedidas separadamente. Após aprovação do vínculo pelo responsável,
+            o profissional pode consultar o histórico e registrar observações
+            sobre a prancha. Consultar observações de uma gravação exige acesso
+            autorizado ao áudio. A personalização e o
             acesso a fotografias exigem autorização separada no vínculo. O
             servidor verifica as permissões em cada solicitação de foto.
           </p>
