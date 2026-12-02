@@ -39,6 +39,7 @@ export type ActivityAggregate = {
   selections: number;
   messages: number;
   legacy: number;
+  daysWithRecords: number;
   symbols: number;
   categories: number;
   days: { day: string; selections: number; messages: number }[];
@@ -47,11 +48,14 @@ export type ActivityAggregate = {
 };
 export type PatientObservation = {
   id: string;
+  patient_id: string;
   patient_name: string;
   author_name: string;
+  author_category: string | null;
   observation: string;
   created_at: string;
   updated_at: string;
+  recording_id: string | null;
   recording_practice: string | null;
   recording_created_at: string | null;
   can_edit: boolean;
@@ -106,6 +110,7 @@ export type AccountOptionsRow = {
   professional_category: string | null;
   professional_registration: string | null;
   professional_validated: boolean;
+  professional_rejected?: boolean;
 };
 
 export type Database = {
@@ -192,16 +197,28 @@ export type Database = {
     };
     Functions: {
       list_caa_patient_observations: {
-        Args: { p_crianca_id: string; p_before_time: string | null; p_before_id: string | null };
-        Returns: { can_write: boolean; items: PatientObservation[] };
+        Args: {
+          p_crianca_id: string; p_before_time: string | null; p_before_id: string | null;
+          p_from: string | null; p_to: string | null; p_snapshot: string | null; p_limit: number;
+        };
+        Returns: {
+          can_write: boolean; can_attach: boolean; can_read_recordings: boolean;
+          snapshot: string; items: PatientObservation[];
+        };
       };
       save_caa_patient_observation: {
-        Args: { p_crianca_id: string; p_note_id: string | null; p_observation: string };
+        Args: {
+          p_crianca_id: string; p_note_id: string | null; p_observation: string; p_recording_id: string | null;
+        };
         Returns: undefined;
       };
       delete_caa_patient_observation: {
         Args: { p_crianca_id: string; p_note_id: string };
         Returns: undefined;
+      };
+      verify_caa_report_observations: {
+        Args: { p_crianca_id: string; p_note_ids: string[]; p_versions: string[] };
+        Returns: boolean;
       };
       summarize_caa_activity: {
         Args: { p_crianca_id: string; p_from: string; p_to: string };

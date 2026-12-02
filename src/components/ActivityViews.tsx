@@ -35,7 +35,7 @@ function EmptyActivity({ onBoard }: { onBoard: () => void }) {
   );
 }
 
-function DailyActivityChart({
+export function DailyActivityChart({
   period, byDay,
 }: { period: ActivityPeriod; byDay: ReturnType<typeof summarizeActivity>["byDay"] }) {
   const days = dailyActivity(period, byDay);

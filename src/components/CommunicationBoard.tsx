@@ -39,6 +39,7 @@ interface CommunicationBoardProps {
   onUnlockRequest?: () => void;
   onStartCommunication?: () => void;
   modePending?: boolean;
+  testMode?: boolean;
   catalog?: readonly Pictogram[];
   settings?: BoardSettings;
 }
@@ -97,7 +98,7 @@ function orderedByIds(items: readonly Pictogram[], ids: readonly string[]) {
 
 export function CommunicationBoard({
   onSelect, onPlayback, speech, voiceURI, rate, largeCards, isChildMode = false,
-  onStartCommunication, modePending,
+  onStartCommunication, modePending, testMode = false,
   onUnlockRequest, catalog = CATALOG_PICTOGRAMS, settings = DEFAULT_BOARD_SETTINGS,
 }: CommunicationBoardProps) {
   const [navigation, setNavigation] = useState([INITIAL_PAGE]);
@@ -255,7 +256,7 @@ export function CommunicationBoard({
     speech.speak(text, {
       voiceURI, rate, segments, offlineOnly: true,
       onStart: () => {
-        if (started) return;
+        if (started || testMode || !boardRef.current) return;
         started = true;
         onPlayback(text);
       },
@@ -272,7 +273,7 @@ export function CommunicationBoard({
     }
     setSentence((current) => current.length < settings.maxSentenceSymbols ? [...current, pictogram] : current);
     setLastSelected(pictogram.id);
-    if (!quickPhrase) onSelect(pictogram);
+    if (!quickPhrase && !testMode) onSelect(pictogram);
   }
 
   function phraseSymbol(phrase: BoardQuickPhrase): Pictogram {
@@ -337,6 +338,9 @@ export function CommunicationBoard({
     <div ref={boardRef} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
       style={boardStyle}>
       <div ref={boardTop} className="kid-top">
+        {testMode && <p role="status" className="mb-2 rounded-xl border border-brand-100 bg-brand-50 p-3 text-sm font-semibold text-brand-700">
+          Modo de teste ativo. As interações realizadas neste modo não serão contabilizadas como utilização real do paciente.
+        </p>}
         <section className={"kid-strip" + (sentence.length === 0 ? " kid-strip-empty" : "") + (oopsFlash ? " kid-oops" : "")}
           aria-labelledby={composerHeadingId}>
           <h2 ref={composerHeading} id={composerHeadingId} tabIndex={-1} className="sr-only">O que vamos comunicar?</h2>
@@ -433,6 +437,7 @@ export function CommunicationBoard({
 
           <div role="group" aria-label={showingGroups ? "Paginação de categorias" : "Paginação da prancha"} className="kid-pagination">
             <span role="status" className="kid-pagination-status">Página {visiblePage + 1} de {pageCount}</span>
+            {testMode && <span className="text-sm font-semibold text-brand-700">Modo de teste</span>}
             <div className="kid-pagination-actions">
               <button type="button" data-scan-target="control" className="board-control kid-pagination-btn"
                 disabled={visiblePage === 0} onClick={() => changePage(visiblePage - 1)}>

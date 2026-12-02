@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   recentActivityPeriod,
+  summarizeActivity,
   todayInSaoPaulo,
   validateActivityPeriod as validateReportPeriod,
   type ActivityPeriod as ReportPeriod,
+  type ActivitySummary,
 } from "../lib/activityEvents";
+import { formatBrazilianDay, parseBrazilianDay } from "../lib/brazilianDates";
 import type { Comunicacao, Crianca } from "../lib/database.types";
+import { fetchReportObservations, verifyReportObservations } from "../lib/patientObservations";
+import type { PatientReportInput, ReportModel } from "../lib/patientReport";
 import {
+  assertProfessionalPatientAccess,
   fetchPatientEvents,
+  fetchProfessionalActivitySummary,
+  fetchReportProfessional,
   listProfessionalPatients,
   ProfessionalError,
   redeemInvitation,
@@ -32,7 +40,7 @@ const demoPatients: Crianca[] = [
   },
 ];
 
-function demoEvents(patientId: string, period: ReportPeriod): Comunicacao[] {
+export function demoProfessionalEvents(patientId: string, period: ReportPeriod): Comunicacao[] {
   const day = todayInSaoPaulo();
   if (day < period.from || day > period.to) return [];
   return [
@@ -77,7 +85,11 @@ export function useProfessionalDashboard(
   const owner = preview ? "preview" : `user:${userId ?? "none"}`;
   const currentOwner = useRef(owner);
   currentOwner.current = owner;
-  const [period, setPeriod] = useState<ReportPeriod>(() => recentActivityPeriod(30));
+  const [dates, setDates] = useState<ReportPeriod>(() => {
+    const { from, to } = recentActivityPeriod(30);
+    return { from: formatBrazilianDay(from), to: formatBrazilianDay(to) };
+  });
+  const period = useMemo(() => ({ from: parseBrazilianDay(dates.from), to: parseBrazilianDay(dates.to) }), [dates]);
   const [selectedId, setSelectedId] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
   const [patientsState, setPatientsState] = useState<{
@@ -86,12 +98,11 @@ export function useProfessionalDashboard(
     loading: boolean;
     error: string | null;
   }>({ owner, rows: [], loading: true, error: null });
-  const [eventState, setEventState] = useState<{
+  const [summaryState, setSummaryState] = useState<{
     key: string;
-    rows: Comunicacao[];
-    loading: boolean;
-    error: string | null;
-  }>({ key: "", rows: [], loading: false, error: null });
+    summary?: ActivitySummary;
+    error?: string;
+  }>();
   const [redeemState, setRedeemState] = useState<{
     owner: string;
     pending: boolean;
@@ -112,12 +123,14 @@ export function useProfessionalDashboard(
     () => patients.find((patient) => patient.id === selectedId) ?? null,
     [patients, selectedId],
   );
-  const periodError = validateReportPeriod(period);
+  const invalidDate = (!period.from && Boolean(dates.from.trim())) || (!period.to && Boolean(dates.to.trim()));
+  const periodError = invalidDate ? "Informe datas válidas no formato DD/MM/AAAA." : validateReportPeriod(period);
   const contextKey = JSON.stringify([
     owner,
     selectedPatient?.id ?? "",
     period.from,
     period.to,
+    reloadVersion,
   ]);
   const currentContext = useRef(contextKey);
   currentContext.current = contextKey;
@@ -172,22 +185,19 @@ export function useProfessionalDashboard(
     const controller = new AbortController();
     let active = true;
     const patientId = selectedPatient.id;
-    setEventState({ key: contextKey, rows: [], loading: true, error: null });
     void (
       preview
-        ? Promise.resolve(demoEvents(patientId, period))
-        : fetchPatientEvents(patientId, period, controller.signal)
+        ? Promise.resolve(summarizeActivity(demoProfessionalEvents(patientId, period)))
+        : fetchProfessionalActivitySummary(patientId, period, controller.signal)
     )
-      .then((rows) => {
+      .then((summary) => {
         if (active && currentContext.current === contextKey)
-          setEventState({ key: contextKey, rows, loading: false, error: null });
+          setSummaryState({ key: contextKey, summary });
       })
       .catch((error: unknown) => {
         if (active && currentContext.current === contextKey)
-          setEventState({
+          setSummaryState({
             key: contextKey,
-            rows: [],
-            loading: false,
             error: sanitized(error, eventFailure),
           });
       });
@@ -262,7 +272,7 @@ export function useProfessionalDashboard(
   );
 
   const reportData = useCallback(
-    async (signal: AbortSignal) => {
+    async (model: ReportModel, signal: AbortSignal): Promise<PatientReportInput> => {
       if (!selectedPatient || periodError || (!preview && !userId))
         throw new Error("report_unavailable");
       const expectedContext = contextKey;
@@ -270,16 +280,23 @@ export function useProfessionalDashboard(
         patient: { id: selectedPatient.id, nome: selectedPatient.nome },
         period: { ...period },
       };
-      const events = preview
-        ? demoEvents(selectedPatient.id, period)
-        : await fetchPatientEvents(selectedPatient.id, period, signal);
+      const id = selectedPatient.id;
+      const data = model === "summary"
+        ? preview ? Promise.resolve(summarizeActivity(demoProfessionalEvents(id, period))) : fetchProfessionalActivitySummary(id, period, signal)
+        : preview ? Promise.resolve(demoProfessionalEvents(id, period)) : fetchPatientEvents(id, period, signal);
+      const [records, professional, observations] = await Promise.all([
+        data,
+        preview ? null : fetchReportProfessional(id, signal),
+        preview ? [] : fetchReportObservations(id, period, signal),
+      ]);
       if (
         signal.aborted ||
         !mounted.current ||
         currentContext.current !== expectedContext
       )
         throw new DOMException("Exportação cancelada.", "AbortError");
-      return { ...snapshot, events };
+      const metadata = { ...snapshot, professional, observations };
+      return Array.isArray(records) ? { ...metadata, model: "detailed", events: records } : { ...metadata, model: "summary", summary: records };
     },
     [
       contextKey,
@@ -292,7 +309,13 @@ export function useProfessionalDashboard(
     ],
   );
 
-  const eventsCurrent = eventState.key === contextKey;
+  async function verifyReportAccess(report: PatientReportInput, signal: AbortSignal) {
+    if (preview) return;
+    await assertProfessionalPatientAccess(report.patient.id, signal);
+    await verifyReportObservations(report.patient.id, report.observations ?? [], signal);
+  }
+
+  const summaryCurrent = summaryState?.key === contextKey ? summaryState : undefined;
   const reload = useCallback(
     () => setReloadVersion((version) => version + 1),
     [],
@@ -303,21 +326,21 @@ export function useProfessionalDashboard(
     selectedId,
     setSelectedId,
     period,
-    setPeriod,
+    dates,
+    setDates,
     periodError,
     contextKey,
     loading: patientsState.owner !== owner || patientsState.loading,
     error: patientsState.owner === owner ? patientsState.error : null,
-    events: eventsCurrent ? eventState.rows : [],
-    eventsLoading: Boolean(
-      selectedPatient && !periodError && (!eventsCurrent || eventState.loading),
-    ),
-    eventsError: eventsCurrent ? eventState.error : null,
+    summary: summaryCurrent?.summary,
+    summaryLoading: Boolean(selectedPatient && !periodError && !summaryCurrent),
+    summaryError: summaryCurrent?.error,
     redeem,
     redeeming: redeemState.owner === owner && redeemState.pending,
     redeemError: redeemState.owner === owner ? redeemState.error : null,
     redeemSuccess: redeemState.owner === owner ? redeemState.success : null,
     reload,
     reportData,
+    verifyReportAccess,
   };
 }

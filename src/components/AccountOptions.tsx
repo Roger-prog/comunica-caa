@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AccountRole, AuthUser } from "../auth/authTypes";
+import { accountRoleNames, type AccountRole, type AuthUser } from "../auth/authTypes";
 import { emptyProfession, ProfessionalFields } from "../auth/ProfessionalFields";
 import type { AccountOptionsRow } from "../lib/database.types";
 import { supabase } from "../lib/supabase";
 import { AccountDeletion } from "./AccountDeletion";
 
-const roleNames = { responsavel: "Responsável", fonoaudiologo: "Fonoaudiólogo / Profissional" };
+function professionalStatus(options: AccountOptionsRow) {
+  if (options.professional_pending) return "Validação pendente";
+  if (options.professional_validated) return "Profissional verificado";
+  if (options.professional_rejected) return "Validação recusada";
+  return options.professional_category ? "Categoria declarada" : "Categoria profissional não informada";
+}
 
 export function AccountOptions({ user, signOut, onRoleChanged }: {
   user: AuthUser;
@@ -17,6 +22,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
   const [requesting, setRequesting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const professionalEnabled = options?.roles.includes("fonoaudiologo");
 
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!supabase) return;
@@ -51,7 +57,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
   }
 
   async function requestRole(role: AccountRole) {
-    if (!supabase || busy) return;
+    if (!supabase || busy || (role === "fonoaudiologo" && (!profession.category || options?.professional_pending))) return;
     setBusy(true);
     setNotice("");
     try {
@@ -70,7 +76,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
   }
 
   async function saveProfession() {
-    if (!supabase || busy) return;
+    if (!supabase || busy || options?.professional_pending) return;
     setBusy(true);
     setNotice("");
     try {
@@ -86,41 +92,72 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
     } finally { setBusy(false); }
   }
 
+  async function refreshStatus() {
+    if (busy) return;
+    setBusy(true);
+    setNotice("");
+    try {
+      await load();
+    } catch {
+      setNotice("Não foi possível atualizar a situação da validação.");
+    } finally { setBusy(false); }
+  }
+
   return <div className="mt-4 space-y-6">
-    {options && user.role && <div className="space-y-3">
-      <h3 className="font-semibold">Tipo de perfil</h3>
-      <label className="grid gap-2 text-sm font-medium">
-        Perfil em uso
-        <select className="input-field" value={user.role} disabled={busy || options.roles.length < 2}
-          onChange={(event) => void switchRole(event.target.value as AccountRole)}>
-          {options.roles.map((role) => <option key={role} value={role}>{roleNames[role]}</option>)}
-        </select>
-      </label>
-      {!options.roles.includes("responsavel") && <button type="button" className="button-secondary"
-        disabled={busy} onClick={() => void requestRole("responsavel")}>Habilitar perfil de responsável</button>}
-      {!options.roles.includes("fonoaudiologo") && (options.professional_pending
-        ? <p className="text-sm">Solicitação profissional em validação.</p>
-        : <button type="button" className="button-secondary" disabled={busy} aria-expanded={requesting}
-          onClick={() => setRequesting((current) => !current)}>Solicitar perfil profissional</button>)}
-      {(requesting || user.role === "fonoaudiologo") && <form className="space-y-3" onSubmit={(event) => {
-        event.preventDefault();
-        if (requesting) void requestRole("fonoaudiologo");
-        else void saveProfession();
-      }}>
-        <ProfessionalFields value={profession} onChange={setProfession} disabled={busy} />
-        {user.role === "fonoaudiologo" && <p className="text-sm text-stone-600">
-          {options.professional_pending ? "Categoria em validação"
-            : options.professional_validated ? "Categoria validada" : "Categoria declarada"}
-        </p>}
-        <button type="submit" className="button-secondary"
-          disabled={busy || options.professional_pending || (requesting && !profession.category)}>
-          {requesting ? "Enviar para validação" : "Salvar dados profissionais"}
-        </button>
-        {user.role === "fonoaudiologo" && !options.professional_validated && !options.professional_pending
-          && <button type="button" className="button-secondary ml-2" disabled={busy || !profession.category}
-            onClick={() => void requestRole("fonoaudiologo")}>Solicitar validação profissional</button>}
-      </form>}
-    </div>}
+    {supabase && !options && !notice && <p role="status" className="text-sm text-stone-600">Carregando dados do perfil…</p>}
+    {options && user.role && <>
+      <section className="space-y-3" aria-labelledby="account-role-heading">
+        <h3 id="account-role-heading" className="font-semibold">Tipo de perfil</h3>
+        <label className="grid gap-2 text-sm font-medium">
+          Perfil em uso
+          <select className="input-field" value={user.role} disabled={busy || options.roles.length < 2}
+            onChange={(event) => void switchRole(event.target.value as AccountRole)}>
+            {options.roles.map((role) => <option key={role} value={role}>{accountRoleNames[role]}</option>)}
+          </select>
+        </label>
+        {!options.roles.includes("responsavel") && <button type="button" className="button-secondary"
+          disabled={busy} onClick={() => void requestRole("responsavel")}>Habilitar perfil de responsável</button>}
+      </section>
+      <section className="space-y-3 border-t border-stone-200 pt-5" aria-labelledby="account-professional-heading">
+        <h3 id="account-professional-heading" className="font-semibold">Dados profissionais</h3>
+        <dl className="rounded-xl bg-brand-50 p-4 text-sm">
+          <dt className="text-stone-600">Situação da validação</dt>
+          <dd className="mt-1 font-semibold" aria-live="polite">{professionalStatus(options)}</dd>
+        </dl>
+        {options.professional_pending ? <>
+          <p className="text-sm text-stone-600">{options.professional_category}
+            {options.professional_registration && ` · ${options.professional_registration}`}</p>
+          <button type="button" className="button-secondary" disabled={busy} onClick={() => void refreshStatus()}>
+            Atualizar situação
+          </button>
+        </> : <>
+          {!professionalEnabled && <button type="button" className="button-secondary" disabled={busy}
+            aria-expanded={requesting} onClick={() => setRequesting((current) => !current)}>
+            {requesting ? "Cancelar solicitação" : options.professional_rejected
+              ? "Refazer solicitação de perfil profissional" : "Solicitar perfil profissional"}
+          </button>}
+          {(requesting || professionalEnabled) && <form className="space-y-3" onSubmit={(event) => {
+            event.preventDefault();
+            if (requesting) void requestRole("fonoaudiologo");
+            else void saveProfession();
+          }}>
+            <ProfessionalFields value={profession} onChange={setProfession} disabled={busy} />
+            {options.professional_validated && <p className="text-sm text-stone-600">
+              Alterar a categoria ou o registro requer uma nova validação.
+            </p>}
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" className="button-secondary" disabled={busy || (requesting && !profession.category)}>
+                {requesting ? "Enviar para validação" : "Salvar dados profissionais"}
+              </button>
+              {professionalEnabled && !options.professional_validated && <button type="button" className="button-secondary"
+                disabled={busy || !profession.category} onClick={() => void requestRole("fonoaudiologo")}>
+                {options.professional_rejected ? "Solicitar nova validação profissional" : "Solicitar validação profissional"}
+              </button>}
+            </div>
+          </form>}
+        </>}
+      </section>
+    </>}
     {notice && <p role="status">{notice}</p>}
     <AccountDeletion user={user} signOut={signOut} />
   </div>;

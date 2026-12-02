@@ -23,7 +23,7 @@ describe("Tipos de perfil", () => {
     rpc.mockReset();
     rpc.mockImplementation((name) => {
       if (name === "get_caa_account_options") return single(account);
-      if (name === "request_caa_account_role") account = { ...account, professional_pending: true };
+      if (name === "request_caa_account_role") account = { ...account, professional_pending: true, professional_rejected: false };
       return Promise.resolve({ error: null });
     });
   });
@@ -33,17 +33,44 @@ describe("Tipos de perfil", () => {
     const selector = await screen.findByLabelText("Perfil em uso");
     expect(selector).toBeDisabled();
     expect(within(selector).getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByText("Categoria profissional não informada")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Solicitar perfil profissional" }));
     const send = screen.getByRole("button", { name: "Enviar para validação" });
     expect(send).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Categoria profissional"), { target: { value: "Fisioterapeuta" } });
     fireEvent.change(screen.getByLabelText(/registro profissional/i), { target: { value: "CREFITO 123" } });
     fireEvent.click(send);
-    expect(await screen.findByText("Solicitação profissional em validação.")).toBeVisible();
+    expect(await screen.findByText("Validação pendente")).toBeVisible();
     expect(rpc).toHaveBeenCalledWith("request_caa_account_role", {
       p_expected_user_id: user.id, p_role: "fonoaudiologo", p_category: "Fisioterapeuta", p_registration: "CREFITO 123",
     });
     expect(rpc).not.toHaveBeenCalledWith("switch_caa_account_role", expect.anything());
+  });
+
+  it("mostra recusa e permite reenviar uma profissão sem número de conselho", async () => {
+    account = { ...account, professional_rejected: true, professional_category: "Professor" };
+    render(<AccountOptions user={user} signOut={vi.fn()} onRoleChanged={vi.fn()} />);
+    expect(await screen.findByText("Validação recusada")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Refazer solicitação de perfil profissional" }));
+    expect(screen.getByLabelText("Categoria profissional")).toHaveValue("Professor");
+    expect(screen.getByLabelText("Registro profissional (se houver)")).not.toBeRequired();
+    fireEvent.click(screen.getByRole("button", { name: "Enviar para validação" }));
+    expect(await screen.findByText("Validação pendente")).toBeVisible();
+    expect(rpc).toHaveBeenCalledWith("request_caa_account_role", {
+      p_expected_user_id: user.id, p_role: "fonoaudiologo", p_category: "Professor", p_registration: null,
+    });
+  });
+
+  it("atualiza a situação profissional usando a decisão do servidor", async () => {
+    account = { ...account, professional_pending: true, professional_category: "Terapeuta ocupacional", professional_registration: "Registro A" };
+    render(<AccountOptions user={user} signOut={vi.fn()} onRoleChanged={vi.fn()} />);
+    expect(await screen.findByText("Validação pendente")).toBeVisible();
+    expect(screen.getByText("Terapeuta ocupacional · Registro A")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Salvar dados profissionais" })).not.toBeInTheDocument();
+    account = { ...account, roles: ["fonoaudiologo", "responsavel"], professional_pending: false, professional_validated: true };
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar situação" }));
+    expect(await screen.findByText("Profissional verificado")).toBeVisible();
+    expect(screen.getByRole("option", { name: "Fonoaudiólogo / Profissional" })).toBeInTheDocument();
   });
 
   it("troca somente para um segundo papel autorizado", async () => {

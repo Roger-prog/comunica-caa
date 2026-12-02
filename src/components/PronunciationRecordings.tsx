@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { activityDateTime } from "../lib/activityEvents";
+import { activityDateTime, type ActivityPeriod } from "../lib/activityEvents";
 import {
   deleteRecording, fetchRecordingAudio, getRecordingSettings, listRecordingNotes, listRecordings,
   loadRecordingAccess, saveRecordingAccess, saveRecordingNote, setRetention,
@@ -300,8 +300,14 @@ function RecordingPermissions({
 }
 
 export function PronunciationRecordings({
-  patientId, preview = false, mode = "evolution",
-}: { patientId?: string; preview?: boolean; suggestions?: string[]; mode?: "evolution" | "settings" }) {
+  patientId, preview = false, mode = "evolution", observationPeriod,
+}: {
+  patientId?: string;
+  preview?: boolean;
+  suggestions?: string[];
+  mode?: "evolution" | "settings";
+  observationPeriod?: ActivityPeriod | null;
+}) {
   const titleId = useId();
   const [loaded, setLoaded] = useState<{ patientId: string; settings?: RecordingSettings; error?: string }>();
   const [retry, setRetry] = useState(0);
@@ -365,7 +371,8 @@ export function PronunciationRecordings({
               )}
       </section>
       {!manage && !preview && patientId && (
-        <ProfessionalObservations key={patientId} patientId={patientId} revision={noteRevision} onChanged={refreshNotes} />
+        <ProfessionalObservations patientId={patientId} revision={noteRevision}
+          period={observationPeriod} onChanged={refreshNotes} />
       )}
     </>
   );

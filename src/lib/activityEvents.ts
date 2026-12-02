@@ -3,7 +3,7 @@ import type { ActivityAggregate, Comunicacao } from "./database.types";
 
 export type ActivityPeriod = { from: string; to: string };
 export type ActivityEventType = Comunicacao["event_type"];
-export type ActivityFilter = "all" | "symbol_selection" | "message_playback";
+export type ActivityFilter = "all" | ActivityEventType;
 
 const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo",
@@ -13,8 +13,8 @@ const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
 });
 export const activityDateTime = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
-  dateStyle: "short",
-  timeStyle: "short",
+  day: "2-digit", month: "2-digit", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 const DAY_MS = 86_400_000;
 const SESSION_IDLE_MS = 30 * 60_000;
@@ -99,6 +99,7 @@ export function summarizeActivity(events: readonly Comunicacao[]): ActivitySumma
   const symbols = new Map<string, SymbolCount>();
   const categories = new Map<string, number>();
   const byDay = new Map<string, DailyActivity>();
+  const recordedDays = new Set<string>();
   let selections = 0;
   let messages = 0;
   let legacy = 0;
@@ -107,11 +108,12 @@ export function summarizeActivity(events: readonly Comunicacao[]): ActivitySumma
     if (seen.has(event.id)) continue;
     seen.add(event.id);
     const type = eventType(event);
+    const day = todayInSaoPaulo(new Date(event.created_at));
+    recordedDays.add(day);
     if (type === "legacy_symbol") {
       legacy++;
       continue;
     }
-    const day = todayInSaoPaulo(new Date(event.created_at));
     const daily = byDay.get(day) ?? { day, selections: 0, messages: 0 };
     byDay.set(day, daily);
     if (type === "message_playback") {
@@ -139,7 +141,7 @@ export function summarizeActivity(events: readonly Comunicacao[]): ActivitySumma
     b.count - a.count || a.label.localeCompare(b.label, "pt-BR") || a.id.localeCompare(b.id),
   ).slice(0, 6);
   const byCategory = [...categories].sort(([a, n], [b, m]) => m - n || a.localeCompare(b, "pt-BR"));
-  return { selections, messages, legacy, byCategory, categories: categories.size, symbols: symbols.size, top, byDay };
+  return { selections, messages, legacy, daysWithRecords: recordedDays.size, byCategory, categories: categories.size, symbols: symbols.size, top, byDay };
 }
 
 export function dailyActivity(period: ActivityPeriod, byDay: ReadonlyMap<string, DailyActivity>) {

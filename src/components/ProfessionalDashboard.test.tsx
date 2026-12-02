@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Comunicacao, Crianca } from "../lib/database.types";
+import { summarizeActivity } from "../lib/activityEvents";
+import { formatBrazilianDay } from "../lib/brazilianDates";
 import { DEFAULT_BOARD_SETTINGS } from "../lib/patientBoardModel";
 import { todayInSaoPaulo } from "../hooks/useProfessionalDashboard";
 import { ProfessionalDashboard } from "./ProfessionalDashboard";
@@ -15,6 +17,10 @@ import { ProfessionalDashboard } from "./ProfessionalDashboard";
 const service = vi.hoisted(() => ({
   listProfessionalPatients: vi.fn(),
   fetchPatientEvents: vi.fn(),
+  fetchProfessionalActivitySummary: vi.fn(),
+  fetchProfessionalHistoryPage: vi.fn(),
+  fetchReportProfessional: vi.fn(),
+  assertProfessionalPatientAccess: vi.fn(),
   redeemInvitation: vi.fn(),
 }));
 const download = vi.hoisted(() => vi.fn());
@@ -26,7 +32,10 @@ vi.mock("../lib/professional", () => ({
 vi.mock("../lib/patientReport", () => ({ downloadPatientReport: download }));
 vi.mock("../lib/patientBoard", () => ({ usePatientBoard: loadBoard }));
 vi.mock("../lib/patientObservations", () => ({
+  PatientObservationError: class PatientObservationError extends Error {},
   listPatientObservations: vi.fn().mockResolvedValue({ items: [], canWrite: false, hasOlder: false }),
+  fetchReportObservations: vi.fn().mockResolvedValue([]),
+  verifyReportObservations: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("../lib/pronunciation", async (importOriginal) => ({
   ...await importOriginal<typeof import("../lib/pronunciation")>(),
@@ -88,6 +97,10 @@ beforeEach(() => {
   service.fetchPatientEvents.mockImplementation(async (id: string) =>
     events(id),
   );
+  service.fetchProfessionalActivitySummary.mockImplementation(async (id: string) => summarizeActivity(events(id)));
+  service.fetchProfessionalHistoryPage.mockImplementation(async (id: string) => ({ events: events(id), hasOlder: false }));
+  service.fetchReportProfessional.mockResolvedValue({ name: "Profissional de teste", category: "Fonoaudiólogo" });
+  service.assertProfessionalPatientAccess.mockResolvedValue("professional-a");
   service.redeemInvitation.mockResolvedValue(undefined);
   download.mockResolvedValue(undefined);
   loadBoard.mockReturnValue({ board: null, status: "idle", error: null, reload: vi.fn() });
@@ -112,26 +125,39 @@ describe("ProfessionalDashboard", () => {
   });
 
   it("paginates the on-screen table while exporting every event from the selected period", async () => {
-    service.fetchPatientEvents.mockResolvedValue(events("patient-a", 22));
+    const rows = events("patient-a", 102);
+    service.fetchPatientEvents.mockResolvedValue(rows);
+    service.fetchProfessionalHistoryPage.mockResolvedValueOnce({ events: rows.slice(0, 100), hasOlder: true })
+      .mockResolvedValueOnce({ events: rows.slice(100), hasOlder: false });
     render(<ProfessionalDashboard userId="professional-a" preview={false} />);
     await loaded();
-    const table = screen.getByRole("table", {
+    expect(service.fetchPatientEvents).not.toHaveBeenCalled();
+    expect(service.fetchProfessionalHistoryPage).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox", { name: "Tipo de relatório" })).toHaveValue("summary");
+    fireEvent.change(screen.getByRole("combobox", { name: "Visualização do acompanhamento" }), { target: { value: "records" } });
+    const table = await screen.findByRole("table", {
       name: "Comunicações de Ana fictícia",
     });
-    expect(within(table).getAllByRole("row")).toHaveLength(21);
+    expect(within(table).getAllByRole("row")).toHaveLength(101);
     fireEvent.click(screen.getByRole("button", { name: "Próxima" }));
-    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    const next = await screen.findByRole("table", { name: "Comunicações de Ana fictícia" });
+    expect(within(next).getAllByRole("row")).toHaveLength(3);
+    expect(service.fetchProfessionalHistoryPage.mock.calls[1][4]).toEqual(rows[99]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "legacy_symbol" } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar símbolos e mensagens" }), { target: { value: "Água" } });
+    await waitFor(() => expect(service.fetchProfessionalHistoryPage).toHaveBeenLastCalledWith("patient-a", expect.anything(), "legacy_symbol", "Água", undefined, expect.any(AbortSignal)));
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de relatório" }), { target: { value: "detailed" } });
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
     await screen.findByText("Relatório PDF exportado.");
-    expect(service.fetchPatientEvents).toHaveBeenCalledTimes(2);
+    expect(service.fetchPatientEvents).toHaveBeenCalledTimes(1);
     expect(download).toHaveBeenCalledWith(
       expect.objectContaining({
         patient: { id: "patient-a", nome: "Ana fictícia" },
-        events: expect.arrayContaining(events("patient-a", 22)),
+        events: rows,
       }),
-      { signal: expect.any(AbortSignal) },
+      { signal: expect.any(AbortSignal), beforeSave: expect.any(Function) },
     );
-    expect(download.mock.calls[0][0].events).toHaveLength(22);
+    expect(download.mock.calls[0][0].events).toHaveLength(102);
   });
 
   it("shows private imagery only with patient board authorization while retaining linked history", async () => {
@@ -143,7 +169,7 @@ describe("ProfessionalDashboard", () => {
       symbol_source: "custom" as const,
     };
     service.listProfessionalPatients.mockResolvedValueOnce([{ ...patients[0], board_access: true }]);
-    service.fetchPatientEvents.mockResolvedValue([selected]);
+    service.fetchProfessionalHistoryPage.mockResolvedValue({ events: [selected], hasOlder: false });
     loadBoard.mockImplementation((id: string | null, _: string, enabled: boolean) => ({
       status: enabled && id === "patient-a" ? "ready" : "idle",
       board: enabled && id === "patient-a" ? {
@@ -161,27 +187,28 @@ describe("ProfessionalDashboard", () => {
     }));
     render(<ProfessionalDashboard userId="professional-a" preview={false} />);
     await loaded();
+    fireEvent.change(screen.getByRole("combobox", { name: "Visualização do acompanhamento" }), { target: { value: "records" } });
     expect(await screen.findByTestId("scoped-photo")).toHaveTextContent(privatePhoto);
     expect(loadBoard).toHaveBeenCalledWith("patient-a", "professional-a", true);
     fireEvent.click(screen.getByRole("button", { name: "Atualizar pacientes" }));
     await loaded();
-    expect(screen.getByText("Minha garrafa")).toBeInTheDocument();
+    expect(await screen.findByText("Minha garrafa")).toBeInTheDocument();
     expect(screen.queryByTestId("scoped-photo")).not.toBeInTheDocument();
   });
 
   it("aborts a pending export when dates change and never downloads the old period", async () => {
-    const pending = deferred<Comunicacao[]>();
+    const pending = deferred<ReturnType<typeof summarizeActivity>>();
     render(<ProfessionalDashboard userId="professional-a" preview={false} />);
     await loaded();
-    service.fetchPatientEvents.mockReturnValueOnce(pending.promise);
+    service.fetchProfessionalActivitySummary.mockReturnValueOnce(pending.promise);
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
     await screen.findByRole("button", { name: "Preparando PDF…" });
-    const signal = service.fetchPatientEvents.mock.calls[1][2] as AbortSignal;
+    const signal = service.fetchProfessionalActivitySummary.mock.calls[1][2] as AbortSignal;
     fireEvent.change(screen.getByLabelText("Data inicial"), {
-      target: { value: todayInSaoPaulo() },
+      target: { value: formatBrazilianDay(todayInSaoPaulo()) },
     });
     expect(signal.aborted).toBe(true);
-    await act(async () => pending.resolve(events()));
+    await act(async () => pending.resolve(summarizeActivity(events())));
     expect(download).not.toHaveBeenCalled();
     expect(
       screen.queryByText("Relatório PDF exportado."),
@@ -207,8 +234,19 @@ describe("ProfessionalDashboard", () => {
     ).toBeInTheDocument();
   });
 
+  it("checks the current link again before the generated PDF can be saved", async () => {
+    download.mockImplementationOnce(async (_report, { beforeSave }) => beforeSave());
+    service.assertProfessionalPatientAccess.mockRejectedValueOnce(new Error("revoked"));
+    render(<ProfessionalDashboard userId="professional-a" preview={false} />);
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível exportar");
+    expect(service.assertProfessionalPatientAccess).toHaveBeenCalledWith("patient-a", expect.any(AbortSignal));
+    expect(screen.queryByText("Relatório PDF exportado.")).not.toBeInTheDocument();
+  });
+
   it("blocks export when the history cannot be loaded without exposing diagnostics", async () => {
-    service.fetchPatientEvents.mockRejectedValueOnce(
+    service.fetchProfessionalActivitySummary.mockRejectedValueOnce(
       new Error("private_sql_diagnostic"),
     );
     render(<ProfessionalDashboard userId="professional-a" preview={false} />);
@@ -226,7 +264,7 @@ describe("ProfessionalDashboard", () => {
     await loaded();
     const before = service.fetchPatientEvents.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Data inicial"), {
-      target: { value: "2019-01-01" },
+      target: { value: "01/01/2019" },
     });
     expect(screen.getByRole("alert")).toHaveTextContent("2020");
     expect(screen.getByRole("button", { name: "Exportar PDF" })).toBeDisabled();
@@ -249,7 +287,7 @@ describe("ProfessionalDashboard", () => {
     ).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Exportar PDF" }));
     await screen.findByText("Relatório PDF exportado.");
-    expect(download.mock.calls[0][0].events).toHaveLength(2);
+    expect(download.mock.calls[0][0]).toMatchObject({ model: "summary", summary: { selections: 2, daysWithRecords: 1 } });
     expect(service.listProfessionalPatients).not.toHaveBeenCalled();
     expect(service.fetchPatientEvents).not.toHaveBeenCalled();
     expect(service.redeemInvitation).not.toHaveBeenCalled();

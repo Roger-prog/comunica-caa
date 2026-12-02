@@ -15,6 +15,7 @@ export function rolesForPath(pathname: string): readonly AccountRole[] | null {
     case "/profissional":
       return ["fonoaudiologo"];
     case "/ajustes":
+    case "/meu-perfil":
       return ["responsavel", "fonoaudiologo"];
     default:
       return null;
@@ -28,7 +29,7 @@ export function loginDestination(
 ): string {
   if (
     typeof from === "string" &&
-    /^\/(prancha|evolucao|historico|ajustes|profissional)\/?(?:\?[^#]*)?$/.test(
+    /^\/(prancha|evolucao|historico|ajustes|profissional|meu-perfil)\/?(?:\?[^#]*)?$/.test(
       from,
     )
   ) {

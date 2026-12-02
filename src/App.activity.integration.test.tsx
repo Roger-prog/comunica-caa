@@ -52,13 +52,13 @@ function sessionFor(id: string, email: string): Session {
 // and audio start are simulated here; migrations and RLS have a separate suite.
 let fixtureNumber = 0;
 
-function connect({ twoPatients = false, professionalBoardAccess = false } = {}) {
+function connect({ twoPatients = false, professionalBoardAccess = false, sharedReadOnly = false, withTestSymbol = false } = {}) {
   const sessions = [
     sessionFor(parentId, "responsavel@example.test"),
     sessionFor(therapistId, "profissional@example.test"),
   ];
   const patient = {
-    id: patientId, usuario_id: parentId, nome: "Paciente fictício",
+    id: patientId, usuario_id: sharedReadOnly ? "77777777-7777-4777-8777-777777777777" : parentId, nome: "Paciente fictício",
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   };
   const events: Comunicacao[] = [];
@@ -70,7 +70,12 @@ function connect({ twoPatients = false, professionalBoardAccess = false } = {}) 
     version: 1,
     updated_at: secondPatient.updated_at,
   });
-  let symbol: CustomSymbol | undefined;
+  let symbol: CustomSymbol | undefined = withTestSymbol ? {
+    id: symbolId, crianca_id: patientId, created_by: parentId,
+    label: "Símbolo de ensaio", speech_text: "Vamos praticar", categories: ["atividades"],
+    arasaac_id: 123, image_path: null, source: "arasaac", hidden: false, version: 1,
+    created_at: patient.created_at, updated_at: patient.updated_at,
+  } : undefined;
   const api: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, origin);
     const name = url.pathname.split("/").at(-1);
@@ -107,6 +112,8 @@ function connect({ twoPatients = false, professionalBoardAccess = false } = {}) 
         ? [{ id: "member", crianca_id: patientId, professional_id: therapistId, board_access: professionalBoardAccess }] : [],
     );
     if (name === "list_caa_members") return json([]);
+    if (name === "get_caa_guardian_access") return rows(sharedReadOnly && viewer.id === parentId && body.p_crianca_id === patientId
+      ? [{ is_owner: false, can_edit: false, can_manage_links: false }] : []);
     if (name === "get_caa_pronunciation_settings") return rows([{
       can_read: viewer.id === parentId, can_record: viewer.id === parentId,
       can_manage: viewer.id === parentId, retention_days: viewer.id === parentId ? 90 : null,
@@ -122,8 +129,8 @@ function connect({ twoPatients = false, professionalBoardAccess = false } = {}) 
     if (name === "query_caa_history") {
       const start = body.p_from && Date.parse(body.p_from + "T00:00:00-03:00");
       const end = body.p_to && Date.parse(body.p_to + "T00:00:00-03:00") + 86_400_000;
-      const authorized = viewer.id === parentId && (body.p_crianca_id === patientId ||
-        (twoPatients && body.p_crianca_id === secondPatientId));
+      const authorized = (viewer.id === parentId || viewer.id === therapistId) && body.p_crianca_id === patientId ||
+        viewer.id === parentId && twoPatients && body.p_crianca_id === secondPatientId;
       return json(authorized ? events.filter((event) =>
         event.crianca_id === body.p_crianca_id &&
         (!body.p_event_type || event.event_type === body.p_event_type) &&
@@ -280,6 +287,7 @@ it("persists custom and official selections and one played message across a relo
   mount("/login");
   await signIn("profissional@example.test");
   fireEvent.click(await screen.findByRole("button", { name: "Paciente fictício" }));
+  fireEvent.change(await screen.findByRole("combobox", { name: "Visualização do acompanhamento" }), { target: { value: "records" } });
   await waitFor(() => {
     expect(screen.getByText("Água Ver meu gato")).toBeInTheDocument();
     expect(screen.getAllByText("Meu gato", { exact: true }).length).toBeGreaterThan(0);
@@ -429,4 +437,133 @@ it("plays a symbol created by an authorized professional using the patient's pre
   expect(fixture.speak).toHaveBeenLastCalledWith("Um animal de estimação", expect.objectContaining({
     voiceURI: DEFAULT_BOARD_SETTINGS.voiceURI, rate: DEFAULT_BOARD_SETTINGS.rate,
   }));
+}, 20_000);
+
+it("tests custom symbols and playback without changing real records and resumes capture with an empty phrase", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect({ withTestSymbol: true });
+  mount("/login");
+  await signIn("responsavel@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+  await waitFor(() => expect(events).toHaveLength(1));
+  const baseline = events.slice();
+
+  let normalStart: (() => void) | undefined;
+  fixture.speak.mockImplementationOnce((_text, options) => { normalStart = options?.onStart; });
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ativar modo de teste" }));
+  normalStart?.();
+  expect(screen.getByText(/^Modo de teste ativo\./)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
+  fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
+  fireEvent.click(screen.getByRole("button", { name: "Meus símbolos" }));
+  fireEvent.click(screen.getByRole("button", { name: "Falar Símbolo de ensaio" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  expect(fixture.speak).toHaveBeenLastCalledWith("Água Vamos praticar", expect.objectContaining({ offlineOnly: true }));
+
+  let testStart: (() => void) | undefined;
+  fixture.speak.mockImplementationOnce((_text, options) => { testStart = options?.onStart; });
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  expect(events).toEqual(baseline);
+  fireEvent.click(screen.getByRole("button", { name: "Desativar modo de teste" }));
+  testStart?.();
+  expect(screen.queryByText(/^Modo de teste ativo\./)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Falar Mais" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  await waitFor(() => expect(events).toHaveLength(3));
+  expect(events).toContainEqual(baseline[0]);
+  expect(events.filter((event) => event.event_type === "message_playback").map(({ rotulo }) => rotulo)).toEqual(["Mais"]);
+  navigate("Histórico");
+  const history = await screen.findByRole("region", { name: "Registros de comunicação" });
+  expect(await within(history).findByText("Água", { exact: true })).toBeVisible();
+  expect(history).not.toHaveTextContent("Vamos praticar");
+  navigate("Evolução");
+  expect((await screen.findByText("Mensagens reproduzidas")).closest("div")).toHaveTextContent("1");
+}, 20_000);
+
+it("does not transfer the test mode to another patient or restore it on returning", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect({ twoPatients: true });
+  mount("/login");
+  await signIn("responsavel@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Ativar modo de teste" }));
+  const profile = screen.getByRole("combobox", { name: "Perfil da criança" });
+  fireEvent.change(profile, { target: { value: secondPatientId } });
+  fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+  await waitFor(() => expect(events).toMatchObject([{ crianca_id: secondPatientId }]));
+  fireEvent.change(profile, { target: { value: patientId } });
+  expect(await screen.findByRole("button", { name: "Ativar modo de teste" })).toBeVisible();
+  expect(screen.queryByText(/^Modo de teste ativo\./)).not.toBeInTheDocument();
+}, 20_000);
+
+it("does not allow a read-only guardian to enable test mode or record activity", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect({ sharedReadOnly: true });
+  mount("/login");
+  await signIn("responsavel@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  expect(screen.queryByRole("button", { name: "Ativar modo de teste" })).not.toBeInTheDocument();
+  expect(events).toHaveLength(0);
+  expect(screen.queryByText("Não foi possível confirmar o registro desta atividade.", { exact: false })).not.toBeInTheDocument();
+}, 20_000);
+
+it("keeps the test mode active inside the child lock and hides the adult toggle", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect();
+  mount("/login");
+  await signIn("responsavel@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Ativar modo de teste" }));
+  fireEvent.click(screen.getByRole("button", { name: "Iniciar modo comunicação" }));
+  fireEvent.change(screen.getByLabelText("Novo PIN"), { target: { value: "4826" } });
+  fireEvent.change(screen.getByLabelText("Confirmar PIN"), { target: { value: "4826" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar PIN e iniciar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  expect(screen.getByRole("button", { name: "Sair do modo comunicação" })).toBeVisible();
+  expect(screen.getByText(/^Modo de teste ativo\./)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Desativar modo de teste" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
+  fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
+  expect(events).toHaveLength(0);
+}, 20_000);
+
+it("allows an authorized professional to test the selected board and exit without storing activity", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const events = connect({ professionalBoardAccess: true, withTestSymbol: true });
+  mount("/login");
+  await signIn("profissional@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Paciente fictício" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Ativar modo de teste" }));
+  const region = within(await screen.findByRole("region", { name: "Modo de teste da prancha" }));
+  expect(region.getByRole("heading", { name: "Prancha de Paciente fictício" })).toHaveFocus();
+  fireEvent.click(region.getByRole("button", { name: "Categorias" }));
+  fireEvent.click(region.getByRole("button", { name: "Meus símbolos" }));
+  fireEvent.click(region.getByRole("button", { name: "Falar Símbolo de ensaio" }));
+  fireEvent.click(region.getByRole("button", { name: "Ouvir frase" }));
+  expect(fixture.speak).toHaveBeenLastCalledWith("Vamos praticar", expect.objectContaining({
+    voiceURI: DEFAULT_BOARD_SETTINGS.voiceURI, rate: DEFAULT_BOARD_SETTINGS.rate, offlineOnly: true,
+  }));
+  expect(events).toHaveLength(0);
+  fireEvent.click(region.getByRole("button", { name: "Desativar modo de teste" }));
+  expect(screen.queryByRole("region", { name: "Modo de teste da prancha" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ativar modo de teste" })).toBeVisible();
+}, 20_000);
+
+it("keeps test mode and private symbols unavailable to a linked professional without board access", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  connect({ withTestSymbol: true });
+  mount("/login");
+  await signIn("profissional@example.test");
+  fireEvent.click(await screen.findByRole("button", { name: "Paciente fictício" }));
+  await screen.findByRole("heading", { name: "Paciente fictício" });
+  expect(screen.queryByRole("button", { name: "Ativar modo de teste" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Falar Símbolo de ensaio" })).not.toBeInTheDocument();
 }, 20_000);

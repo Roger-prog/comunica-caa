@@ -213,17 +213,20 @@ describe("App: real account roles and authentication routes", () => {
   it("offers account roles, professional category, deletion and safe guardian guidance in the professional area", async () => {
     render(routed(auth({ ...person, role: "fonoaudiologo" }), "/profissional"));
     expect(await screen.findByRole("heading", { name: "Pacientes vinculados" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Meu perfil e conta" }));
+    const accountLink = screen.getByRole("link", { name: "Meu perfil e conta" });
+    expect(accountLink).toHaveAttribute("href", "/meu-perfil");
+    fireEvent.click(accountLink);
     expect(screen.getByRole("heading", { name: "Gerenciar meu perfil" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Meu perfil e conta" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Excluir minha conta" })).toBeInTheDocument();
     expect(screen.getByText(/Uma criança pode ter um responsável titular e vários corresponsáveis/)).toBeInTheDocument();
     expect(screen.getByText(/Os convites são gerados exclusivamente por um responsável autorizado/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Pacientes vinculados" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Acompanhamento de pacientes" }));
+    fireEvent.click(screen.getByRole("link", { name: "Acompanhamento de pacientes" }));
     expect(await screen.findByRole("heading", { name: "Pacientes vinculados" })).toBeInTheDocument();
   });
 
-  it("shows only account settings to a professional without child controls", () => {
+  it("shows a summary in Ajustes and links to the centralized professional account", () => {
     render(routed(auth({ ...person, role: "fonoaudiologo" }), "/ajustes"));
     expect(
       screen.getByRole("heading", { name: "Conta profissional" }),
@@ -237,6 +240,23 @@ describe("App: real account roles and authentication routes", () => {
     expect(
       screen.queryByRole("heading", { name: "Visual da prancha" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir minha conta" })).not.toBeInTheDocument();
+    const profileLink = screen.getByRole("link", { name: "Abrir Meu perfil e conta" });
+    expect(profileLink).toHaveAttribute("href", "/meu-perfil");
+    fireEvent.click(profileLink);
+    expect(screen.getByRole("button", { name: "Excluir minha conta" })).toBeInTheDocument();
+  });
+
+  it("opens the same account page for a guardian and does not show patient or professional navigation", () => {
+    render(routed(auth(), "/ajustes"));
+    fireEvent.click(screen.getByRole("tab", { name: "Minha conta" }));
+    expect(screen.getByRole("button", { name: "Adicionar perfil de criança" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Excluir minha conta" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("link", { name: "Abrir Meu perfil e conta" }));
+    expect(screen.getByRole("heading", { name: "Meu perfil e conta" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Excluir minha conta" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Áreas do profissional" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Perfil da criança" })).not.toBeInTheDocument();
   });
 
   it("requires first-access profile completion even if Auth metadata claims admin", () => {

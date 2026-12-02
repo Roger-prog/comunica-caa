@@ -1,7 +1,7 @@
-import { AccountOptions } from "./components/AccountOptions";
 import { ProfessionalAccountSection } from "./components/ProfessionalAccountSection";
 import { GuardianLinks, LinkGuardian, useGuardianAccess } from "./components/GuardianLinks";
 import { rolesForPath } from "./auth/authRouting";
+import { accountRoleNames } from "./auth/authTypes";
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
@@ -45,17 +45,23 @@ const ProfessionalDashboard = lazy(() =>
   })),
 );
 
-type View = "board" | "evolution" | "history" | "settings" | "professional";
+type View = "board" | "evolution" | "history" | "settings" | "professional" | "account";
 const viewPaths: Record<View, string> = {
   board: "/prancha",
   evolution: "/evolucao",
   history: "/historico",
   settings: "/ajustes",
   professional: "/profissional",
+  account: "/meu-perfil",
 };
 type Preferences = { voiceURI: string; rate: number; largeCards: boolean };
 type ChildModeState = ReturnType<typeof useChildMode>;
 const ignoreEvent = () => {};
+const accountView = {
+  label: "Meu perfil e conta",
+  title: "Meu perfil e conta",
+  description: "Gerencie seus dados, tipos de perfil e validação profissional.",
+};
 const navigation = [
   {
     id: "board" as const,
@@ -143,6 +149,9 @@ export default function Workspace({
     (key) => viewPaths[key] === requestedPath,
   );
   const view: View = isChildMode ? "board" : (requestedView ?? "board");
+  const showProfessionalNavigation = view === "professional" ||
+    (view === "account" && (preview || user?.role === "fonoaudiologo"));
+  const showPatientControls = canManageChildren && !showProfessionalNavigation && view !== "account";
   const [preferences, setPreferences] = useState(readPreferences);
   const patientId = canManageChildren && !preview ? workspace.selectedChild?.id : undefined;
   const patientIsOwned = Boolean(patientId && workspace.selectedChild?.usuario_id === user?.id);
@@ -157,15 +166,19 @@ export default function Workspace({
     Boolean(patientId && !patientBoard.board);
   const boardVoice = savedSettings?.voiceURI ?? preferences.voiceURI;
   const boardRate = savedSettings?.rate ?? preferences.rate;
-  const speech = useSpeech(undefined, `${view}/${workspace.selectedId}/${boardVoice}/${boardRate}`);
-  const [professionalTab, setProfessionalTab] = useState<"patients" | "account">("patients");
+  const [testPatientId, setTestPatientId] = useState<string | null>(null);
+  const boardTestActive = view === "board" && testPatientId !== null && testPatientId === patientId;
+  const canActivateBoardTest = Boolean(patientId && guardianAccess?.can_edit && patientBoard.status === "ready");
+  const activityEnabled = recordHistory && !boardTestActive;
+  const speech = useSpeech(undefined, `${view}/${workspace.selectedId}/${boardVoice}/${boardRate}/${boardTestActive ? "test" : "normal"}`);
   const [showChildForm, setShowChildForm] = useState(false);
   const [childName, setChildName] = useState("");
   const [childError, setChildError] = useState<string | null>(null);
   const [addingChild, setAddingChild] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState<string | null>(null);
-  const active = navigation.find((item) => item.id === view)!;
+  const active = view === "account" ? accountView : navigation.find((item) => item.id === view)!;
+  const navigationView = view === "account" ? (showProfessionalNavigation ? "professional" : "settings") : view;
   const displayName = publicPreview
     ? "Modo demonstração"
     : (workspace.profile?.nome ?? user?.name ?? "Minha conta");
@@ -186,6 +199,10 @@ export default function Workspace({
   }, [showChildForm]);
 
   useEffect(() => {
+    if (testPatientId !== null && (view !== "board" || patientId !== testPatientId)) setTestPatientId(null);
+  }, [view, patientId, testPatientId]);
+
+  useEffect(() => {
     try {
       localStorage.setItem("comunica-preferences", JSON.stringify(preferences));
     } catch {
@@ -204,6 +221,12 @@ export default function Workspace({
     setShowChildForm(false);
     routeTo(`${routePrefix}/prancha`, { replace: true });
     childMode.start();
+  }
+
+  function toggleBoardTest() {
+    if (!patientId || isChildMode || (!boardTestActive && !canActivateBoardTest)) return;
+    speech.stop();
+    setTestPatientId(boardTestActive ? null : patientId);
   }
 
   async function addChild(event: FormEvent<HTMLFormElement>) {
@@ -299,14 +322,14 @@ export default function Workspace({
                     type="button"
                     onClick={() => navigate(id)}
                     aria-label={label}
-                    aria-current={view === id ? "page" : undefined}
-                    className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-xs font-semibold sm:min-h-14 sm:flex-row sm:gap-2 sm:px-2 sm:py-3 sm:text-sm lg:justify-start lg:gap-3 lg:px-4 ${view === id ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-50"}`}
+                    aria-current={view === id ? "page" : navigationView === id ? "location" : undefined}
+                    className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-xs font-semibold sm:min-h-14 sm:flex-row sm:gap-2 sm:px-2 sm:py-3 sm:text-sm lg:justify-start lg:gap-3 lg:px-4 ${navigationView === id ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-50"}`}
                   >
                     <Icon size={20} className="shrink-0" aria-hidden="true" />
                     <span className="max-w-full text-xs leading-tight [overflow-wrap:anywhere] sm:text-sm">
                       {label}
                     </span>
-                    {view === id && (
+                    {navigationView === id && (
                       <ChevronRight
                         size={16}
                         className="ml-auto hidden lg:block"
@@ -369,7 +392,7 @@ export default function Workspace({
               <span className="font-medium text-ink">{active.label}</span>
             </span>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-              {canManageChildren && view !== "professional" && (
+              {showPatientControls && (
                 <>
                   <span
                     className="hidden h-10 w-10 items-center justify-center rounded-full sm:flex bg-[color:var(--workspace-patient-badge,var(--color-brand-100))] text-sm font-bold text-brand-600"
@@ -411,7 +434,7 @@ export default function Workspace({
                   </button>
                 </>
               )}
-              {view === "professional" && (
+              {showProfessionalNavigation && (
                 <span className="text-sm font-medium text-brand-700">
                   Painel do profissional
                 </span>
@@ -472,9 +495,7 @@ export default function Workspace({
                     : active.description}
                 </p>
               </div>}
-              {canManageChildren &&
-                showChildForm &&
-                view !== "professional" && (
+              {showPatientControls && showChildForm && (
                   <form
                     onSubmit={(event) => void addChild(event)}
                     className="surface mb-6 p-5"
@@ -563,8 +584,7 @@ export default function Workspace({
                 </div>
               )}
               {!preview &&
-                canManageChildren &&
-                view !== "professional" &&
+                showPatientControls &&
                 !workspace.children.length &&
                 !workspace.loading &&
                 !workspace.error && (
@@ -628,18 +648,24 @@ export default function Workspace({
               )}
             </div>
           )}
-          {view === "board" && !initialBoardPending && (
+          {view === "board" && !initialBoardPending && <>
+            {!isChildMode && (canActivateBoardTest || boardTestActive) && <div className="mb-2 flex justify-end">
+              <button type="button" className="button-secondary" onClick={toggleBoardTest}>
+                {boardTestActive ? "Desativar modo de teste" : "Ativar modo de teste"}
+              </button>
+            </div>}
             <CommunicationBoard
-              key={workspace.selectedId || "unassigned"}
+              key={`${workspace.selectedId || "unassigned"}/${boardTestActive ? "test" : "normal"}`}
               speech={speech}
-              onSelect={recordHistory ? workspace.record : ignoreEvent}
-              onPlayback={recordHistory ? workspace.recordMessage : ignoreEvent}
+              onSelect={activityEnabled ? workspace.record : ignoreEvent}
+              onPlayback={activityEnabled ? workspace.recordMessage : ignoreEvent}
               catalog={boardCatalog}
               settings={savedSettings}
               voiceURI={boardVoice}
               rate={boardRate}
               largeCards={!savedSettings && preferences.largeCards}
               isChildMode={isChildMode}
+              testMode={boardTestActive}
               onStartCommunication={startChildMode}
               modePending={workspace.loading}
               onUnlockRequest={() => {
@@ -647,7 +673,7 @@ export default function Workspace({
                 childMode.requestUnlock();
               }}
             />
-          )}
+          </>}
           {view === "evolution" && (
             <Evolution
               key={workspace.selectedId}
@@ -672,37 +698,26 @@ export default function Workspace({
               onBoard={() => navigate("board")}
             />
           )}
-          {view === "professional" && (
-            <div className="space-y-6">
-              <div role="tablist" aria-label="Áreas do profissional" className="flex flex-wrap gap-2">
-                <button type="button" role="tab" id="professional-patients-tab"
-                  aria-controls="professional-patients-panel" aria-selected={professionalTab === "patients"}
-                  className={professionalTab === "patients" ? "button-primary" : "button-secondary"}
-                  onClick={() => setProfessionalTab("patients")}>Acompanhamento de pacientes</button>
-                <button type="button" role="tab" id="professional-account-tab"
-                  aria-controls="professional-account-panel" aria-selected={professionalTab === "account"}
-                  className={professionalTab === "account" ? "button-primary" : "button-secondary"}
-                  onClick={() => setProfessionalTab("account")}>Meu perfil e conta</button>
-              </div>
-              {professionalTab === "patients" ? (
-                <div id="professional-patients-panel" role="tabpanel" aria-labelledby="professional-patients-tab">
-                  <Suspense fallback={<p role="status" className="text-sm text-stone-600">Carregando painel profissional…</p>}>
-                    <ProfessionalDashboard userId={session?.user.id ?? null} preview={preview} />
-                  </Suspense>
-                </div>
-              ) : (
-                <div id="professional-account-panel" role="tabpanel" aria-labelledby="professional-account-tab">
-                  {user && !preview ? <ProfessionalAccountSection user={user}
-                    signOut={signOut} onRoleChanged={retrySession} /> : (
-                    <section className="surface max-w-3xl p-6">
-                      <h2 className="text-lg font-semibold">Meu perfil e conta</h2>
-                      <p className="mt-2 text-sm text-stone-600">Entre em uma conta real para administrar seus papéis, dados profissionais e exclusão de conta.</p>
-                    </section>
-                  )}
-                </div>
-              )}
-            </div>
+          {showProfessionalNavigation && (
+            <nav aria-label="Áreas do profissional" className="mb-6 flex flex-wrap gap-2">
+              <Link to={`${routePrefix}${viewPaths.professional}`} aria-current={view === "professional" ? "page" : undefined}
+                className={view === "professional" ? "button-primary" : "button-secondary"}>Acompanhamento de pacientes</Link>
+              <Link to={`${routePrefix}${viewPaths.account}`} aria-current={view === "account" ? "page" : undefined}
+                className={view === "account" ? "button-primary" : "button-secondary"}>Meu perfil e conta</Link>
+            </nav>
           )}
+          {view === "professional" && (
+            <Suspense fallback={<p role="status" className="text-sm text-stone-600">Carregando painel profissional…</p>}>
+              <ProfessionalDashboard userId={session?.user.id ?? null} preview={preview} />
+            </Suspense>
+          )}
+          {view === "account" && (user && !preview ? (
+            <ProfessionalAccountSection user={user} signOut={signOut} onRoleChanged={retrySession} />
+          ) : (
+            <section className="surface max-w-3xl p-6">
+              <p className="text-sm text-stone-600">Entre em uma conta real para administrar seus perfis, dados profissionais e exclusão de conta.</p>
+            </section>
+          ))}
           {view === "settings" && (
             <SettingsSections accountOnly={!canManageChildren} onChange={speech.stop} panels={{
               board: <>
@@ -873,12 +888,14 @@ export default function Workspace({
                     {canManageChildren ? "Conta e perfis" : "Conta profissional"}
                   </h2>
                   <p className="font-medium">{displayName}</p>
-                  {user && !preview && <AccountOptions key={user.id} user={user} signOut={signOut} onRoleChanged={retrySession} />}
                   {user && (
                     <p className="mt-1 break-all text-sm text-stone-500">
                       {user.email}
                     </p>
                   )}
+                  {user?.role && !preview && <p className="mt-2 text-sm text-stone-600">
+                    Perfil em uso · {accountRoleNames[user.role]}
+                  </p>}
                   <p className="mt-4 flex items-center gap-2 text-sm text-stone-600">
                     <Check size={17} className="text-brand-600" aria-hidden="true" />
                     {preview
@@ -887,12 +904,9 @@ export default function Workspace({
                         ? "Os perfis desta conta são protegidos por controle de acesso no banco."
                         : "Consulta restrita aos pacientes vinculados à sua conta."}
                   </p>
-                  {canManageChildren && (
-                    <button type="button" className="button-secondary mt-5" onClick={() => setShowChildForm(true)}>
-                      <Plus size={17} aria-hidden="true" />
-                      Adicionar perfil
-                    </button>
-                  )}
+                  <Link to={`${routePrefix}${viewPaths.account}`} className="button-secondary mt-5 w-fit">
+                    Abrir Meu perfil e conta
+                  </Link>
                 </section>
               ),
             }} />

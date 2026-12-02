@@ -82,6 +82,9 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     assert.deepEqual(migrated, { ...previous, crianca_id: PATIENT, created_at: previous.updated_at });
     await db.query('delete from comunica_pronunciation_private.recordings where id=$1', [CLIP]);
   });
+  for (const entry of ['017_private_media_access.sql', '018_observation_period_and_recording.sql', '019_professional_verification_status.sql', '020_professional_reporting.sql']) {
+    await db.exec(await readFile(new URL(entry, migrations), 'utf8'));
+  }
 
   async function as(id, sql, args = []) {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id ?? '']);
@@ -222,6 +225,7 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     assert.equal(result.messages, 4);
     assert.equal(result.symbols, 2);
     assert.equal(result.categories, 2);
+    assert.equal(result.daysWithRecords, 1);
     assert.deepEqual(result.days, [{ day: '2024-10-18', selections: 10002, messages: 4 }]);
     assert.deepEqual(result.top[0], { id: 'custom:agua', label: 'Água', count: 10001, custom: true });
     assert.deepEqual(await stats(CO_GUARDIAN), await stats(OWNER));
@@ -232,6 +236,18 @@ test('private pronunciation clips and server-side history filtering', async (t) 
       [PATIENT, '2024-10-18', 'message_playback']);
     assert.equal(history.length, 4);
     assert.ok(history.every((row) => row.session_id === CLIP));
+  });
+
+  await t.test('includes legacy-only days without counting them as confirmed selections and filters old events', async () => {
+    await db.query(`insert into public.comunicacoes (crianca_id,usuario_id,event_type,rotulo,pictograma_id,categoria,created_at)
+      values($1,$2,'legacy_symbol','Evento sem tipo','old-symbol','Necessidades','2024-10-20 12:00:00+00')`, [PATIENT, OWNER]);
+    const [{ stats }] = await as(OWNER, 'select public.summarize_caa_activity($1,$2,$3) as stats', [PATIENT, '2024-10-18', '2024-10-20']);
+    assert.equal(stats.daysWithRecords, 3);
+    assert.equal(stats.legacy, 1);
+    assert.equal(stats.selections, 10003);
+    assert.equal(stats.days.length, 2);
+    const rows = await as(OWNER, `select rotulo from public.query_caa_history($1,$2,$3,'legacy_symbol',null,null,null)`, [PATIENT, '2024-10-18', '2024-10-20']);
+    assert.deepEqual(rows, [{ rotulo: 'Evento sem tipo' }]);
   });
 
   await t.test('lists, edits and deletes patient notes only with the corresponding live links', async () => {
@@ -286,5 +302,77 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     await denied(observations(PROFESSIONAL));
     await denied(deleteNote(PROFESSIONAL, boardNote.id));
     assert.equal((await observations(OWNER)).items[0].observation, 'Observação revisada');
+  });
+
+  await t.test('filters notes at Brasília date boundaries and rechecks optional recording links', async () => {
+    await db.query('insert into public.caa_members(crianca_id,professional_id,approved_at) values($1,$2,now())',
+      [PATIENT, PROFESSIONAL]);
+    await db.query("update public.caa_profiles set professional_category='Fonoaudiólogo' where id=$1", [PROFESSIONAL]);
+    await db.query(`
+      insert into comunica_pronunciation_private.notes (crianca_id, author_id, observation, created_at)
+      values ($1,$2,'Antes','2026-11-02T02:59:59Z'), ($1,$2,'Dentro','2026-11-02T03:00:00Z'),
+        ($1,$2,'Fim incluído','2026-11-03T02:59:59Z'), ($1,$2,'Depois','2026-11-03T03:00:00Z')
+    `, [PATIENT, PROFESSIONAL]);
+    const filtered = async (user, {
+      period = ['2026-11-02', '2026-11-02'], snapshot = null, limit = 50, cursor = [null, null], patient = PATIENT,
+    } = {}) => (await as(user,
+      'select public.list_caa_patient_observations($1,$2,$3,$4,$5,$6,$7) as result',
+      [patient, ...cursor, ...period, snapshot, limit],
+    ))[0].result;
+    const write = (user, id, clip) => as(user,
+      'select public.save_caa_patient_observation($1,$2,$3,$4)', [PATIENT, id, 'Observação com vínculo', clip],
+    );
+    const outsideDate = await filtered(PROFESSIONAL, { period: ['2026-11-03', '2026-11-03'] });
+    assert.equal(outsideDate.items[0].observation, 'Depois');
+    const first = await filtered(PROFESSIONAL, { limit: 1 });
+    assert.deepEqual(first.items.map((entry) => entry.observation), ['Fim incluído', 'Dentro']);
+    const [last, inside] = first.items;
+    assert.equal(inside.patient_id, PATIENT);
+    assert.equal(inside.patient_name, 'Paciente A');
+    assert.equal(inside.author_category, 'Fonoaudiólogo');
+    const next = await filtered(PROFESSIONAL, { limit: 1, snapshot: first.snapshot, cursor: [last.created_at, last.id] });
+    assert.deepEqual(next.items.map((entry) => entry.id), [inside.id]);
+    await assert.rejects(filtered(PROFESSIONAL, { period: ['2026-11-03', '2026-11-02'] }), { code: '22023' });
+    await denied(filtered(PROFESSIONAL, { patient: OTHER_PATIENT }));
+    await denied(filtered(null));
+
+    assert.equal(first.can_attach, false);
+    await save(OTHER, OTHER_CLIP, true, fixtureClip, OTHER_PATIENT);
+    await denied(write(PROFESSIONAL, inside.id, CLIP));
+    await allow(OWNER, true, true);
+    await denied(write(PROFESSIONAL, inside.id, OTHER_CLIP));
+    await write(PROFESSIONAL, inside.id, CLIP);
+    await assert.rejects(write(PROFESSIONAL, null, CLIP), { code: '23505' });
+    const attached = (await filtered(PROFESSIONAL)).items.find((entry) => entry.id === inside.id);
+    assert.equal(attached.recording_id, CLIP);
+    assert.equal(attached.recording_practice, 'Água');
+    assert.ok(attached.recording_created_at);
+    assert.equal(Object.hasOwn(attached, 'audio'), false);
+    const authorizedProbe = await filtered(PROFESSIONAL, { limit: 0 });
+    assert.equal(authorizedProbe.can_read_recordings, true);
+    assert.deepEqual(authorizedProbe.items, []);
+    const verify = async (user, note = attached) => (await as(user,
+      'select public.verify_caa_report_observations($1,$2,$3) as allowed',
+      [PATIENT, [note.id], [note.updated_at]],
+    ))[0].allowed;
+    assert.equal(await verify(PROFESSIONAL), true);
+    await denied(verify(OWNER));
+    await allow(OWNER, false, false);
+    const restricted = await filtered(PROFESSIONAL);
+    assert.equal(restricted.can_read_recordings, false);
+    assert.equal(restricted.can_attach, false);
+    assert.ok(!restricted.items.some((entry) => entry.id === inside.id));
+    assert.equal(await verify(PROFESSIONAL), false);
+    await denied(write(PROFESSIONAL, inside.id, null));
+    await allow(OWNER, true, true);
+    await write(PROFESSIONAL, inside.id, null);
+    const detached = (await filtered(PROFESSIONAL)).items.find((entry) => entry.id === inside.id);
+    assert.equal(detached.recording_id, null);
+    assert.equal(await verify(PROFESSIONAL), false);
+    assert.equal(await verify(PROFESSIONAL, detached), true);
+    assert.deepEqual((await filtered(PROFESSIONAL, { snapshot: '2026-11-01T03:00:00Z' })).items, []);
+    await db.query('delete from public.caa_members where crianca_id=$1 and professional_id=$2', [PATIENT, PROFESSIONAL]);
+    await denied(filtered(PROFESSIONAL, { limit: 0 }));
+    await denied(write(PROFESSIONAL, inside.id, null));
   });
 });

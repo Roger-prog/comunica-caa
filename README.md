@@ -86,7 +86,15 @@ Com Node 24, execute `npm ci`. Para explorar dados de demonstração, use `npm r
 
 ## Relatórios e comunicação
 
-O relatório PDF inclui o período, totais, gráficos de frequência e uma tabela paginada. A consulta do histórico é paginada no banco e usa datas de calendário no fuso de São Paulo. Na Evolução, o paciente pode gravar, ouvir e salvar um trecho com autorização. O responsável principal define a retenção e quais profissionais vinculados podem ouvir e anotar as gravações. As observações são feitas pelo profissional.
+Em **Profissional**, selecione um paciente vinculado e informe as datas no formato **DD/MM/AAAA**. As duas datas estão incluídas, no fuso de São Paulo. A **Visão resumida** mostra os indicadores e o gráfico diário. Em **Registros detalhados**, a busca, o tipo de evento e os controles de página filtram a tabela.
+
+**Exportar PDF** usa todo o período analisado. O **Relatório resumido** reúne identificação, indicadores, gráficos e observações autorizadas. O **Relatório detalhado** acrescenta a tabela individual de eventos. A exportação detalhada aceita até 10.000 eventos e ambos os modelos aceitam até 500 observações no período. Para volumes maiores, divida o período em intervalos menores. Registros antigos sem tipo confirmado contam como dias com registros, sem entrar nos totais de seleções ou de reproduções.
+
+Na Evolução, o paciente pode gravar, ouvir e salvar um trecho com autorização. O titular escolhe a retenção e quais profissionais vinculados podem ouvir e anotar as gravações. O profissional pode criar e editar suas observações na área de acompanhamento, com possibilidade de vincular uma gravação quando tiver a permissão correspondente.
+
+Na prancha ou no painel do paciente, selecione **Ativar modo de teste** para experimentar símbolos e voz. O aviso mostra quando o ensaio está ativo. As interações desse modo ficam fora do histórico e dos indicadores. Use **Desativar modo de teste** antes de retomar o acompanhamento normal. No painel profissional, o teste depende da autorização de acesso à prancha.
+
+**Meu perfil e conta** concentra categoria, registro, estado de validação, alternância de perfil e exclusão. A declaração de categoria não comprova validação. O vínculo com cada paciente continua dependendo da autorização do responsável.
 
 O VLibras é opcional e roda em uma área isolada que contém apenas o guia público da prancha. A tradução depende do serviço externo. Atendimentos que exigem interpretação clínica devem contar com intérprete profissional.
 
@@ -114,13 +122,18 @@ O controle por olhar pode ser avaliado no futuro com um dispositivo que acione o
 
 ## Migrações e operação
 
-Em um banco atualizado até a migração 014, aplique as migrações 015 a 017 em ordem antes de publicar o novo frontend. Valide primeiro em homologação com dados fictícios. Para instalações anteriores, aplique também as migrações pendentes respeitando a numeração.
+Em um banco atualizado até a migração 017, aplique as migrações 018 a 020 em ordem antes de publicar o novo frontend. Valide primeiro em homologação com dados fictícios. Para instalações anteriores, aplique também as migrações pendentes respeitando a numeração.
 
-- **010 e 011** habilitam papéis de conta, aprovação de vínculos profissionais e corresponsáveis. O convite de corresponsável vale uma hora, serve para um único uso e exige a conta com o e-mail confirmado indicado pelo responsável. Os pedidos de habilitação profissional ficam em `comunica_react_private.professional_requests`. Depois de verificar a documentação pelos procedimentos do serviço, um operador com acesso SQL privilegiado usa `public.review_caa_professional_role(uuid, boolean)` para aprovar ou recusar o pedido.
+- **010 e 011** habilitam papéis de conta, aprovação de vínculos profissionais e corresponsáveis. O convite de corresponsável vale uma hora, serve para um único uso e exige a conta com o e-mail confirmado indicado pelo responsável. Os pedidos de habilitação profissional ficam em `comunica_react_private.professional_requests`. Consulte os pedidos em aberto com `rejected_at is null` após a migração 019. Depois de conferir os documentos pelos procedimentos do serviço, um operador com acesso SQL privilegiado usa `public.review_caa_professional_role(uuid, boolean)` para aprovar ou recusar o pedido.
 - **012 e 013** adicionam áudio privado e consultas de histórico. A retenção padrão do áudio é de 90 dias. Reduzir o prazo também antecipa a expiração das gravações existentes. A migração 012 configura a rotina de limpeza quando `pg_cron` está disponível. Confira o agendamento no banco de homologação. A expiração bloqueia o acesso ao áudio mesmo entre execuções da limpeza.
 - **014** exige login recente e confirmação explícita para exclusão de conta. Se houver outro responsável habilitado a assumir um paciente compartilhado, a tela informa quem receberá a responsabilidade antes da exclusão. Casos sem sucessor ou com objetos do Storage em nome da conta entram na fila restrita `comunica_react_private.account_deletion_reviews`. A equipe de privacidade deve revisar a destinação dos dados e dos arquivos, conforme as autorizações e a política de retenção do serviço. Use a API de Storage para transferir ou excluir arquivos. Configure `VITE_CONTACT_NAME` e `VITE_CONTACT_EMAIL` com o canal responsável pelo atendimento.
 - **015** acrescenta a identificação opcional de sessão aos eventos e agrega no banco os indicadores de uso por paciente sob as permissões RLS existentes.
 - **016** amplia a tabela privada de notas com observações por paciente e preserva as notas das gravações existentes. As permissões de gravação continuam valendo para observações vinculadas a elas.
 - **017** reforça as verificações de permissão em uploads de fotos e exclusões de gravações quando ocorrem ao mesmo tempo que a revogação de um vínculo.
+- **018** filtra observações por período, permite associar gravações autorizadas e confere os acessos e as versões das notas antes do download.
+- **019** registra recusas de validação profissional e permite reenviar uma solicitação. O serviço ainda não estabelece prazo de expiração para a validação.
+- **020** conta dias com registros anteriores sem alterar a classificação original e habilita o filtro de eventos sem tipo confirmado.
 
 Em homologação, use pacientes e contas fictícias de titular, corresponsável e profissional. Confira os acessos pelo site e pelas APIs autenticadas antes e depois de revogar os vínculos. Valide o armazenamento de fotos e áudio no Supabase de teste e repita a exclusão de conta com um paciente compartilhado. Confirme que o sucessor mantém o perfil, os símbolos e o histórico e que os casos sem sucessor seguem para revisão.
+
+Para testar os relatórios, rode `npm run dev:demo` e abra `/demonstracao/profissional`. Informe **02/11/2026** e confira se a data aparece como 2 de novembro no PDF. Exporte os dois modelos. Depois, em homologação, use um paciente fictício com eventos em vários dias. Abra a tabela detalhada, filtre uma mensagem e use a próxima página. Crie uma observação com gravação autorizada, exporte, revogue a permissão sobre áudio e confirme que a observação vinculada sai da próxima exportação. Ative o modo de teste, monte e ouça uma frase e confira que o histórico fica igual. Desative o modo e confirme que a próxima seleção pode ser registrada normalmente. Verifique também os estados de categoria e validação em **Meu perfil e conta**.

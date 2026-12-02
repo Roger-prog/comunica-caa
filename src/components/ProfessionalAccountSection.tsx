@@ -1,8 +1,6 @@
 import type { AuthUser } from "../auth/authTypes";
 import { AccountOptions } from "./AccountOptions";
 
-/** Reuse the secured account actions already used by Settings. Never grant
- * child access from the professional role merely because a professional is linked. */
 export function ProfessionalAccountSection({ user, signOut, onRoleChanged }: {
   user: AuthUser;
   signOut: () => Promise<void>;
@@ -19,7 +17,7 @@ export function ProfessionalAccountSection({ user, signOut, onRoleChanged }: {
       <p className="break-all text-sm text-stone-500">{user.email}</p>
       <AccountOptions user={user} signOut={signOut} onRoleChanged={onRoleChanged} />
     </section>
-    <section className="surface p-5 sm:p-6" aria-labelledby="co-guardians-info-heading">
+    {user.role === "fonoaudiologo" && <section className="surface p-5 sm:p-6" aria-labelledby="co-guardians-info-heading">
       <h2 id="co-guardians-info-heading" className="text-lg font-semibold">Vários responsáveis por criança</h2>
       <p className="mt-2 text-sm leading-6 text-stone-600">
         Uma criança pode ter um responsável titular e vários corresponsáveis, cada um com sua conta.
@@ -36,6 +34,6 @@ export function ProfessionalAccountSection({ user, signOut, onRoleChanged }: {
         o titular pode conceder edição e gerenciamento separadamente. O profissional não recebe
         autorização para gerenciar corresponsáveis apenas por acompanhar a criança.
       </p>
-    </section>
+    </section>}
   </div>;
 }

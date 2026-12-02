@@ -26,7 +26,7 @@ const migrations = await Promise.all(throughAccountDeletion.map(
   (name) => readFile(new URL(name, migrationFolder), 'utf8'),
 ));
 const recentMigrations = await Promise.all((await readdir(migrationFolder))
-  .filter((name) => /^01[5-7]_.*\.sql$/.test(name)).sort()
+  .filter((name) => /^01[5-9]_.*\.sql$/.test(name)).sort()
   .map((name) => readFile(new URL(name, migrationFolder), 'utf8')));
 
 async function fixture(db) {
@@ -170,6 +170,8 @@ test('PostgreSQL: exclusão de conta com autenticação recente e preservação 
   });
 
   await t.test('exige a confirmação literal e exclui a conta sem dependências', async () => {
+    await db.query(`insert into comunica_react_private.professional_requests (user_id,category,rejected_at)
+      values ($1,'Professor',now())`, [EMPTY]);
     const plan = await preview(EMPTY);
     assert.deepEqual(plan, { patients: [], review_reason: null, review_requested_at: null, reauth_required: false });
     await assert.rejects(confirm(EMPTY, plan, { literal: 'Excluir' }), { code: '22023' });
@@ -179,6 +181,7 @@ test('PostgreSQL: exclusão de conta com autenticação recente e preservação 
     assert.equal(await exists(EMPTY), false);
     assert.deepEqual((await db.query('select id from auth.sessions where user_id=$1', [EMPTY])).rows, []);
     assert.deepEqual((await db.query('select id from public.caa_profiles where id=$1', [EMPTY])).rows, []);
+    assert.deepEqual((await db.query('select user_id from comunica_react_private.professional_requests where user_id=$1', [EMPTY])).rows, []);
   });
 
   await t.test('revalida o sucessor e transfere os registros, o áudio, a configuração e a foto do paciente compartilhado', async () => {

@@ -7,20 +7,18 @@ import {
   RefreshCw,
   Users,
 } from "lucide-react";
-import {
-  todayInSaoPaulo,
-  useProfessionalDashboard,
-} from "../hooks/useProfessionalDashboard";
-import { activityDateTime, eventTypeLabel, summarizeActivity } from "../lib/activityEvents";
+import { useProfessionalDashboard } from "../hooks/useProfessionalDashboard";
 import { applyPatientBoard } from "../lib/boardPresentation";
 import { usePatientBoard } from "../lib/patientBoard";
-import { downloadPatientReport } from "../lib/patientReport";
+import { PatientObservationError } from "../lib/patientObservations";
+import { downloadPatientReport, type ReportModel } from "../lib/patientReport";
 import { ProfessionalError } from "../lib/professional";
-import { ActivitySymbol } from "./ActivitySymbol";
+import { BrazilianDateFields } from "./BrazilianDateFields";
+import { DailyActivityChart } from "./ActivityViews";
 import { LinkedPatientBoardPanel } from "./PatientBoardPanel";
+import { ProfessionalActivityHistory } from "./ProfessionalActivityHistory";
+import { ProfessionalBoardTest } from "./ProfessionalBoardTest";
 import { PronunciationRecordings } from "./PronunciationRecordings";
-
-const PAGE_SIZE = 20;
 
 export function ProfessionalDashboard({
   userId,
@@ -31,57 +29,46 @@ export function ProfessionalDashboard({
 }) {
   const dashboard = useProfessionalDashboard(userId, preview);
   const [code, setCode] = useState("");
-  const [page, setPage] = useState(0);
+  const [view, setView] = useState<"summary" | "records">("summary");
+  const [model, setModel] = useState<ReportModel>("summary");
   const [editingBoardId, setEditingBoardId] = useState<string | null>(null);
+  const [testBoardId, setTestBoardId] = useState<string | null>(null);
   const [exportState, setExportState] = useState<{
     key: string;
     pending: boolean;
     error: string | null;
     success: boolean;
   }>({ key: "", pending: false, error: null, success: false });
-  const exportFlight = useRef<{
-    key: string;
-    controller: AbortController;
-  } | null>(null);
-  const currentContext = useRef(dashboard.contextKey);
-  currentContext.current = dashboard.contextKey;
+  const exportFlight = useRef<{ key: string; controller: AbortController } | null>(null);
+  const exportKey = JSON.stringify([dashboard.contextKey, model]);
+  const currentContext = useRef(exportKey);
+  currentContext.current = exportKey;
   const codeId = useId();
   const descriptionId = useId();
-  const fromId = useId();
-  const toId = useId();
-  const pendingExport =
-    exportState.key === dashboard.contextKey && exportState.pending;
-  const exportError =
-    exportState.key === dashboard.contextKey ? exportState.error : null;
-  const exportSuccess =
-    exportState.key === dashboard.contextKey && exportState.success;
-  const pages = Math.max(1, Math.ceil(dashboard.events.length / PAGE_SIZE));
-  const visiblePage = Math.min(page, pages - 1);
-  const rows = dashboard.events.slice(
-    visiblePage * PAGE_SIZE,
-    (visiblePage + 1) * PAGE_SIZE,
-  );
-  const summary = useMemo(() => summarizeActivity(dashboard.events), [dashboard.events]);
-  const authorizedBoardId = !preview && dashboard.selectedPatient?.board_access
-    ? dashboard.selectedPatient.id : null;
+  const pendingExport = exportState.key === exportKey && exportState.pending;
+  const exportError = exportState.key === exportKey ? exportState.error : null;
+  const exportSuccess = exportState.key === exportKey && exportState.success;
+  const authorizedBoardId = !preview && dashboard.selectedPatient?.board_access ? dashboard.selectedPatient.id : null;
   const editorOpen = authorizedBoardId !== null && editingBoardId === authorizedBoardId;
-  const hasCurrentCustomImages = rows.some((event) => event.symbol_source === "custom" && !event.arasaac_id);
-  const boardState = usePatientBoard(authorizedBoardId, userId, editorOpen || hasCurrentCustomImages);
-  const historyBoard = boardState.status === "ready" ? boardState.board : null;
+  const testOpen = authorizedBoardId !== null && testBoardId === authorizedBoardId;
+  const showHistory = view === "records" && !dashboard.periodError;
+  const boardState = usePatientBoard(authorizedBoardId, userId, editorOpen || testOpen || showHistory);
+  const historyBoard = authorizedBoardId && showHistory && boardState.status === "ready" ? boardState.board : null;
   const historyCatalog = useMemo(() => historyBoard
     ? new Map(applyPatientBoard(historyBoard, true).map((item) => [item.id, item]))
     : undefined, [historyBoard]);
 
+  useEffect(() => () => {
+    if (exportFlight.current?.key === exportKey) {
+      exportFlight.current.controller.abort();
+      exportFlight.current = null;
+    }
+  }, [exportKey]);
+
   useEffect(() => {
-    setPage(0);
-    const context = dashboard.contextKey;
-    return () => {
-      if (exportFlight.current?.key === context) {
-        exportFlight.current.controller.abort();
-        exportFlight.current = null;
-      }
-    };
-  }, [dashboard.contextKey]);
+    setEditingBoardId(null);
+    setTestBoardId(null);
+  }, [authorizedBoardId]);
 
   async function redeem(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,11 +76,11 @@ export function ProfessionalDashboard({
   }
 
   async function exportReport() {
-    const key = dashboard.contextKey;
+    const key = exportKey;
     if (
       !dashboard.selectedPatient ||
-      dashboard.eventsLoading ||
-      dashboard.eventsError ||
+      dashboard.summaryLoading ||
+      dashboard.summaryError ||
       dashboard.periodError ||
       dashboard.loading ||
       exportFlight.current?.key === key
@@ -105,9 +92,12 @@ export function ProfessionalDashboard({
     setExportState({ key, pending: true, error: null, success: false });
     try {
       // Recheck access and reload the full period immediately before export.
-      const report = await dashboard.reportData(controller.signal);
+      const report = await dashboard.reportData(model, controller.signal);
       if (controller.signal.aborted || currentContext.current !== key) return;
-      await downloadPatientReport(report, { signal: controller.signal });
+      await downloadPatientReport(report, {
+        signal: controller.signal,
+        beforeSave: () => dashboard.verifyReportAccess(report, controller.signal),
+      });
       if (!controller.signal.aborted && currentContext.current === key)
         setExportState({ key, pending: false, error: null, success: true });
     } catch (error) {
@@ -116,12 +106,13 @@ export function ProfessionalDashboard({
           key,
           pending: false,
           error:
-            error instanceof ProfessionalError
+            error instanceof ProfessionalError || error instanceof PatientObservationError
               ? error.message
               : "Não foi possível exportar o relatório. Tente novamente.",
           success: false,
         });
     } finally {
+      controller.abort();
       if (exportFlight.current?.controller === controller)
         exportFlight.current = null;
     }
@@ -299,257 +290,107 @@ export function ProfessionalDashboard({
             </div>
           ) : (
             <>
-              {!preview && userId && (dashboard.selectedPatient.board_access ? (
-                <LinkedPatientBoardPanel
-                  key={dashboard.selectedPatient.id}
-                  patientId={dashboard.selectedPatient.id}
-                  patientName={dashboard.selectedPatient.nome}
-                  userId={userId}
-                  open={editorOpen}
-                  onToggle={(open) => setEditingBoardId(open ? authorizedBoardId : null)}
-                  state={boardState}
-                />
-              ) : (
-                <p className="surface p-4 text-sm text-stone-700">
-                  A personalização da prancha fica disponível quando o responsável autoriza o acesso.
-                </p>
-              ))}
-              {!preview && userId && (
-                <PronunciationRecordings key={dashboard.selectedPatient.id} patientId={dashboard.selectedPatient.id} />
+              {!preview && userId && authorizedBoardId && (
+                testOpen ? (
+                  boardState.status === "ready" && boardState.board ? (
+                    <ProfessionalBoardTest key={`test-${authorizedBoardId}`} patientId={authorizedBoardId}
+                      patientName={dashboard.selectedPatient.nome} board={boardState.board} onExit={() => setTestBoardId(null)} />
+                  ) : (
+                    <div className="surface space-y-3 p-5">
+                      {boardState.status === "error"
+                        ? <p role="alert" className="text-sm text-red-800">Não foi possível abrir a prancha. Atualize os pacientes para conferir o vínculo.</p>
+                        : <p role="status" className="text-sm">Carregando a prancha para teste…</p>}
+                      <button type="button" className="button-secondary" onClick={() => setTestBoardId(null)}>Desativar modo de teste</button>
+                    </div>
+                  )
+                ) : (
+                  <>
+                    <LinkedPatientBoardPanel
+                      key={authorizedBoardId}
+                      patientId={authorizedBoardId}
+                      patientName={dashboard.selectedPatient.nome}
+                      userId={userId}
+                      open={editorOpen}
+                      onToggle={(open) => setEditingBoardId(open ? authorizedBoardId : null)}
+                      state={boardState}
+                    />
+                    <button type="button" className="button-secondary" onClick={() => {
+                      setEditingBoardId(null);
+                      setTestBoardId(authorizedBoardId);
+                    }}>Ativar modo de teste</button>
+                  </>
+                )
               )}
-              <div className="surface p-5 sm:p-6">
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0">
-
-                    <h2 className="mt-1 text-xl font-semibold break-words">
-                      {dashboard.selectedPatient.nome}
-                    </h2>
-                    <p className="mt-1 text-sm text-stone-600">
-                      Registros de utilização da prancha no período selecionado.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="button-primary"
-                    onClick={() => void exportReport()}
-                    disabled={
-                      dashboard.loading ||
-                      dashboard.eventsLoading ||
-                      Boolean(dashboard.eventsError || dashboard.periodError) ||
-                      pendingExport
-                    }
-                  >
-                    {pendingExport ? (
-                      <LoaderCircle
-                        size={17}
-                        className="animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Download size={17} aria-hidden="true" />
-                    )}
+              {!preview && userId && !authorizedBoardId && (
+                <p className="surface p-4 text-sm text-stone-700">
+                  A personalização e o teste da prancha ficam disponíveis quando o responsável autoriza o acesso.
+                </p>
+              )}
+              <div className="surface space-y-4 p-5 sm:p-6">
+                <h2 className="text-xl font-semibold break-words">{dashboard.selectedPatient.nome}</h2>
+                <BrazilianDateFields dates={dashboard.dates} onChange={dashboard.setDates} error={dashboard.periodError} />
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="grid min-w-0 flex-1 gap-2 text-sm font-medium">
+                    Tipo de relatório
+                    <select className="input-field" value={model} onChange={(event) => setModel(event.target.value as ReportModel)}>
+                      <option value="summary">Relatório resumido</option>
+                      <option value="detailed">Relatório detalhado</option>
+                    </select>
+                  </label>
+                  <button type="button" className="button-primary" onClick={() => void exportReport()}
+                    disabled={dashboard.loading || dashboard.summaryLoading || Boolean(dashboard.summaryError || dashboard.periodError) || pendingExport}>
+                    {pendingExport ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Download size={17} aria-hidden="true" />}
                     {pendingExport ? "Preparando PDF…" : "Exportar PDF"}
                   </button>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor={fromId}
-                      className="mb-2 block text-sm font-medium"
-                    >
-                      Data inicial
-                    </label>
-                    <input
-                      id={fromId}
-                      type="date"
-                      min="2020-01-01"
-                      max={todayInSaoPaulo()}
-                      className="input-field"
-                      value={dashboard.period.from}
-                      onChange={(event) =>
-                        dashboard.setPeriod((period) => ({
-                          ...period,
-                          from: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={toId}
-                      className="mb-2 block text-sm font-medium"
-                    >
-                      Data final
-                    </label>
-                    <input
-                      id={toId}
-                      type="date"
-                      min="2020-01-01"
-                      max={todayInSaoPaulo()}
-                      className="input-field"
-                      value={dashboard.period.to}
-                      onChange={(event) =>
-                        dashboard.setPeriod((period) => ({
-                          ...period,
-                          to: event.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-                </div>
-                <p className="mt-3 text-xs leading-5 text-stone-500">
-                  Datas e horários no fuso de São Paulo. Até 366 dias por
-                  relatório.
-                </p>
-                {dashboard.periodError && (
-                  <p role="alert" className="mt-3 text-sm text-red-800 dark:text-red-300">
-                    {dashboard.periodError}
-                  </p>
-                )}
-                {exportError && (
-                  <p role="alert" className="mt-3 text-sm text-red-800 dark:text-red-300">
-                    {exportError}
-                  </p>
-                )}
-                {exportSuccess && (
-                  <p role="status" className="mt-3 text-sm text-emerald-800">
-                    Relatório PDF exportado.
-                  </p>
-                )}
+                {exportError && <p role="alert" className="text-sm text-red-800 dark:text-red-300">{exportError}</p>}
+                {exportSuccess && <p role="status" className="text-sm text-emerald-800">Relatório PDF exportado.</p>}
               </div>
 
-              {dashboard.eventsLoading ? (
-                <div className="surface p-6">
-                  <p role="status" className="text-sm text-stone-600">
-                    Carregando comunicações…
-                  </p>
-                </div>
-              ) : dashboard.eventsError ? (
-                <div className="surface p-6">
-                  <p role="alert" className="text-sm text-red-800 dark:text-red-300">
-                    {dashboard.eventsError}
-                  </p>
-                  <button
-                    type="button"
-                    className="button-secondary mt-3"
-                    onClick={dashboard.reload}
-                  >
-                    Tentar novamente
-                  </button>
-                </div>
-              ) : (
-                !dashboard.periodError && (
-                  <>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                      {[
-                        ["Seleções de símbolos", summary.selections],
-                        ["Mensagens reproduzidas", summary.messages],
-                        ["Símbolos diferentes utilizados", summary.symbols],
-                        ["Categorias utilizadas", summary.categories],
-                      ].map(([label, value]) => (
-                        <div key={label} className="surface p-5">
-                          <p className="text-2xl font-semibold">{value}</p>
-                          <p className="mt-1 text-sm text-stone-600">{label}</p>
-                        </div>
-                      ))}
+              {dashboard.summaryLoading && <p role="status" className="surface p-5 text-sm text-stone-600">Carregando indicadores…</p>}
+              {dashboard.summaryError && <div className="surface space-y-3 p-5">
+                <p role="alert" className="text-sm text-red-800 dark:text-red-300">{dashboard.summaryError}</p>
+                <button type="button" className="button-secondary" onClick={dashboard.reload}>Tentar novamente</button>
+              </div>}
+              {dashboard.summary && (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {[
+                    ["Seleções de símbolos", dashboard.summary.selections],
+                    ["Mensagens reproduzidas", dashboard.summary.messages],
+                    ["Símbolos diferentes utilizados", dashboard.summary.symbols],
+                    ["Categorias utilizadas", dashboard.summary.categories],
+                    ["Dias com registros", dashboard.summary.daysWithRecords],
+                  ].map(([label, value]) => (
+                    <div key={label} className="surface p-5">
+                      <p className="text-2xl font-semibold">{value}</p>
+                      <p className="mt-1 text-sm text-stone-600">{label}</p>
                     </div>
-                    {summary.legacy > 0 && (
-                      <p className="text-xs text-stone-600">Registros anteriores sem tipo confirmado aparecem na lista e no PDF.</p>
-                    )}
-                    <div className="surface overflow-hidden">
-                      {!dashboard.events.length ? (
-                        <p className="p-6 text-sm text-stone-600">
-                          Nenhuma comunicação registrada neste período.
-                        </p>
-                      ) : (
-                        <>
-                          <div className="overflow-x-auto">
-                            <table className="w-full text-left text-sm">
-                              <caption className="sr-only">
-                                Comunicações de {dashboard.selectedPatient.nome}
-                              </caption>
-                              <thead className="bg-brand-50">
-                                <tr>
-                                  <th
-                                    scope="col"
-                                    className="px-5 py-3 font-semibold"
-                                  >
-                                    Data e hora
-                                  </th>
-                                  <th
-                                    scope="col"
-                                    className="px-5 py-3 font-semibold"
-                                  >
-                                    Símbolo ou mensagem
-                                  </th>
-                                  <th
-                                    scope="col"
-                                    className="px-5 py-3 font-semibold"
-                                  >
-                                    Categoria
-                                  </th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-stone-100">
-                                {rows.map((event) => (
-                                  <tr key={event.id}>
-                                    <td className="px-5 py-4 whitespace-nowrap">
-                                      <time dateTime={event.created_at}>
-                                        {activityDateTime.format(
-                                          new Date(event.created_at),
-                                        )}
-                                      </time>
-                                    </td>
-                                    <td className="max-w-64 px-5 py-4 font-medium break-words">
-                                      <div className="flex items-start gap-2">
-                                        <ActivitySymbol event={event} catalog={historyCatalog} />
-                                        <div className="min-w-0">
-                                          <p className="break-words">{event.rotulo}</p>
-                                          <p className="mt-1 text-xs font-normal text-stone-600">
-                                            {eventTypeLabel(event)}{event.symbol_source === "custom" ? " · Personalizado" : ""}
-                                          </p>
-                                        </div>
-                                      </div>
-                                    </td>
-                                    <td className="max-w-48 px-5 py-4 break-words">
-                                      {event.categoria ?? "—"}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 p-4">
-                            <p className="text-xs text-stone-600">
-                              Página {visiblePage + 1} de {pages} ·{" "}
-                              {dashboard.events.length} registros no PDF
-                            </p>
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                className="button-secondary"
-                                disabled={visiblePage === 0}
-                                onClick={() =>
-                                  setPage((value) => Math.max(0, value - 1))
-                                }
-                              >
-                                Anterior
-                              </button>
-                              <button
-                                type="button"
-                                className="button-secondary"
-                                disabled={visiblePage + 1 >= pages}
-                                onClick={() => setPage((value) => value + 1)}
-                              >
-                                Próxima
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </>
-                )
+                  ))}
+                </div>
+              )}
+              {!dashboard.periodError && (
+                <label className="grid max-w-sm gap-2 text-sm font-medium">
+                  Visualização do acompanhamento
+                  <select className="input-field" value={view} onChange={(event) => setView(event.target.value as typeof view)}>
+                    <option value="summary">Visão resumida</option>
+                    <option value="records">Registros detalhados</option>
+                  </select>
+                </label>
+              )}
+              {showHistory ? (
+                <ProfessionalActivityHistory key={dashboard.contextKey} patient={dashboard.selectedPatient}
+                  period={dashboard.period} preview={preview} catalog={historyCatalog} />
+              ) : dashboard.summary && (
+                <>
+                  <DailyActivityChart period={dashboard.period} byDay={dashboard.summary.byDay} />
+                  {dashboard.summary.legacy > 0 && (
+                    <p className="text-xs text-stone-600">Os registros sem tipo confirmado podem ser consultados nos registros detalhados.</p>
+                  )}
+                </>
+              )}
+              {!preview && userId && (
+                <PronunciationRecordings key={`recordings-${dashboard.selectedPatient.id}`} patientId={dashboard.selectedPatient.id}
+                  observationPeriod={dashboard.periodError ? null : dashboard.period} />
               )}
             </>
           )}

@@ -16,8 +16,9 @@ const migrations = await Promise.all([
   '008_communication_events.sql', '009_account_preferences.sql',
   '010_account_roles_and_professions.sql', '011_patient_guardians.sql',
 ].map((name) => readFile(new URL(`../migrations/${name}`, import.meta.url), 'utf8')));
+const verificationMigration = await readFile(new URL('../migrations/019_professional_verification_status.sql', import.meta.url), 'utf8');
 
-async function setup(t) {
+async function setup(t, applyVerification = true) {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
@@ -63,6 +64,7 @@ async function setup(t) {
   await addUser(invited, 'invited@example.test', 'responsavel');
   await addUser(unrelated, 'other@example.test', 'responsavel');
   await addUser(professional, 'doctor@example.test', 'fonoaudiologo', { professional_category: 'Médico' });
+  if (applyVerification) await db.exec(verificationMigration);
   const as = async (user, query, params = []) => {
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [user]);
     await db.exec('set role authenticated');
@@ -71,6 +73,45 @@ async function setup(t) {
   };
   return { as, db };
 }
+
+test('professional decisions reflect persisted review without expanding patient access', async (t) => {
+  const { as, db } = await setup(t, false);
+  const options = async (user = invited) => (await as(user, 'select * from public.get_caa_account_options()'))[0];
+  const submit = (category, registration = null) => as(invited,
+    "select public.request_caa_account_role($1, 'fonoaudiologo', $2, $3)", [invited, category, registration]);
+  const review = async (approved) => (await db.query('select public.review_caa_professional_role($1,$2) as reviewed',
+    [invited, approved])).rows[0].reviewed;
+
+  await submit('Professor');
+  await db.exec(verificationMigration);
+  assert.equal((await options()).professional_pending, true);
+  assert.equal((await options()).professional_registration, null);
+  assert.equal((await options()).professional_rejected, false);
+  await assert.rejects(submit('Médico','Registro fictício'), { code: '22023' });
+  assert.equal((await options()).professional_category, 'Professor');
+
+  assert.equal(await review(false), true);
+  assert.equal(await review(true), false);
+  assert.deepEqual(await options(), {
+    roles: ['responsavel'], professional_pending: false, professional_category: 'Professor',
+    professional_registration: null, professional_validated: false, professional_rejected: true,
+  });
+  assert.equal((await options(unrelated)).professional_rejected, false);
+  await assert.rejects(as(invited, "select public.switch_caa_account_role($1, 'fonoaudiologo')", [invited]), { code: '42501' });
+
+  await submit('Terapeuta ocupacional', 'Registro fictício');
+  assert.equal((await options()).professional_pending, true);
+  assert.equal((await options()).professional_rejected, false);
+  assert.equal(await review(true), true);
+  assert.equal((await options()).professional_validated, true);
+  await as(invited, "select public.switch_caa_account_role($1, 'fonoaudiologo')", [invited]);
+  assert.deepEqual(await as(invited, 'select id from public.criancas'), []);
+  await as(invited, "select public.switch_caa_account_role($1, 'responsavel')", [invited]);
+  await as(invited, "update public.caa_profiles set professional_registration = 'Registro atualizado'");
+  assert.equal((await options()).professional_validated, false);
+  await submit('Terapeuta ocupacional', 'Registro atualizado');
+  assert.equal((await options()).professional_pending, true);
+});
 
 test('validated roles are additive and new professional access requires patient authorization', async (t) => {
   const { as, db } = await setup(t);
