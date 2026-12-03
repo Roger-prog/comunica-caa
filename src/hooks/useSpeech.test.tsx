@@ -164,6 +164,26 @@ describe("useSpeech", () => {
     expect(synthesis.speak).not.toHaveBeenCalled();
   });
 
+  it("não prepara áudio online em segundo plano e ignora falhas antigas após Parar", () => {
+    const online = { ...brazilianVoice, voiceURI: "br-online", name: "Natural", localService: false };
+    synthesis.getVoices.mockReturnValue([online]);
+    const engine = { ...neuralEngine, prefetch: vi.fn(), prepareSentence: vi.fn() };
+    const { result } = renderHook(() => useSpeech(engine));
+    const options = { voiceURI: browserVoiceURI(online), offlineOnly: true };
+    act(() => { result.current.prefetch(["Água"], options); result.current.prepareSentence(["Mais", "Água"], options); });
+    expect(engine.prefetch).not.toHaveBeenCalled();
+    expect(engine.prepareSentence).not.toHaveBeenCalled();
+    expect(synthesis.speak).not.toHaveBeenCalled();
+    act(() => result.current.speak("Mensagem pessoal", options));
+    const previous = synthesis.speak.mock.lastCall?.[0] as MockUtterance;
+    const lateError = previous.onerror;
+    act(() => result.current.stop());
+    act(() => lateError?.({ error: "network" }));
+    expect(engine.speak).not.toHaveBeenCalled();
+    expect(result.current.speaking).toBe(false);
+    expect(result.current.notice).toBeNull();
+  });
+
   it("updates voices when they become available asynchronously", () => {
     synthesis.getVoices.mockReturnValue([]);
     const { result } = renderNativeSpeech();

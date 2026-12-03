@@ -727,7 +727,7 @@ export default function Workspace({
                       htmlFor="rate"
                       className="mt-6 mb-3 block text-sm font-medium"
                     >
-                      Velocidade da fala: {preferences.rate.toFixed(1)}×
+                      Velocidade da fala: {preferences.rate.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×
                     </label>
                     <input
                       id="rate"
