@@ -70,7 +70,7 @@ function response(bytes = 12, overrides: Partial<Response> = {}): Response {
 }
 
 function engine(
-  endpoint?: string | null,
+  endpoint: string | null = "/api/tts",
   bundledAudio: (text: string, voice: string) => Blob | undefined = () => undefined,
   localPhrases?: Parameters<typeof createEdgeSpeechEngine>[2],
 ) {
@@ -112,6 +112,15 @@ afterEach(() => {
 });
 
 describe("edgeSpeechEngine", () => {
+  it("mantém a fábrica sem parâmetros estritamente local e migra a voz aposentada sem HTTP", async () => {
+    const voice = createEdgeSpeechEngine();
+    engines.push(voice);
+    await voice.speak("Mensagem pessoal", { voiceURI: "pt_BR-edresson-low" }, callbacks());
+    expect(neural.synthesize).toHaveBeenCalledExactlyOnceWith(
+      "Mensagem pessoal", "pt_BR-faber-medium", 0.9, expect.any(AbortSignal),
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it("uses the configured local model for all text, instead of a matching legacy recording", async () => {
     const legacyAudio = vi.fn(() => new Blob(["ID3"], { type: "audio/mpeg" }));
     const voice = engine(null, legacyAudio);

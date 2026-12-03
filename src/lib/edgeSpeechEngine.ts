@@ -120,7 +120,7 @@ type BundledAudioLookup = (text: string, voice: string) => Blob | undefined;
 /** Shares playback between neural synthesis and bundled recordings. A null
  * endpoint permits only on-device processing and is used by the web app. */
 export function createEdgeSpeechEngine(
-  endpoint: string | null = "/api/tts",
+  endpoint: string | null = null,
   bundledAudio: BundledAudioLookup = getBundledSpeechAudio,
   localPhrases: ReturnType<typeof createLocalPhraseCache> = createLocalPhraseCache(),
 ): SpeechEngine {
