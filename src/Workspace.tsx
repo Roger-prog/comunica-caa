@@ -32,9 +32,9 @@ import { PatientBoardPanel } from "./components/PatientBoardPanel";
 import { HistoryControls } from "./components/HistoryControls";
 import { applyPatientBoard } from "./lib/boardPresentation";
 import { usePatientBoard } from "./lib/patientBoard";
-import { DEFAULT_LOCAL_NEURAL_VOICE } from "./lib/localNeuralVoices";
 import { SpeechFeedback } from "./components/SpeechFeedback";
-import { DEFAULT_SPEECH_RATE, LOCAL_SPEECH_VOICE } from "./lib/speechEngine";
+import { DEFAULT_SPEECH_RATE } from "./lib/speechEngine";
+import { VoicePicker } from "./components/VoicePicker";
 
 const ProfessionalDashboard = lazy(() =>
   import("./components/ProfessionalDashboard").then((module) => ({
@@ -721,30 +721,8 @@ export default function Workspace({
                     <p className="mb-6 text-sm leading-6 text-stone-500">
                       Escolha uma voz em português do Brasil para a prancha.
                     </p>
-                    <label
-                      htmlFor="voice"
-                      className="mb-2 block text-sm font-medium"
-                    >
-                      Voz da prancha
-                    </label>
-                    <select
-                      id="voice"
-                      className="input-field"
-                      value={preferences.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE}
-                      onChange={(event) =>
-                        setPreferences({
-                          ...preferences,
-                          voiceURI: event.target.value,
-                        })
-                      }
-                    >
-                      <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
-                      {speech.voices.map((voice) => (
-                        <option key={voice.voiceURI} value={voice.voiceURI}>
-                          {voice.name} ({voice.lang})
-                        </option>
-                      ))}
-                    </select>
+                    <VoicePicker value={preferences.voiceURI} browserVoices={speech.browserVoices}
+                      onChange={voiceURI => setPreferences({ ...preferences, voiceURI })} />
                     <label
                       htmlFor="rate"
                       className="mt-6 mb-3 block text-sm font-medium"

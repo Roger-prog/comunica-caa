@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSpeech } from "./useSpeech";
+import { browserVoiceURI } from "../lib/browserVoices";
 import {
   createWebSpeechEngine,
   type SpeechCallbacks,
@@ -104,6 +105,63 @@ describe("useSpeech", () => {
     expect(result.current.speaking).toBe(true);
     act(() => utterance.onend?.());
     expect(result.current.speaking).toBe(false);
+  });
+
+  it("prioriza Natural/Neural no catálogo sem usar voz online por padrão ou por URI bruta", () => {
+    const online = { ...brazilianVoice, voiceURI: "br-online", name: "Francisca Natural Online", localService: false };
+    synthesis.getVoices.mockReturnValue([brazilianVoice, online, englishVoice]);
+    const engine = createWebSpeechEngine();
+    expect(engine.getVoices().map(voice => voice.voiceURI)).toEqual([online.voiceURI, brazilianVoice.voiceURI]);
+    const callbacks = { onEnd: vi.fn(), onError: vi.fn() };
+    engine.speak("Texto privado", {}, callbacks);
+    expect(synthesis.speak.mock.lastCall?.[0]).toMatchObject({ voice: brazilianVoice, rate: 0.9 });
+    engine.speak("Texto privado", { voiceURI: online.voiceURI }, callbacks);
+    expect(synthesis.speak.mock.lastCall?.[0]).toMatchObject({ voice: brazilianVoice });
+    const selection = { voiceURI: browserVoiceURI(online), offlineOnly: true };
+    expect(engine.canPlayOffline?.("Texto privado", selection)).toBe(false);
+    engine.speak("Texto autorizado", selection, callbacks);
+    expect(synthesis.speak.mock.lastCall?.[0]).toMatchObject({ voice: online });
+  });
+
+  it("volta para Piper após falha da voz online escolhida e registra o início uma única vez", () => {
+    const online = { ...brazilianVoice, voiceURI: "br-online", name: "Francisca Natural", localService: false };
+    synthesis.getVoices.mockReturnValue([online, brazilianVoice]);
+    const { result } = renderHook(() => useSpeech());
+    const onStart = vi.fn();
+    act(() => result.current.speak("Mensagem pessoal", { voiceURI: browserVoiceURI(online), rate: 0.7, offlineOnly: true, onStart }));
+    expect(neuralEngine.speak).not.toHaveBeenCalled();
+    const utterance = synthesis.speak.mock.lastCall?.[0] as MockUtterance;
+    expect(utterance.voice).toBe(online);
+    act(() => { utterance.onstart?.(); utterance.onerror?.({ error: "network" }); });
+    expect(neuralEngine.speak).toHaveBeenCalledExactlyOnceWith("Mensagem pessoal", {
+      voiceURI: "pt_BR-faber-medium", rate: 0.7, offlineOnly: true,
+    }, expect.any(Object));
+    const callbacks = vi.mocked(neuralEngine.speak).mock.lastCall?.[2];
+    act(() => callbacks?.onStart?.());
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(result.current.notice).toContain("Faber");
+    act(() => utterance.onerror?.({ error: "network" }));
+    expect(neuralEngine.speak).toHaveBeenCalledOnce();
+  });
+
+  it("usa Piper se a voz salva desaparecer ou passar de local para online sem autorização", () => {
+    const previousLocal = browserVoiceURI(brazilianVoice);
+    synthesis.getVoices.mockReturnValue([{ ...brazilianVoice, localService: false }]);
+    const { result } = renderHook(() => useSpeech());
+    act(() => result.current.speak("Mensagem pessoal", { voiceURI: previousLocal, rate: 1.2 }));
+    expect(synthesis.speak).not.toHaveBeenCalled();
+    expect(neuralEngine.speak).toHaveBeenCalledExactlyOnceWith("Mensagem pessoal", {
+      voiceURI: "pt_BR-faber-medium", rate: 1.2, offlineOnly: true,
+    }, expect.any(Object));
+  });
+
+  it("nunca oferece uma voz online como alternativa local", () => {
+    synthesis.getVoices.mockReturnValue([{ ...brazilianVoice, localService: false }]);
+    const engine = { ...neuralEngine, canPlayOffline: vi.fn(() => false) };
+    const { result } = renderHook(() => useSpeech(engine));
+    act(() => result.current.speak("Mensagem pessoal", { offlineOnly: true }));
+    expect(result.current.canFallbackToDevice).toBe(false);
+    expect(synthesis.speak).not.toHaveBeenCalled();
   });
 
   it("updates voices when they become available asynchronously", () => {

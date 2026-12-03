@@ -10,9 +10,8 @@ import {
 import { useSpeech } from "../hooks/useSpeech";
 import { applyPatientBoard } from "../lib/boardPresentation";
 import { saveBoardSettings } from "../lib/patientBoard";
-import { DEFAULT_LOCAL_NEURAL_VOICE, LOCAL_NEURAL_VOICES } from "../lib/localNeuralVoices";
+import { VoicePicker } from "./VoicePicker";
 import { SpeechFeedback } from "./SpeechFeedback";
-import { LOCAL_SPEECH_VOICE } from "../lib/speechEngine";
 import {
   MAX_QUICK_PHRASES,
   MAX_SENTENCE_SYMBOLS,
@@ -122,18 +121,7 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
 
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-2">
-      <Setting title="Voz da prancha">
-        <select className="input-field" value={draft.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE} onChange={(event) => set("voiceURI", event.target.value)}>
-          <optgroup label="Vozes neurais no dispositivo">
-            {LOCAL_NEURAL_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}</option>)}
-          </optgroup>
-          <optgroup label="Gravações para vocabulário incluído">
-            <option value="pt-BR-FranciscaNeural">Francisca</option>
-            <option value="pt-BR-AntonioNeural">Antônio</option>
-          </optgroup>
-          <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
-        </select>
-      </Setting>
+      <VoicePicker value={draft.voiceURI} onChange={voice => set("voiceURI", voice)} browserVoices={speech.browserVoices} />
       <Setting title={"Velocidade da voz: " + draft.rate.toLocaleString("pt-BR") + "×"}>
         <input type="range" className="min-h-12 w-full accent-brand-600" min="0.5" max="1.5" step="0.1"
           value={draft.rate} onChange={(event) => set("rate", Number(event.target.value))} />

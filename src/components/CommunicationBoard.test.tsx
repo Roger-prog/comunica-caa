@@ -28,6 +28,7 @@ function fixture() {
   const speech: BoardProps["speech"] = {
     supported: true,
     voices: [],
+    browserVoices: [],
     speaking: false,
     error: null,
     notice: null,

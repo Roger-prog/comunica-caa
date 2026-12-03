@@ -8,6 +8,8 @@ import {
   type SpeechVoice,
 } from "../lib/speechEngine";
 import { createEdgeSpeechEngine } from "../lib/edgeSpeechEngine";
+import { parseBrowserVoiceURI } from "../lib/browserVoices";
+import { DEFAULT_LOCAL_NEURAL_VOICE } from "../lib/localNeuralVoices";
 
 export type { SpeechOptions } from "../lib/speechEngine";
 
@@ -26,6 +28,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
   const [deviceEngine] = useState(createWebSpeechEngine);
   const supported = selectedEngine.supported || (selectedEngine === defaultEngine && deviceEngine.supported);
   const [voices, setVoices] = useState<SpeechVoice[]>([]);
+  const [browserVoices, setBrowserVoices] = useState<SpeechVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +64,11 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     setNotice(null);
     setRecovery(null);
     const loadVoices = () => setVoices(selectedEngine.getVoices());
-    const loadDeviceVoice = () => setDeviceVoiceAvailable(deviceEngine.getVoices().length > 0);
+    const loadDeviceVoice = () => {
+      const available = deviceEngine.getVoices();
+      setBrowserVoices(available);
+      setDeviceVoiceAvailable(available.some(voice => voice.localService === true));
+    };
     loadVoices();
     loadDeviceVoice();
     const unsubscribe = selectedEngine.subscribeVoices(loadVoices);
@@ -80,7 +87,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
 
   const prefetch = useCallback(
     (texts: readonly string[], options: SpeechOptions = {}): (() => void) => {
-      if (!supported || options.voiceURI === LOCAL_SPEECH_VOICE || !selectedEngine.prefetch) return () => {};
+      if (!supported || options.voiceURI === LOCAL_SPEECH_VOICE || parseBrowserVoiceURI(options.voiceURI) || !selectedEngine.prefetch) return () => {};
       try {
         // The engine belongs to this hook instance: downloaded Blobs stay in RAM
         // and are reused by speak(), without React renders or persistent storage.
@@ -104,7 +111,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
 
   const prepareSentence = useCallback(
     (texts: readonly string[], options: SpeechOptions = {}): (() => void) => {
-      if (!texts.length || !supported || options.voiceURI === LOCAL_SPEECH_VOICE || !selectedEngine.prepareSentence)
+      if (!texts.length || !supported || options.voiceURI === LOCAL_SPEECH_VOICE || parseBrowserVoiceURI(options.voiceURI) || !selectedEngine.prepareSentence)
         return () => {};
       try {
         const release = selectedEngine.prepareSentence(texts, options);
@@ -135,7 +142,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     setNotice(null);
   }, [cancelPlayback, setRecovery]);
 
-  const start = useCallback((pending: SpeechAttempt, useDevice: boolean) => {
+  const start = useCallback(function startPlayback(pending: SpeechAttempt, useDevice: boolean): void {
     cancelPlayback();
     const request = generation.current;
     const { text, options } = pending;
@@ -145,8 +152,16 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     setRecovery(null);
     setNotice(null);
 
-    const localVoice = useDevice ? deviceEngine.getVoices()[0] : undefined;
+    const selection = parseBrowserVoiceURI(options.voiceURI);
+    const localVoice = useDevice ? deviceEngine.getVoices().find(voice => selection
+      ? voice.voiceURI === selection.voiceURI && (voice.localService === true || selection.allowOnline)
+      : voice.localService === true) : undefined;
+    const fallbackToPiper = () => {
+      startPlayback({ ...pending, options: { ...options, voiceURI: DEFAULT_LOCAL_NEURAL_VOICE, offlineOnly: true } }, false);
+      setNotice("A voz do navegador não está disponível. Usando Faber neste dispositivo.");
+    };
     if (useDevice && !localVoice) {
+      if (selection) { fallbackToPiper(); return; }
       setSpeaking(false);
       setDeviceVoiceAvailable(false);
       setError("Para usar a voz do dispositivo, habilite uma voz local em português do Brasil e tente novamente.");
@@ -165,12 +180,14 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     const target = localVoice ? deviceEngine : selectedEngine;
     deviceInUse.current = Boolean(localVoice);
     if (localVoice && options.voiceURI !== LOCAL_SPEECH_VOICE) {
-      setNotice(`Usando a voz do dispositivo ${localVoice.name} (português do Brasil) para esta leitura.`);
+      setNotice(selection?.allowOnline
+        ? `Usando ${localVoice.name}. O texto é processado pelo navegador ou pelo serviço do fabricante, conforme sua escolha.`
+        : `Usando a voz do dispositivo ${localVoice.name} (português do Brasil) para esta leitura.`);
     }
     if (!useDevice && options.offlineOnly && selectedEngine.canPlayOffline?.(text, options) === false) {
       reportNeuralFailure("unavailable");
       setSpeaking(false);
-      setDeviceVoiceAvailable(deviceEngine.getVoices().length > 0);
+      setDeviceVoiceAvailable(deviceEngine.getVoices().some(voice => voice.localService === true));
       setRecovery("synthesis");
       setError("A voz selecionada não está disponível para este texto. Escolha uma voz neural local nos ajustes da prancha.");
       return;
@@ -191,6 +208,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     };
     const onError = (reason: SpeechFailure, runtimeFailure = false) => {
       if (generation.current !== request) return;
+      if (useDevice && selection && reason === "failed") { fallbackToPiper(); return; }
       setSpeaking(false);
       setPreparing(false);
       if (!useDevice && reason === "not-allowed" && selectedEngine.retryPlayback) {
@@ -205,7 +223,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
         return;
       }
       if (!useDevice || options.voiceURI !== LOCAL_SPEECH_VOICE) {
-        setDeviceVoiceAvailable(deviceEngine.getVoices().length > 0);
+        setDeviceVoiceAvailable(deviceEngine.getVoices().some(voice => voice.localService === true));
         setRecovery("synthesis");
       } else {
         attempt.current = null;
@@ -223,7 +241,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     const failedToStart = () => onError("failed", true);
     try {
       const playback = target.speak(text, localVoice
-        ? { ...options, voiceURI: localVoice.voiceURI }
+        ? { ...options, voiceURI: selection ? options.voiceURI : localVoice.voiceURI }
         : options, {
         onStart: onPlaybackStart,
         onEnd,
@@ -243,7 +261,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
       if (started) return;
       started = true;
       onStart?.();
-    } }, options.voiceURI === LOCAL_SPEECH_VOICE);
+    } }, options.voiceURI === LOCAL_SPEECH_VOICE || Boolean(parseBrowserVoiceURI(options.voiceURI)));
   }, [start]);
 
   const retrySynthesis = useCallback(() => {
@@ -271,7 +289,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
       selectedEngine.cancel();
       setSpeaking(false);
       setRecovery("synthesis");
-      setDeviceVoiceAvailable(deviceEngine.getVoices().length > 0);
+      setDeviceVoiceAvailable(deviceEngine.getVoices().some(voice => voice.localService === true));
       reportNeuralFailure("playback");
       setError("Não foi possível reproduzir o áudio. Tente repetir a síntese.");
     };
@@ -287,6 +305,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
   return {
     supported,
     voices,
+    browserVoices,
     speaking,
     preparing,
     error,

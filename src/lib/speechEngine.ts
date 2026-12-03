@@ -1,3 +1,5 @@
+import { compareBrowserVoices, parseBrowserVoiceURI } from "./browserVoices";
+
 export const LOCAL_SPEECH_VOICE = "local-pt-BR";
 export const DEFAULT_SPEECH_RATE = 0.9;
 
@@ -13,6 +15,7 @@ export interface SpeechVoice {
   voiceURI: string;
   name: string;
   lang: string;
+  localService?: boolean;
 }
 
 export type SpeechFailure =
@@ -63,14 +66,16 @@ export function createWebSpeechEngine(): SpeechEngine {
   const synthesis = supported ? window.speechSynthesis : undefined;
   let currentUtterance: SpeechSynthesisUtterance | null = null;
   const getVoices = () => (synthesis?.getVoices() ?? [])
-    .filter((voice) => voice.localService && /^pt[-_]BR$/i.test(voice.lang))
-    .sort((a, b) => Number(b.default) - Number(a.default) ||
-      a.name.localeCompare(b.name, "pt-BR") || a.voiceURI.localeCompare(b.voiceURI));
+    .filter((voice) => /^pt[-_]BR$/i.test(voice.lang))
+    .sort(compareBrowserVoices);
 
   return {
     supported,
     getVoices,
-    canPlayOffline: () => getVoices().length > 0,
+    canPlayOffline: (_text, options) => {
+      const selection = parseBrowserVoiceURI(options.voiceURI);
+      return getVoices().some(voice => voice.localService && (!selection || voice.voiceURI === selection.voiceURI));
+    },
     subscribeVoices(listener) {
       synthesis?.addEventListener("voiceschanged", listener);
       return () => synthesis?.removeEventListener("voiceschanged", listener);
@@ -78,7 +83,10 @@ export function createWebSpeechEngine(): SpeechEngine {
     speak(text, options, callbacks) {
       if (!synthesis) throw new Error("speech_unavailable");
       const voices = getVoices();
-      const voice = voices.find((item) => item.voiceURI === options.voiceURI) ?? voices[0];
+      const selection = parseBrowserVoiceURI(options.voiceURI);
+      const voice = selection
+        ? voices.find(item => item.voiceURI === selection.voiceURI && (item.localService || selection.allowOnline))
+        : voices.find(item => item.localService && item.voiceURI === options.voiceURI) ?? voices.find(item => item.localService);
       if (!voice) {
         callbacks.onError("failed");
         return;
@@ -97,7 +105,7 @@ export function createWebSpeechEngine(): SpeechEngine {
       function playChunk(index: number) {
         const utterance = new window.SpeechSynthesisUtterance(chunks[index]);
         utterance.lang = "pt-BR";
-        utterance.voice = voice;
+        utterance.voice = voice ?? null;
         utterance.rate = bounded(options.rate, DEFAULT_SPEECH_RATE, 0.5, 1.5);
         utterance.volume = bounded(options.volume, 1, 0, 1);
         utterance.onstart = () => {

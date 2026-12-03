@@ -1,6 +1,7 @@
 import quickPhrases from "../data/default-quick-phrases.json";
 import { LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 import { DEFAULT_SPEECH_RATE, LOCAL_SPEECH_VOICE } from "./speechEngine";
+import { parseBrowserVoiceURI } from "./browserVoices";
 
 export type BoardQuickPhrase = { id: string; label: string; text: string };
 export const MAX_QUICK_PHRASES = 24;
@@ -137,7 +138,8 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
     favorites: strings(source.favorites, 256),
     homeSymbols: Array.isArray(source.homeSymbols) ? strings(source.homeSymbols, 36) : null,
     symbolOrder: order,
-    voiceURI: option(migrateLocalNeuralVoice(source.voiceURI ?? ""), ["", ...LOCAL_NEURAL_VOICES.map((voice) => voice.voiceURI), "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", LOCAL_SPEECH_VOICE], ""),
+    voiceURI: parseBrowserVoiceURI(source.voiceURI) ? source.voiceURI! :
+      option(migrateLocalNeuralVoice(source.voiceURI), ["", ...LOCAL_NEURAL_VOICES.map((voice) => voice.voiceURI), "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", LOCAL_SPEECH_VOICE], ""),
     rate: typeof source.rate === "number" && source.rate >= 0.5 && source.rate <= 1.5 ? source.rate : DEFAULT_SPEECH_RATE,
     speakOnSelect: source.speakOnSelect !== false,
     historyRecording: source.historyRecording !== false,
