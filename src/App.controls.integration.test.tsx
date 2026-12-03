@@ -31,13 +31,13 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 it("mantém Ops e o fluxo de PIN funcionando quando a interrupção de áudio do navegador falha", async () => {
   render(<AuthProvider><MemoryRouter initialEntries={["/demonstracao/prancha"]}><App /></MemoryRouter></AuthProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: "Responder sim" }));
-  fireEvent.click(screen.getByRole("button", { name: "Responder não" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+  fireEvent.click(screen.getByRole("button", { name: "Falar Mais" }));
   audio.cancellationFails = true;
   fireEvent.click(screen.getByRole("button", { name: "Ops, remover último" }));
   const sentence = () => within(screen.getByRole("group", { name: "Símbolos da frase" }));
-  expect(sentence().getByText("Sim")).toBeInTheDocument();
-  expect(sentence().queryByText("Não")).not.toBeInTheDocument();
+  expect(sentence().getByText("Água")).toBeInTheDocument();
+  expect(sentence().queryByText("Mais")).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Iniciar modo comunicação" }));
   fireEvent.change(screen.getByLabelText("Novo PIN"), { target: { value: "2468" } });
@@ -45,7 +45,7 @@ it("mantém Ops e o fluxo de PIN funcionando quando a interrupção de áudio do
   fireEvent.click(screen.getByRole("button", { name: "Salvar PIN e iniciar" }));
   await screen.findByRole("button", { name: "Sair do modo comunicação" });
   expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-  expect(sentence().getByText("Sim")).toBeInTheDocument();
+  expect(sentence().getByText("Água")).toBeInTheDocument();
 
   fireEvent.click(screen.getByRole("button", { name: "Sair do modo comunicação" }));
   fireEvent.change(screen.getByLabelText("PIN de saída"), { target: { value: "9999" } });
@@ -55,5 +55,5 @@ it("mantém Ops e o fluxo de PIN funcionando quando a interrupção de áudio do
   fireEvent.change(screen.getByLabelText("PIN de saída"), { target: { value: "2468" } });
   fireEvent.click(screen.getByRole("button", { name: "Desbloquear" }));
   await waitFor(() => expect(screen.getByRole("navigation", { name: "Navegação principal" })).toBeInTheDocument());
-  expect(sentence().getByText("Sim")).toBeInTheDocument();
+  expect(sentence().getByText("Água")).toBeInTheDocument();
 });

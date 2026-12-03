@@ -2,6 +2,7 @@ import quickPhrases from "../data/default-quick-phrases.json";
 import { LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 import { DEFAULT_SPEECH_RATE, LOCAL_SPEECH_VOICE } from "./speechEngine";
 import { parseBrowserVoiceURI } from "./browserVoices";
+import { isArasaacId } from "./arasaacPaths";
 
 export type BoardQuickPhrase = { id: string; label: string; text: string };
 export const MAX_QUICK_PHRASES = 24;
@@ -17,15 +18,19 @@ export type BoardSettings = {
   spacing: "compact" | "regular" | "loose";
   contrast: boolean;
   pageSize: number;
+  categoryPageSize: number;
   enabledCategories: string[] | null;
   categoryOrder: string[];
   favoriteCategories: string[];
+  categoryImages: Record<string, number>;
   favorites: string[];
   homeSymbols: string[] | null;
   symbolOrder: Record<string, string[]>;
   voiceURI: string;
   rate: number;
   speakOnSelect: boolean;
+  scanningEnabled: boolean;
+  scanIntervalMs: number;
   historyRecording: boolean;
   maxSentenceSymbols: number;
   quickPhrasesEnabled: boolean;
@@ -40,15 +45,19 @@ export const DEFAULT_BOARD_SETTINGS: BoardSettings = {
   spacing: "regular",
   contrast: false,
   pageSize: 12,
+  categoryPageSize: 8,
   enabledCategories: null,
   categoryOrder: [],
   favoriteCategories: [],
+  categoryImages: {},
   favorites: [],
   homeSymbols: null,
   symbolOrder: {},
   voiceURI: "",
   rate: DEFAULT_SPEECH_RATE,
   speakOnSelect: true,
+  scanningEnabled: false,
+  scanIntervalMs: 1500,
   historyRecording: true,
   maxSentenceSymbols: 40,
   quickPhrasesEnabled: true,
@@ -124,6 +133,11 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
   const order = source.symbolOrder && typeof source.symbolOrder === "object" && !Array.isArray(source.symbolOrder)
     ? Object.fromEntries(Object.entries(source.symbolOrder).slice(0, 48).map(([key, ids]) => [key.slice(0, 120), strings(ids, 512)]))
     : {};
+  const categoryImages = source.categoryImages && typeof source.categoryImages === "object" && !Array.isArray(source.categoryImages)
+    ? Object.fromEntries(Object.entries(source.categoryImages)
+      .filter(([key, id]) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) && key.length <= 80 && isArasaacId(id))
+      .slice(0, 48))
+    : {};
   return {
     columns: integer(source.columns, 2, 6, 4),
     cardSize: option(source.cardSize, ["compact", "regular", "large"], "regular"),
@@ -132,9 +146,11 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
     spacing: option(source.spacing, ["compact", "regular", "loose"], "regular"),
     contrast: source.contrast === true,
     pageSize: integer(source.pageSize, 4, 36, 12),
+    categoryPageSize: integer(source.categoryPageSize, 1, 48, DEFAULT_BOARD_SETTINGS.categoryPageSize),
     enabledCategories: Array.isArray(source.enabledCategories) ? strings(source.enabledCategories, 48) : null,
     categoryOrder: strings(source.categoryOrder, 48),
     favoriteCategories: strings(source.favoriteCategories, 48),
+    categoryImages,
     favorites: strings(source.favorites, 256),
     homeSymbols: Array.isArray(source.homeSymbols) ? strings(source.homeSymbols, 36) : null,
     symbolOrder: order,
@@ -142,6 +158,8 @@ export function normalizeBoardSettings(value: Partial<BoardSettings>): BoardSett
       option(migrateLocalNeuralVoice(source.voiceURI), ["", ...LOCAL_NEURAL_VOICES.map((voice) => voice.voiceURI), "pt-BR-FranciscaNeural", "pt-BR-AntonioNeural", LOCAL_SPEECH_VOICE], ""),
     rate: typeof source.rate === "number" && source.rate >= 0.5 && source.rate <= 1.5 ? source.rate : DEFAULT_SPEECH_RATE,
     speakOnSelect: source.speakOnSelect !== false,
+    scanningEnabled: source.scanningEnabled === true,
+    scanIntervalMs: integer(source.scanIntervalMs, 500, 5000, DEFAULT_BOARD_SETTINGS.scanIntervalMs),
     historyRecording: source.historyRecording !== false,
     maxSentenceSymbols: integer(
       source.maxSentenceSymbols, MIN_SENTENCE_SYMBOLS, MAX_SENTENCE_SYMBOLS, DEFAULT_BOARD_SETTINGS.maxSentenceSymbols,

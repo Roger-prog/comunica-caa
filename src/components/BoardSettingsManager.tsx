@@ -1,8 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Volume2 } from "lucide-react";
 import {
-  CATEGORY_OPTIONS,
   DEFAULT_HOME_SYMBOL_IDS,
+  getBoardCategoryOptions,
   searchPictograms,
   toCategoryId,
   type Pictogram,
@@ -21,6 +21,8 @@ import {
   type PatientBoard,
 } from "../lib/patientBoardModel";
 import { PictogramPicture } from "./PictogramPicture";
+import { ArasaacPicker } from "./ArasaacPicker";
+import { CategoryPicture } from "./CategoryPicture";
 
 const sections = [
   { id: "appearance", label: "Aparência" },
@@ -75,6 +77,17 @@ function MoveButtons({ index, count, onMove, label }: {
   </div>;
 }
 
+function PageSizeSetting({ value, onChange }: { value: number; onChange: (count: number) => void }) {
+  return <Setting title="Cartões por página">
+    <select className="input-field" value={value} onChange={(event) => onChange(Number(event.target.value))}>
+      {Array.from({ length: 33 }, (_, index) => index + 4).map((count) => <option key={count} value={count}>{count} cartões</option>)}
+    </select>
+  </Setting>;
+}
+
+const scanIntervals = Array.from({ length: 19 }, (_, index) => 500 + index * 250);
+const seconds = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+
 function AppearanceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSetting }) {
   return <div className="grid min-w-0 gap-3 sm:grid-cols-2">
     <Setting title="Cartões por linha">
@@ -82,13 +95,7 @@ function AppearanceSettings({ draft, set }: { draft: BoardSettings; set: ChangeS
         {[2, 3, 4, 5, 6].map((count) => <option key={count} value={count}>{count} cartões</option>)}
       </select>
     </Setting>
-    <Setting title="Cartões por página">
-      <select className="input-field" value={draft.pageSize} onChange={(event) => set("pageSize", Number(event.target.value))}>
-        {Array.from({ length: 33 }, (_, index) => index + 4).map((count) =>
-          <option key={count} value={count}>{count} cartões</option>,
-        )}
-      </select>
-    </Setting>
+    <PageSizeSetting value={draft.pageSize} onChange={(count) => set("pageSize", count)} />
     <Setting title="Tamanho dos cartões">
       <select className="input-field" value={draft.cardSize} onChange={(event) => set("cardSize", event.target.value as BoardSettings["cardSize"])}>
         <option value="compact">Compacto</option><option value="regular">Padrão</option><option value="large">Grande</option>
@@ -113,6 +120,18 @@ function AppearanceSettings({ draft, set }: { draft: BoardSettings; set: ChangeS
       <input type="checkbox" checked={draft.contrast} onChange={(event) => set("contrast", event.target.checked)} className="size-5 accent-brand-600" />
       Alto contraste
     </label>
+    <label className="flex min-h-12 items-center gap-2 text-sm font-medium">
+      <input type="checkbox" checked={draft.scanningEnabled}
+        onChange={(event) => set("scanningEnabled", event.target.checked)} className="size-5 accent-brand-600" />
+      Habilitar varredura para acionadores
+    </label>
+    {draft.scanningEnabled && <Setting title="Tempo de destaque na varredura">
+      <select className="input-field" value={draft.scanIntervalMs}
+        onChange={(event) => set("scanIntervalMs", Number(event.target.value))}>
+        {!scanIntervals.includes(draft.scanIntervalMs) && <option value={draft.scanIntervalMs}>{seconds.format(draft.scanIntervalMs / 1000)} s</option>}
+        {scanIntervals.map((interval) => <option key={interval} value={interval}>{seconds.format(interval / 1000)} s</option>)}
+      </select>
+    </Setting>}
   </div>;
 }
 
@@ -237,16 +256,30 @@ function OrganizationSettings({ draft, set, catalog, hiddenCount, onShowHiddenSy
   onShowHiddenSymbols?: () => void;
   invalidPhraseId: string | null;
 }) {
-  const [categoryId, setCategoryId] = useState(CATEGORY_OPTIONS[0]?.id ?? "");
+  const categories = useMemo(() => getBoardCategoryOptions(catalog), [catalog]);
+  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
   const [orderId, setOrderId] = useState("");
-  const activeCategories = draft.enabledCategories ?? CATEGORY_OPTIONS.map((item) => item.id);
-  const categoryOrder = ordered(CATEGORY_OPTIONS, [...new Set([...draft.categoryOrder, ...draft.favoriteCategories])], (category) => category.id);
+  const activeCategories = draft.enabledCategories ?? categories.map((item) => item.id);
+  const categoryOrder = ordered(categories, [...new Set([...draft.categoryOrder, ...draft.favoriteCategories])], (category) => category.id);
   const currentCategory = categoryOrder.findIndex((category) => category.id === categoryId);
   const symbols = catalog.filter((symbol) => (symbol.categories ?? [symbol.category]).some((category) => toCategoryId(category) === categoryId));
   const orderedSymbols = ordered(symbols, draft.symbolOrder[categoryId] ?? [], (symbol) => symbol.id);
   const orderIndex = orderedSymbols.findIndex((symbol) => symbol.id === orderId);
+  const categoryImage = draft.categoryImages[categoryId];
+
+  function restoreCategoryImage() {
+    const images = { ...draft.categoryImages };
+    delete images[categoryId];
+    set("categoryImages", images);
+  }
 
   return <div className="space-y-4">
+    <Setting title="Categorias por página">
+      <select className="input-field" value={draft.categoryPageSize}
+        onChange={(event) => set("categoryPageSize", Number(event.target.value))}>
+        {Array.from({ length: 48 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count}</option>)}
+      </select>
+    </Setting>
     <Setting title="Categoria a editar">
       <select className="input-field" value={categoryId} onChange={(event) => { setCategoryId(event.target.value); setOrderId(""); }}>
         {categoryOrder.map(({ id, label }, index) => <option key={id} value={id}>{index + 1}. {label}</option>)}
@@ -265,6 +298,18 @@ function OrganizationSettings({ draft, set, catalog, hiddenCount, onShowHiddenSy
       </div>
       <MoveButtons index={currentCategory} count={categoryOrder.length} label="categoria"
         onMove={(change) => set("categoryOrder", moved(categoryOrder.map((category) => category.id), currentCategory, change))} />
+      <details key={categoryId} className="rounded-2xl border border-stone-200 p-3">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
+          <CategoryPicture categoryId={categoryId} override={categoryImage} /> Imagem da categoria
+        </summary>
+        <div className="mt-3 space-y-3">
+          {categoryImage && <button type="button" className="button-secondary" onClick={restoreCategoryImage}>
+            Restaurar imagem padrão
+          </button>}
+          <ArasaacPicker disabled={false} selectedId={categoryImage ?? null}
+            onSelect={(id) => set("categoryImages", { ...draft.categoryImages, [categoryId]: id })} />
+        </div>
+      </details>
       <Setting title="Ordem dos símbolos nesta categoria">
         <select className="input-field" value={orderId} onChange={(event) => setOrderId(event.target.value)}>
           <option value="">Selecione o símbolo para mover</option>
@@ -292,6 +337,7 @@ function HomeSettings({ draft, set, catalog }: {
 }) {
   const [query, setQuery] = useState("");
   const [homeOrderId, setHomeOrderId] = useState("");
+  const [previewPage, setPreviewPage] = useState(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const resetButton = useRef<HTMLButtonElement>(null);
   const cancelReset = useRef<HTMLButtonElement>(null);
@@ -304,13 +350,16 @@ function HomeSettings({ draft, set, catalog }: {
     return symbol ? [symbol] : [];
   });
   const homeOrderIndex = home.findIndex((symbol) => symbol.id === homeOrderId);
+  const previewPageCount = Math.max(1, Math.ceil(home.length / draft.pageSize));
+  const visiblePreviewPage = Math.min(previewPage, previewPageCount - 1);
+  const previewStart = visiblePreviewPage * draft.pageSize;
   const matches = query.trim()
     ? searchPictograms(catalog, query.trim())
     : catalog.filter((item) => item.source === "custom" || homeIds.includes(item.id) || draft.favorites.includes(item.id));
   const visibleMatches = matches.slice(0, 12);
   const gridStyle = {
     "--board-cols": draft.columns,
-    "--board-mobile-cols": Math.min(draft.columns, 3),
+    "--board-mobile-cols": Math.min(draft.columns, 2),
     "--board-gap": { compact: "0.5rem", regular: "0.75rem", loose: "1.25rem" }[draft.spacing],
   } as CSSProperties;
 
@@ -323,6 +372,7 @@ function HomeSettings({ draft, set, catalog }: {
     if (apply) {
       set("homeSymbols", null);
       setHomeOrderId("");
+      setPreviewPage(0);
       previewHeading.current?.focus();
     } else resetButton.current?.focus();
   }
@@ -330,24 +380,47 @@ function HomeSettings({ draft, set, catalog }: {
   function moveHome(delta: number) {
     const current = home[homeOrderIndex]?.id;
     const target = home[homeOrderIndex + delta]?.id;
-    if (!current || !target) return;
+    if (!current || !target || delta === 0) return;
     const index = homeIds.indexOf(current);
     const destination = homeIds.indexOf(target);
-    set("homeSymbols", moved(homeIds, index, destination - index));
+    const reordered = [...homeIds];
+    reordered.splice(index, 1);
+    reordered.splice(destination, 0, current);
+    set("homeSymbols", reordered);
+    setPreviewPage(Math.floor((homeOrderIndex + delta) / draft.pageSize));
   }
 
   return <div className="space-y-4">
+    <PageSizeSetting value={draft.pageSize} onChange={(count) => { set("pageSize", count); setPreviewPage(0); }} />
     <Setting title="Mover símbolo do Início">
-      <select className="input-field" value={homeOrderIndex < 0 ? "" : homeOrderId} onChange={(event) => setHomeOrderId(event.target.value)}>
+      <select className="input-field" value={homeOrderIndex < 0 ? "" : homeOrderId} onChange={(event) => {
+        const id = event.target.value;
+        setHomeOrderId(id);
+        const index = home.findIndex((item) => item.id === id);
+        if (index >= 0) setPreviewPage(Math.floor(index / draft.pageSize));
+      }}>
         <option value="">Selecione o símbolo para mover</option>
         {home.map((symbol, index) => <option key={symbol.id} value={symbol.id}>{index + 1}. {symbol.label}</option>)}
       </select>
     </Setting>
+    {homeOrderIndex >= 0 && home.length > 1 && <Setting title="Mover para posição no Início">
+      <select className="input-field" value={homeOrderIndex + 1}
+        onChange={(event) => moveHome(Number(event.target.value) - 1 - homeOrderIndex)}>
+        {home.map((symbol, index) => <option key={symbol.id} value={index + 1}>{index + 1}</option>)}
+      </select>
+    </Setting>}
     <MoveButtons index={homeOrderIndex} count={home.length} label="símbolo no Início" onMove={moveHome} />
     <section aria-label="Prévia do Início" className="space-y-3 rounded-2xl border border-brand-100 bg-brand-50 p-3">
       <h4 ref={previewHeading} tabIndex={-1} className="font-semibold">Prévia do Início</h4>
-      {home.length ? <ol style={gridStyle} className="board-card-grid max-h-72 overflow-auto" tabIndex={0} aria-label="Ordem dos cartões no Início">
-        {home.map((symbol) => <li key={symbol.id} className={["flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-center [overflow-wrap:anywhere]", draft.contrast ? "border-stone-950 text-stone-950" : "border-brand-100 text-ink", previewHeight[draft.cardSize], previewFont[draft.labelSize]].join(" ")}>
+      {previewPageCount > 1 && <div role="group" aria-label="Páginas da prévia" className="flex flex-wrap items-center gap-2">
+        <button type="button" className="button-secondary" disabled={visiblePreviewPage === 0}
+          onClick={() => setPreviewPage(visiblePreviewPage - 1)}>Página anterior da prévia</button>
+        <span role="status" className="text-sm font-semibold">Página {visiblePreviewPage + 1} de {previewPageCount}</span>
+        <button type="button" className="button-secondary" disabled={visiblePreviewPage + 1 === previewPageCount}
+          onClick={() => setPreviewPage(visiblePreviewPage + 1)}>Próxima página da prévia</button>
+      </div>}
+      {home.length ? <ol start={previewStart + 1} style={gridStyle} className="board-card-grid max-h-72 overflow-auto" tabIndex={0} aria-label="Ordem dos cartões no Início">
+        {home.slice(previewStart, previewStart + draft.pageSize).map((symbol) => <li key={symbol.id} className={["flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border bg-white p-2 text-center [overflow-wrap:anywhere]", draft.contrast ? "border-stone-950 text-stone-950" : "border-brand-100 text-ink", previewHeight[draft.cardSize], previewFont[draft.labelSize]].join(" ")}>
           <PictogramPicture item={symbol} size={draft.imageSize} />
           <span className="min-w-0 max-w-full">{symbol.label}</span>
         </li>)}

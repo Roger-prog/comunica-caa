@@ -1,4 +1,6 @@
 import { supabase } from "./supabase";
+import { fetchActivitySummary, fetchHistoryPage } from "./history";
+import type { ActivityFilter, ActivityPeriod } from "./activityEvents";
 import type {
   CaaInvitation,
   Comunicacao,
@@ -148,7 +150,16 @@ export async function revokeMember(
   if (error) throw generic();
 }
 
-export async function redeemInvitation(code: string): Promise<void> {
+export async function approveProfessionalMember(id: string, professionalId: string): Promise<void> {
+  patientId(id);
+  patientId(professionalId);
+  const { data, error } = await client().rpc("approve_caa_professional_member", {
+    p_crianca_id: id, p_professional_id: professionalId,
+  });
+  if (error || !data) throw generic();
+}
+
+export async function redeemInvitation(code: string): Promise<"pending" | void> {
   if (!numericCode(code))
     throw new ProfessionalError("Informe os seis dígitos do convite.");
   const { data, error } = await client()
@@ -161,6 +172,7 @@ export async function redeemInvitation(code: string): Promise<void> {
       `Limite de tentativas atingido. Aguarde ${minutes} minuto(s) antes de tentar novamente.`,
     );
   }
+  if (data.status === "pending") return "pending";
   if (!["linked", "already_linked"].includes(data.status))
     throw new ProfessionalError("Código inválido, expirado ou já utilizado.");
 }
@@ -234,6 +246,55 @@ function eventTimestamp(value: string) {
 
 type EventPeriod = { from: string; to: string };
 
+async function requirePatientAccess(
+  id: string, readerId: string, scope: "guardian" | "professional", signal?: AbortSignal,
+) {
+  let query = scope === "guardian"
+    ? client().from("criancas").select("id").eq("id", id).eq("usuario_id", readerId)
+    : client().from("caa_members").select("id").eq("crianca_id", id).eq("professional_id", readerId);
+  if (signal) query = query.abortSignal(signal);
+  const { data, error } = await query.maybeSingle();
+  aborted(signal);
+  if (error) throw generic();
+  if (!data) throw new ProfessionalError(scope === "guardian"
+    ? "O paciente selecionado não está disponível. Atualize a lista de pacientes."
+    : "O vínculo com este paciente não está disponível. Atualize a lista de pacientes.");
+}
+
+export async function assertProfessionalPatientAccess(id: string, signal?: AbortSignal) {
+  aborted(signal);
+  patientId(id);
+  const readerId = await userId();
+  aborted(signal);
+  await requirePatientAccess(id, readerId, "professional", signal);
+  return readerId;
+}
+
+export async function fetchProfessionalActivitySummary(id: string, period: ActivityPeriod, signal: AbortSignal) {
+  const readerId = await assertProfessionalPatientAccess(id, signal);
+  const summary = await fetchActivitySummary(id, period, signal);
+  await requirePatientAccess(id, readerId, "professional", signal);
+  return summary;
+}
+
+export async function fetchProfessionalHistoryPage(
+  id: string, period: ActivityPeriod, filter: ActivityFilter, search: string, cursor: Comunicacao | undefined, signal: AbortSignal,
+) {
+  const readerId = await assertProfessionalPatientAccess(id, signal);
+  const page = await fetchHistoryPage(id, period, filter, search, cursor, signal);
+  await requirePatientAccess(id, readerId, "professional", signal);
+  return page;
+}
+
+export async function fetchReportProfessional(id: string, signal: AbortSignal) {
+  const readerId = await assertProfessionalPatientAccess(id, signal);
+  const { data, error } = await client().from("caa_profiles").select("nome,professional_category")
+    .eq("id", readerId).abortSignal(signal).maybeSingle();
+  aborted(signal);
+  if (error) throw generic();
+  return data ? { name: data.nome, category: data.professional_category ?? null } : null;
+}
+
 export function fetchPatientEvents(
   id: string,
   period: EventPeriod,
@@ -261,22 +322,7 @@ async function fetchScopedEvents(
   const { start, end } = validateReportPeriod(period);
   const readerId = await userId();
   aborted(signal);
-  const requireAccess = async () => {
-    let query = scope === "guardian"
-      ? client().from("criancas").select("id").eq("id", id).eq("usuario_id", readerId)
-      : client().from("caa_members").select("id").eq("crianca_id", id).eq("professional_id", readerId);
-    if (signal) query = query.abortSignal(signal);
-    const { data, error } = await query.maybeSingle();
-    aborted(signal);
-    if (error) throw generic();
-    if (!data)
-      throw new ProfessionalError(
-        scope === "guardian"
-          ? "O paciente selecionado não está disponível. Atualize a lista de pacientes."
-          : "O vínculo com este paciente não está disponível. Atualize a lista de pacientes.",
-      );
-  };
-  await requireAccess();
+  await requirePatientAccess(id, readerId, scope, signal);
   const events: Comunicacao[] = [];
   const seen = new Set<string>();
   let cursor: Comunicacao | undefined;
@@ -330,6 +376,6 @@ async function fetchScopedEvents(
     }
     cursor = last;
   }
-  await requireAccess();
+  await requirePatientAccess(id, readerId, scope, signal);
   return events;
 }

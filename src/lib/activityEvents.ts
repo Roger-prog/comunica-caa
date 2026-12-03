@@ -1,9 +1,9 @@
 import { normalizeVocabularyText } from "../data/pictograms";
-import type { Comunicacao } from "./database.types";
+import type { ActivityAggregate, Comunicacao } from "./database.types";
 
 export type ActivityPeriod = { from: string; to: string };
 export type ActivityEventType = Comunicacao["event_type"];
-export type ActivityFilter = "all" | "symbol_selection" | "message_playback";
+export type ActivityFilter = "all" | ActivityEventType;
 
 const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Sao_Paulo",
@@ -13,10 +13,28 @@ const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
 });
 export const activityDateTime = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
-  dateStyle: "short",
-  timeStyle: "short",
+  day: "2-digit", month: "2-digit", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 const DAY_MS = 86_400_000;
+const SESSION_IDLE_MS = 30 * 60_000;
+export type ActivitySession = { id: string; lastAt: number };
+
+export function nextActivitySession(previous: ActivitySession | undefined, now = Date.now()): ActivitySession {
+  const withinSession = previous && now >= previous.lastAt && now - previous.lastAt < SESSION_IDLE_MS;
+  return { id: withinSession ? previous.id : crypto.randomUUID(), lastAt: now };
+}
+
+export function groupHistoryBySession(events: readonly Comunicacao[]) {
+  const sessions = new Map<string | null, Comunicacao[]>();
+  for (const event of events) {
+    const sessionId = event.session_id ?? null;
+    const group = sessions.get(sessionId);
+    if (group) group.push(event);
+    else sessions.set(sessionId, [event]);
+  }
+  return [...sessions];
+}
 
 export function todayInSaoPaulo(now = new Date()) {
   return dayFormatter.format(now);
@@ -32,13 +50,15 @@ function dateValue(value: string): number | null {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value ? time : null;
 }
 
-export function validateActivityPeriod(period: ActivityPeriod, today = todayInSaoPaulo()): string | null {
+export function validateActivityPeriod(
+  period: ActivityPeriod, today = todayInSaoPaulo(), maximumDays = 366,
+): string | null {
   const from = dateValue(period.from);
   const to = dateValue(period.to);
   if (from === null || to === null) return "Informe as datas inicial e final do período.";
   if (period.from < "2020-01-01" || period.to > today) return "Escolha datas entre 01/01/2020 e hoje.";
   if (from > to) return "A data inicial deve ser anterior ou igual à data final.";
-  if ((to - from) / DAY_MS + 1 > 366) return "Escolha um período de até 366 dias.";
+  if ((to - from) / DAY_MS + 1 > maximumDays) return `Escolha um período de até ${maximumDays} dias.`;
   return null;
 }
 
@@ -72,22 +92,28 @@ export function activityInPeriod(events: readonly Comunicacao[], period: Activit
 }
 
 type SymbolCount = { id: string; label: string; custom: boolean; count: number; latest: number };
-type DailyActivity = { day: string; selections: number; messages: number };
+type DailyActivity = ActivityAggregate["days"][number];
+export type ActivitySummary = Omit<ActivityAggregate, "days"> & { byDay: Map<string, DailyActivity> };
 
-export function summarizeActivity(events: readonly Comunicacao[]) {
+export function summarizeActivity(events: readonly Comunicacao[]): ActivitySummary {
   const symbols = new Map<string, SymbolCount>();
   const categories = new Map<string, number>();
   const byDay = new Map<string, DailyActivity>();
+  const recordedDays = new Set<string>();
   let selections = 0;
   let messages = 0;
   let legacy = 0;
+  const seen = new Set<string>();
   for (const event of events) {
+    if (seen.has(event.id)) continue;
+    seen.add(event.id);
     const type = eventType(event);
+    const day = todayInSaoPaulo(new Date(event.created_at));
+    recordedDays.add(day);
     if (type === "legacy_symbol") {
       legacy++;
       continue;
     }
-    const day = todayInSaoPaulo(new Date(event.created_at));
     const daily = byDay.get(day) ?? { day, selections: 0, messages: 0 };
     byDay.set(day, daily);
     if (type === "message_playback") {
@@ -115,7 +141,7 @@ export function summarizeActivity(events: readonly Comunicacao[]) {
     b.count - a.count || a.label.localeCompare(b.label, "pt-BR") || a.id.localeCompare(b.id),
   ).slice(0, 6);
   const byCategory = [...categories].sort(([a, n], [b, m]) => m - n || a.localeCompare(b, "pt-BR"));
-  return { selections, messages, legacy, byCategory, categories: categories.size, symbols: symbols.size, top, byDay };
+  return { selections, messages, legacy, daysWithRecords: recordedDays.size, byCategory, categories: categories.size, symbols: symbols.size, top, byDay };
 }
 
 export function dailyActivity(period: ActivityPeriod, byDay: ReadonlyMap<string, DailyActivity>) {

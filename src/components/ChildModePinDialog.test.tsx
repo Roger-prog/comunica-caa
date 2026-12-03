@@ -58,6 +58,14 @@ describe("ChildModePinDialog", () => {
         onCancel={vi.fn()}
       />,
     );
+    const newPin = screen.getByLabelText("Novo PIN");
+    const confirmation = screen.getByLabelText("Confirmar PIN");
+    expect(newPin).toHaveAttribute("type", "password");
+    expect(newPin).toHaveAttribute("inputmode", "numeric");
+    expect(newPin).toHaveAttribute("autocomplete", "new-password");
+    expect(newPin.closest("form")).toHaveAttribute("autocomplete", "off");
+    expect(confirmation).toHaveAttribute("autocomplete", "new-password");
+    expect(confirmation.getAttribute("name")).not.toBe(newPin.getAttribute("name"));
     fireEvent.change(screen.getByLabelText("Novo PIN"), {
       target: { value: "12a4" },
     });
@@ -80,6 +88,8 @@ describe("ChildModePinDialog", () => {
       screen.getByRole("button", { name: "Salvar PIN e iniciar" }),
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("não coincidem");
+    expect(confirmation).toHaveFocus();
+    expect(confirmation).toHaveAttribute("aria-invalid", "true");
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
@@ -105,6 +115,21 @@ describe("ChildModePinDialog", () => {
     expect(screen.getByLabelText("PIN de saída")).toHaveValue("");
     expect(onSubmit).toHaveBeenCalledWith("2468");
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("announces a temporary lock and keeps cancellation available", () => {
+    const onSubmit = vi.fn();
+    const onCancel = vi.fn();
+    render(<ChildModePinDialog open mode="unlock" unlockBlocked onSubmit={onSubmit} onCancel={onCancel} />);
+    const input = screen.getByLabelText("PIN de saída");
+    expect(input).toHaveAttribute("autocomplete", "off");
+    expect(input).toHaveAttribute("name", "comunica-mode-exit-pin");
+    expect(screen.getByRole("status")).toHaveTextContent("Muitas tentativas");
+    expect(screen.getByRole("button", { name: "Desbloquear" })).toBeDisabled();
+    fireEvent.submit(input.closest("form")!);
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it("cancels without submitting and restores the original control's focus on close", () => {

@@ -1,5 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { summarizeActivity, type ActivitySummary } from "../lib/activityEvents";
+import { formatBrazilianDay, parseBrazilianDay } from "../lib/brazilianDates";
 import type { Comunicacao, Crianca } from "../lib/database.types";
 import { ProfessionalError } from "../lib/professional";
 import {
@@ -11,12 +13,16 @@ import {
 const service = vi.hoisted(() => ({
   listProfessionalPatients: vi.fn(),
   fetchPatientEvents: vi.fn(),
+  fetchProfessionalActivitySummary: vi.fn(),
+  fetchReportProfessional: vi.fn().mockResolvedValue(null),
   redeemInvitation: vi.fn(),
 }));
 vi.mock("../lib/professional", () => ({
   ...service,
   ProfessionalError: class ProfessionalError extends Error {},
 }));
+
+vi.mock("../lib/patientObservations", () => ({ fetchReportObservations: vi.fn().mockResolvedValue([]) }));
 
 const patients: Crianca[] = [
   {
@@ -64,20 +70,21 @@ beforeEach(() => {
   service.fetchPatientEvents.mockImplementation(async (id: string) => [
     event(id),
   ]);
+  service.fetchProfessionalActivitySummary.mockImplementation(async (id: string) => summarizeActivity([event(id)]));
   service.redeemInvitation.mockResolvedValue(undefined);
 });
 
 describe("useProfessionalDashboard", () => {
-  it("loads linked patients and only the selected patient's full period", async () => {
+  it("loads linked patients and only the selected patient's aggregate", async () => {
     const { result } = renderHook(() =>
       useProfessionalDashboard("professional-a", false),
     );
-    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    await waitFor(() => expect(result.current.summary?.selections).toBe(1));
     expect(result.current.selectedPatient?.id).toBe("patient-a");
     expect(service.listProfessionalPatients).toHaveBeenCalledWith(
       expect.any(AbortSignal),
     );
-    expect(service.fetchPatientEvents).toHaveBeenCalledWith(
+    expect(service.fetchProfessionalActivitySummary).toHaveBeenCalledWith(
       "patient-a",
       result.current.period,
       expect.any(AbortSignal),
@@ -87,52 +94,52 @@ describe("useProfessionalDashboard", () => {
         Date.parse(result.current.period.from)) /
         86_400_000,
     ).toBe(29);
-    expect(result.current.eventsLoading).toBe(false);
+    expect(result.current.summaryLoading).toBe(false);
   });
 
   it("clears old rows immediately and ignores a slow response for a previous patient", async () => {
-    const old = deferred<Comunicacao[]>();
-    const next = deferred<Comunicacao[]>();
-    service.fetchPatientEvents.mockImplementation((id: string) =>
+    const old = deferred<ActivitySummary>();
+    const next = deferred<ActivitySummary>();
+    service.fetchProfessionalActivitySummary.mockImplementation((id: string) =>
       id === "patient-a" ? old.promise : next.promise,
     );
     const { result } = renderHook(() =>
       useProfessionalDashboard("professional-a", false),
     );
     await waitFor(() =>
-      expect(service.fetchPatientEvents).toHaveBeenCalledTimes(1),
+      expect(service.fetchProfessionalActivitySummary).toHaveBeenCalledTimes(1),
     );
-    const oldSignal = service.fetchPatientEvents.mock
+    const oldSignal = service.fetchProfessionalActivitySummary.mock
       .calls[0][2] as AbortSignal;
     act(() => result.current.setSelectedId("patient-b"));
-    expect(result.current.events).toEqual([]);
-    expect(result.current.eventsLoading).toBe(true);
+    expect(result.current.summary).toBeUndefined();
+    expect(result.current.summaryLoading).toBe(true);
     expect(oldSignal.aborted).toBe(true);
-    await act(async () => next.resolve([event("patient-b", "Mais")]));
-    expect(result.current.events[0].rotulo).toBe("Mais");
-    await act(async () => old.resolve([event("patient-a", "Dado antigo")]));
-    expect(result.current.events.map((row) => row.rotulo)).toEqual(["Mais"]);
+    await act(async () => next.resolve(summarizeActivity([event("patient-b", "Mais")])));
+    expect(result.current.summary?.top[0].label).toBe("Mais");
+    await act(async () => old.resolve(summarizeActivity([event("patient-a", "Dado antigo")])));
+    expect(result.current.summary?.top.map((row) => row.label)).toEqual(["Mais"]);
     expect(result.current.selectedPatient?.id).toBe("patient-b");
   });
 
   it("does not show a previous period while a newer date request is pending", async () => {
-    const old = deferred<Comunicacao[]>();
-    const latest = deferred<Comunicacao[]>();
-    service.fetchPatientEvents
+    const old = deferred<ActivitySummary>();
+    const latest = deferred<ActivitySummary>();
+    service.fetchProfessionalActivitySummary
       .mockReturnValueOnce(old.promise)
       .mockReturnValueOnce(latest.promise);
     const { result } = renderHook(() =>
       useProfessionalDashboard("professional-a", false),
     );
     await waitFor(() =>
-      expect(service.fetchPatientEvents).toHaveBeenCalledTimes(1),
+      expect(service.fetchProfessionalActivitySummary).toHaveBeenCalledTimes(1),
     );
-    const day = todayInSaoPaulo();
-    act(() => result.current.setPeriod({ from: day, to: day }));
-    expect(result.current.events).toEqual([]);
-    await act(async () => latest.resolve([event("patient-a", "Período novo")]));
-    await act(async () => old.resolve([event("patient-a", "Período antigo")]));
-    expect(result.current.events[0].rotulo).toBe("Período novo");
+    const day = formatBrazilianDay(todayInSaoPaulo());
+    act(() => result.current.setDates({ from: day, to: day }));
+    expect(result.current.summary).toBeUndefined();
+    await act(async () => latest.resolve(summarizeActivity([event("patient-a", "Período novo")])));
+    await act(async () => old.resolve(summarizeActivity([event("patient-a", "Período antigo")])));
+    expect(result.current.summary?.top[0].label).toBe("Período novo");
   });
 
   it("never exposes cached patients or events when the authenticated user changes", async () => {
@@ -144,10 +151,10 @@ describe("useProfessionalDashboard", () => {
       ({ userId }) => useProfessionalDashboard(userId, false),
       { initialProps: { userId: "first-user" } },
     );
-    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    await waitFor(() => expect(result.current.summary?.selections).toBe(1));
     rerender({ userId: "second-user" });
     expect(result.current.patients).toEqual([]);
-    expect(result.current.events).toEqual([]);
+    expect(result.current.summary).toBeUndefined();
     await act(async () => next.resolve([patients[1]]));
     await waitFor(() =>
       expect(result.current.selectedPatient?.id).toBe("patient-b"),
@@ -213,13 +220,13 @@ describe("useProfessionalDashboard", () => {
     const { result } = renderHook(() =>
       useProfessionalDashboard("professional-a", false),
     );
-    await waitFor(() => expect(result.current.events).toHaveLength(1));
+    await waitFor(() => expect(result.current.summary?.selections).toBe(1));
     service.fetchPatientEvents.mockReturnValueOnce(pending.promise);
     const controller = new AbortController();
     const report = result.current
-      .reportData(controller.signal)
+      .reportData("detailed", controller.signal)
       .catch((error: unknown) => error);
-    expect(service.fetchPatientEvents).toHaveBeenCalledTimes(2);
+    expect(service.fetchPatientEvents).toHaveBeenCalledTimes(1);
     act(() => result.current.setSelectedId("patient-b"));
     pending.resolve([event("patient-a")]);
     expect(((await report) as DOMException).name).toBe("AbortError");
@@ -227,21 +234,25 @@ describe("useProfessionalDashboard", () => {
 
   it("uses fictitious preview data without issuing database requests or redeeming invitations", async () => {
     const { result } = renderHook(() => useProfessionalDashboard(null, true));
-    await waitFor(() => expect(result.current.events).toHaveLength(2));
+    await waitFor(() => expect(result.current.summary?.selections).toBe(2));
     expect(result.current.patients).toHaveLength(2);
     await act(async () => {
       expect(await result.current.redeem("123456")).toBe(false);
     });
     const report = await result.current.reportData(
-      new AbortController().signal,
+      "detailed", new AbortController().signal,
     );
-    expect(report.events).toHaveLength(2);
+    expect(report.model === "detailed" && report.events).toHaveLength(2);
     expect(service.listProfessionalPatients).not.toHaveBeenCalled();
     expect(service.fetchPatientEvents).not.toHaveBeenCalled();
     expect(service.redeemInvitation).not.toHaveBeenCalled();
   });
 
   it("validates the calendar, timezone, ordering and maximum report period", () => {
+    expect(parseBrazilianDay("02/11/2026")).toBe("2026-11-02");
+    expect(parseBrazilianDay("02112026")).toBe("2026-11-02");
+    expect(parseBrazilianDay("31/11/2026")).toBe("");
+    expect(parseBrazilianDay("2026-11-02")).toBe("");
     expect(todayInSaoPaulo(new Date("2026-11-02T02:30:00Z"))).toBe(
       "2026-11-01",
     );

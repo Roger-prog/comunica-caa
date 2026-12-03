@@ -6,12 +6,18 @@ import {
   type PinVerifier,
 } from "../lib/childModePin";
 
+const MAX_UNLOCK_ATTEMPTS = 5;
+const UNLOCK_RETRY_DELAY_MS = 30_000;
+
 export function useChildMode() {
   const [isChildMode, setIsChildMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenNotice, setFullscreenNotice] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<"setup" | "unlock" | null>(null);
+  const [unlockBlocked, setUnlockBlocked] = useState(false);
   const verifier = useRef<PinVerifier | null>(null);
+  const failedUnlocks = useRef(0);
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const active = useRef(false);
   const mounted = useRef(false);
   const busy = useRef(false);
@@ -92,6 +98,8 @@ export function useChildMode() {
       mounted.current = false;
       revision.current++;
       verifier.current = null;
+      if (retryTimer.current !== null) clearTimeout(retryTimer.current);
+      retryTimer.current = null;
       releaseFullscreen();
       document.removeEventListener("fullscreenchange", onFullscreenChange);
     };
@@ -118,7 +126,7 @@ export function useChildMode() {
 
   const submitPin = useCallback(
     async (pin: string): Promise<boolean> => {
-      if (busy.current || !dialogMode || !isValidPin(pin)) return false;
+      if (busy.current || retryTimer.current !== null || !dialogMode || !isValidPin(pin)) return false;
       const current = ++revision.current;
       busy.current = true;
       try {
@@ -132,9 +140,21 @@ export function useChildMode() {
           setDialogMode(null);
           return true;
         }
-        if (!verifier.current || !(await verifyPin(pin, verifier.current)))
-          return false;
+        const matches = verifier.current && await verifyPin(pin, verifier.current);
         if (!mounted.current || revision.current !== current) return false;
+        if (!matches) {
+          failedUnlocks.current++;
+          if (failedUnlocks.current >= MAX_UNLOCK_ATTEMPTS) {
+            failedUnlocks.current = 0;
+            setUnlockBlocked(true);
+            retryTimer.current = setTimeout(() => {
+              retryTimer.current = null;
+              setUnlockBlocked(false);
+            }, UNLOCK_RETRY_DELAY_MS);
+          }
+          return false;
+        }
+        failedUnlocks.current = 0;
         active.current = false;
         setIsChildMode(false);
         setDialogMode(null);
@@ -155,6 +175,7 @@ export function useChildMode() {
     isFullscreen,
     fullscreenNotice,
     dialogMode,
+    unlockBlocked,
     start,
     requestUnlock,
     cancelDialog,

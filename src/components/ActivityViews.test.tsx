@@ -1,14 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { activityInPeriod, dailyActivity, summarizeActivity, todayInSaoPaulo } from "../lib/activityEvents";
+import { activityInPeriod, dailyActivity, nextActivitySession, recentActivityPeriod, summarizeActivity, todayInSaoPaulo } from "../lib/activityEvents";
 import type { Comunicacao } from "../lib/database.types";
 import { Evolution, History } from "./ActivityViews";
 
-const { fetchEvents } = vi.hoisted(() => ({ fetchEvents: vi.fn() }));
-vi.mock("../lib/professional", () => ({
-  fetchGuardianPatientEvents: fetchEvents,
-  ProfessionalError: class extends Error {},
-}));
+const { fetchSummary, fetchHistory } = vi.hoisted(() => ({ fetchSummary: vi.fn(), fetchHistory: vi.fn() }));
+vi.mock("../lib/history", () => ({ fetchHistoryPage: fetchHistory, fetchActivitySummary: fetchSummary }));
 
 function dateInPeriod(daysAgo = 0) {
   const date = new Date();
@@ -51,6 +48,31 @@ const playedMessage = () => event("message", {
 });
 
 describe("History", () => {
+  it("groups sessions without losing repeated messages or assigning a session to older records", () => {
+    const [first, second, legacy] = [
+      { ...playedMessage(), id: "first", session_id: "session" },
+      { ...playedMessage(), id: "second", session_id: "session" },
+      event("legacy", { rotulo: "Registro antigo" }),
+    ];
+    render(<History events={[first, second, legacy]} loading={false} onBoard={vi.fn()} />);
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+    const view = screen.getByRole("combobox", { name: "Visualização" });
+    fireEvent.change(view, { target: { value: "session" } });
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+    expect(screen.getByText("Registros sem sessão identificada")).toBeInTheDocument();
+    expect(screen.getByText("Registro antigo")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "message_playback" } });
+    expect(screen.queryByText("Registro antigo")).not.toBeInTheDocument();
+    expect(screen.getAllByText(first.rotulo)).toHaveLength(2);
+  });
+
+  it("creates a different session after thirty minutes without activity", () => {
+    const first = nextActivitySession(undefined, 1000);
+    const continuation = nextActivitySession(first, first.lastAt + 29 * 60_000);
+    expect(continuation.id).toBe(first.id);
+    expect(nextActivitySession(continuation, continuation.lastAt + 30 * 60_000).id).not.toBe(first.id);
+  });
+
   it("uses ARASAAC art for known historical symbols and filters full message text by type", () => {
     const { container } = render(<History events={[event("official"), customSelection(), playedMessage()]} loading={false} onBoard={vi.fn()} />);
     const list = screen.getByRole("region", { name: "Registros de comunicação" });
@@ -85,19 +107,40 @@ describe("History", () => {
     expect(screen.queryByText("Símbolo anterior")).not.toBeInTheDocument();
   });
 
-  it("keeps the query active when requesting earlier events and applies it to the next results", () => {
-    const loadOlder = vi.fn();
-    const onBoard = vi.fn();
-    const recent = [event("recent")];
-    const { rerender } = render(<History events={recent} loading={false} onBoard={onBoard} hasOlder loadOlder={loadOlder} />);
+  it("applies search, type, periods, and pagination to the selected patient query", async () => {
+    const recent = event("recent");
+    fetchHistory.mockClear().mockResolvedValue({ events: [], hasOlder: false });
+    render(<History events={[]} loading={false} onBoard={vi.fn()} patientId="patient-a" />);
+    await waitFor(() => expect(fetchHistory).toHaveBeenLastCalledWith(
+      "patient-a", null, "all", "", undefined, expect.any(AbortSignal),
+    ));
+
+    const period = screen.getByRole("combobox", { name: "Período do histórico" });
+    for (const days of [1, 7, 30, 90]) {
+      fireEvent.change(period, { target: { value: String(days) } });
+      await waitFor(() => expect(fetchHistory).toHaveBeenLastCalledWith(
+        "patient-a", recentActivityPeriod(days), "all", "", undefined, expect.any(AbortSignal),
+      ));
+    }
+
+    fireEvent.change(period, { target: { value: "custom" } });
+    const today = todayInSaoPaulo();
+    fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: today } });
+    fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2020-01-01" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("A data inicial deve ser anterior");
+    fireEvent.change(screen.getByLabelText("Data final"), { target: { value: today } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "symbol_selection" } });
+    fetchHistory.mockImplementation((_patient, _dates, _type, _search, cursor) => Promise.resolve(
+      cursor ? { events: [event("older", { rotulo: "Suco vermelho" })], hasOlder: false }
+        : { events: [recent], hasOlder: true },
+    ));
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar no histórico" }), { target: { value: "suco" } });
-    expect(screen.getByText("Nenhum registro corresponde aos filtros.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Carregar registros anteriores" }));
-    expect(loadOlder).toHaveBeenCalledOnce();
-    rerender(<History events={recent} loading onBoard={onBoard} hasOlder loadOlder={loadOlder} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Carregar registros anteriores" }));
     expect(screen.getByRole("button", { name: "Carregar registros anteriores" })).toBeDisabled();
-    rerender(<History events={[...recent, event("earlier", { rotulo: "Suco" })]} loading={false} onBoard={onBoard} loadOlder={loadOlder} />);
-    expect(screen.getByText("Suco")).toBeInTheDocument();
+    expect(await screen.findByText("Suco vermelho")).toBeInTheDocument();
+    expect(fetchHistory).toHaveBeenLastCalledWith(
+      "patient-a", { from: today, to: today }, "symbol_selection", "suco", recent, expect.any(AbortSignal),
+    );
     expect(screen.queryByRole("button", { name: "Carregar registros anteriores" })).not.toBeInTheDocument();
   });
 });
@@ -108,6 +151,7 @@ describe("Evolution", () => {
       event("official"),
       customSelection(),
       playedMessage(),
+      playedMessage(), // repeated delivery of the same event ID
       event("previous", { created_at: dateInPeriod(14) }),
       event("legacy", { event_type: "legacy_symbol", symbol_source: null }),
     ];
@@ -121,28 +165,28 @@ describe("Evolution", () => {
   });
 
   it("loads the full authenticated range, cancels an old patient request and validates custom periods", async () => {
-    let resolveFirst!: (events: Comunicacao[]) => void;
-    const first = new Promise<Comunicacao[]>((resolve) => { resolveFirst = resolve; });
-    const full = Array.from({ length: 515 }, (_, index) => event(`other-${index}`, { crianca_id: "patient-b" }));
+    let resolveFirst!: (summary: ReturnType<typeof summarizeActivity>) => void;
+    const first = new Promise<ReturnType<typeof summarizeActivity>>((resolve) => { resolveFirst = resolve; });
+    const full = { ...summarizeActivity([]), selections: 515 };
     const recent = [event("recent")];
-    fetchEvents.mockClear().mockReturnValueOnce(first).mockResolvedValue(full);
+    fetchSummary.mockClear().mockReturnValueOnce(first).mockResolvedValue(full);
     const onBoard = vi.fn();
     const { rerender } = render(<Evolution patientId="patient-a" events={recent} onBoard={onBoard} />);
-    const signal = fetchEvents.mock.calls[0][2] as AbortSignal;
+    const signal = fetchSummary.mock.calls[0][2] as AbortSignal;
     rerender(<Evolution patientId="patient-b" events={recent} onBoard={onBoard} />);
     expect(signal.aborted).toBe(true);
     await waitFor(() => expect(screen.getByText("Seleções de símbolos").closest("div")).toHaveTextContent("515"));
-    await act(async () => resolveFirst([event("old-patient", { rotulo: "Registro de outro paciente" })]));
+    await act(async () => resolveFirst(summarizeActivity([event("old-patient", { rotulo: "Registro de outro paciente" })])));
     expect(screen.queryByText("Registro de outro paciente")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("combobox", { name: "Período" }), { target: { value: "custom" } });
     const today = todayInSaoPaulo();
     fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: today } });
-    await waitFor(() => expect(fetchEvents).toHaveBeenLastCalledWith("patient-b", { from: today, to: today }, expect.any(AbortSignal)));
-    const beforeInvalidRange = fetchEvents.mock.calls.length;
+    await waitFor(() => expect(fetchSummary).toHaveBeenLastCalledWith("patient-b", { from: today, to: today }, expect.any(AbortSignal)));
+    const beforeInvalidRange = fetchSummary.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Data final"), { target: { value: "2020-01-01" } });
     expect(screen.getByRole("alert")).toHaveTextContent("A data inicial deve ser anterior");
-    expect(fetchEvents).toHaveBeenCalledTimes(beforeInvalidRange);
+    expect(fetchSummary).toHaveBeenCalledTimes(beforeInvalidRange);
   });
 
   it("groups São Paulo dates at midnight without omitting zero-activity days", () => {

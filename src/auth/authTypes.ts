@@ -1,4 +1,8 @@
 export type AccountRole = "responsavel" | "fonoaudiologo";
+export const accountRoleNames: Record<AccountRole, string> = {
+  responsavel: "Responsável",
+  fonoaudiologo: "Fonoaudiólogo / Profissional",
+};
 
 export interface AuthUser {
   id: string;

@@ -15,7 +15,10 @@ interface ChildModePinDialogProps {
   onSubmit: (pin: string) => Promise<boolean>;
   onCancel: () => void;
   busy?: boolean;
+  unlockBlocked?: boolean;
 }
+
+const PIN_CONFIRMATION_ERROR = "Os PINs não coincidem. Confira a confirmação.";
 
 /** The caller owns the locked state; dismissing this dialog never unlocks it. */
 export function ChildModePinDialog({
@@ -24,9 +27,11 @@ export function ChildModePinDialog({
   onSubmit,
   onCancel,
   busy = false,
+  unlockBlocked = false,
 }: ChildModePinDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const pinRef = useRef<HTMLInputElement>(null);
+  const confirmationRef = useRef<HTMLInputElement>(null);
   const pending = useRef(false);
   const revision = useRef(0);
   const [pin, setPin] = useState("");
@@ -37,6 +42,8 @@ export function ChildModePinDialog({
   const id = useId();
   const setup = mode === "setup";
   const waiting = busy || submitting;
+  const blocked = !setup && unlockBlocked;
+  const confirmationInvalid = error === PIN_CONFIRMATION_ERROR;
 
   useEffect(() => {
     revision.current += 1;
@@ -79,8 +86,10 @@ export function ChildModePinDialog({
   }, [open, mode]);
 
   useEffect(() => {
-    if (open && !waiting && error) pinRef.current?.focus();
-  }, [open, waiting, error]);
+    if (open && !waiting && error && !blocked) {
+      (confirmationInvalid ? confirmationRef : pinRef).current?.focus();
+    }
+  }, [open, waiting, error, blocked, confirmationInvalid]);
 
   function cancel() {
     if (waiting || pending.current) return;
@@ -117,14 +126,14 @@ export function ChildModePinDialog({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (waiting || pending.current) return;
+    if (waiting || blocked || pending.current) return;
     if (!/^[0-9]{4,6}$/.test(pin)) {
       setError("Informe um PIN com 4 a 6 números.");
       pinRef.current?.focus();
       return;
     }
     if (setup && pin !== confirmation) {
-      setError("Os PINs não coincidem. Confira a confirmação.");
+      setError(PIN_CONFIRMATION_ERROR);
       return;
     }
     const current = revision.current;
@@ -188,13 +197,14 @@ export function ChildModePinDialog({
           className="mt-3 text-sm leading-6 text-stone-600"
         >
           {setup
-            ? "Defina um PIN de 4 a 6 números para voltar aos menus. Guarde o PIN durante a sessão."
+            ? "Crie um código de 4 a 6 dígitos para evitar saídas acidentais e manter os menus administrativos fechados durante o uso. Use um código diferente da senha da sua conta."
             : "Digite o PIN de saída para voltar aos menus."}
         </p>
         <form
           className="mt-6 space-y-4"
           onSubmit={(event) => void submit(event)}
           noValidate
+          autoComplete="off"
           aria-busy={waiting}
         >
           <div>
@@ -207,10 +217,12 @@ export function ChildModePinDialog({
             <input
               ref={pinRef}
               id={`${id}-pin`}
-              name="child-mode-pin"
+              name={setup ? "comunica-mode-new-pin" : "comunica-mode-exit-pin"}
               type="password"
               inputMode="numeric"
-              autoComplete="off"
+              autoComplete={setup ? "new-password" : "off"}
+              autoCapitalize="none"
+              spellCheck={false}
               pattern="[0-9]{4,6}"
               minLength={4}
               maxLength={6}
@@ -221,8 +233,8 @@ export function ChildModePinDialog({
                 setPin(event.target.value);
                 setError(null);
               }}
-              aria-invalid={Boolean(error)}
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-invalid={Boolean(error && !blocked && !confirmationInvalid)}
+              aria-describedby={blocked ? `${id}-retry` : error && !confirmationInvalid ? `${id}-error` : undefined}
               className="input-field min-h-12 text-center text-xl tracking-[0.5em]"
             />
           </div>
@@ -235,17 +247,22 @@ export function ChildModePinDialog({
                 Confirmar PIN
               </label>
               <input
+                ref={confirmationRef}
                 id={`${id}-confirmation`}
-                name="child-mode-pin-confirmation"
+                name="comunica-mode-confirm-pin"
                 type="password"
                 inputMode="numeric"
-                autoComplete="off"
+                autoComplete="new-password"
+                autoCapitalize="none"
+                spellCheck={false}
                 pattern="[0-9]{4,6}"
                 minLength={4}
                 maxLength={6}
                 required
                 disabled={waiting}
                 value={confirmation}
+                aria-invalid={confirmationInvalid}
+                aria-describedby={confirmationInvalid ? `${id}-error` : undefined}
                 onChange={(event) => {
                   setConfirmation(event.target.value);
                   setError(null);
@@ -254,7 +271,12 @@ export function ChildModePinDialog({
               />
             </div>
           )}
-          {error && (
+          {blocked && (
+            <p id={`${id}-retry`} role="status" className="text-sm font-semibold text-brand-700">
+              Muitas tentativas. Aguarde um momento para tentar novamente.
+            </p>
+          )}
+          {error && !blocked && (
             <p
               id={`${id}-error`}
               role="alert"
@@ -266,7 +288,7 @@ export function ChildModePinDialog({
           <div className="flex flex-col gap-3 pt-2 sm:flex-row-reverse">
             <button
               type="submit"
-              disabled={waiting}
+              disabled={waiting || blocked}
               className="button-primary min-h-12 flex-1"
             >
               {waiting && (

@@ -1,8 +1,9 @@
 import { inflateSync } from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
 import type { jsPDF } from "jspdf";
-import type { Comunicacao } from "./database.types";
-import { buildPatientReport, downloadPatientReport, patientReportFileName, type PatientReportInput } from "./patientReport";
+import { summarizeActivity } from "./activityEvents";
+import type { Comunicacao, PatientObservation } from "./database.types";
+import { buildPatientReport, downloadPatientReport, patientReportFileName, type DetailedPatientReport } from "./patientReport";
 
 const patient = { id: "patient-example", nome: "Ágata Gonçalves de São José" };
 const period = { from: "2026-11-01", to: "2026-11-30" };
@@ -20,7 +21,7 @@ function event(index: number, overrides: Partial<Comunicacao> = {}): Comunicacao
   };
 }
 
-function input(overrides: Partial<PatientReportInput> = {}): PatientReportInput {
+function input(overrides: Partial<DetailedPatientReport> = {}): DetailedPatientReport {
   return { patient, period, events: [event(0), event(1)], generatedAt: emitted, ...overrides };
 }
 
@@ -43,8 +44,8 @@ describe("patientReport", () => {
     const pdf = content(doc);
     expect(pdf).toContain("Ágata Gonçalves de São José");
     expect(pdf).toContain("01/11/2026 a 30/11/2026");
-    expect(pdf).toContain("America/Sao_Paulo");
-    expect(pdf).toContain("01/11/2026, 09:00:00");
+    expect(pdf).toContain("Horário de São Paulo");
+    expect(pdf).toContain("01/11/2026, 09:00");
     expect(pdf).toContain("Água");
     expect(pdf).toContain("Mais");
     expect(pdf).not.toContain(patient.id);
@@ -71,8 +72,8 @@ describe("patientReport", () => {
     const doc = await buildPatientReport(input({ events: [] }));
     const pdf = content(doc);
     expect(pdf).toContain("Nenhum registro de comunicação no período selecionado.");
-    expect(pdf).toContain("SELEÇÕES DE SÍMBOLOS");
-    expect(pdf).toContain("DIAS COM REGISTROS");
+    expect(pdf).toContain("SELEÇÕES DE");
+    expect(pdf).toContain("DIAS COM");
     expect(doc.getNumberOfPages()).toBe(1);
   });
 
@@ -91,6 +92,33 @@ describe("patientReport", () => {
     expect(pdf).not.toContain("custom-symbol");
   });
 
+  it("builds a compact aggregate report with professional observations and without the full table", async () => {
+    const notes: PatientObservation[] = [{
+      id: "note-example", patient_id: patient.id, patient_name: patient.nome,
+      author_name: "Terapeuta de teste", author_category: "Terapeuta ocupacional",
+      observation: "Texto de observação fictício.", created_at: "2026-11-02T15:00:00Z", updated_at: "2026-11-02T15:00:00Z",
+      recording_id: "private-recording-example", recording_practice: "Água", recording_created_at: "2026-11-02T14:00:00Z", can_edit: true,
+    }];
+    const recorded = [event(0), event(1, { event_type: "legacy_symbol", symbol_source: null, created_at: "2026-11-02T15:00:00Z" })];
+    const summary = summarizeActivity(recorded);
+    expect(summary.daysWithRecords).toBe(2);
+    expect(summary.byDay.size).toBe(1);
+    const doc = await buildPatientReport({
+      model: "summary", patient, period: { from: "2026-11-01", to: "2026-11-02" },
+      summary, observations: notes, professional: { name: "Nome da emissão", category: "Fonoaudiólogo" }, generatedAt: emitted,
+    });
+    const pdf = content(doc);
+    expect(doc.getNumberOfPages()).toBeLessThanOrEqual(3);
+    expect(pdf).toContain("Relatório resumido");
+    expect(pdf).toContain("Uso da prancha por dia");
+    expect(pdf).toContain("Nome da emissão");
+    expect(pdf).toContain("Terapeuta de teste");
+    expect(pdf).toContain("02/11/2026, 11:00");
+    expect(pdf).toContain("Os indicadores representam a utilização da prancha");
+    expect(pdf).not.toContain("Registros individuais");
+    expect(pdf).not.toContain("private-recording-example");
+  });
+
   it("keeps the end of a long played message across PDF pages", async () => {
     const rotulo = `Início registrado ${"mensagem comprida para a prancha ".repeat(370)} Fim confirmado.`;
     const doc = await buildPatientReport(input({ events: [
@@ -107,7 +135,7 @@ describe("patientReport", () => {
   it("uses São Paulo dates at period boundaries and does not silently hide rows", async () => {
     await expect(buildPatientReport(input({ events: [event(1, { created_at: "2026-11-01T02:59:59Z" })] }))).rejects.toThrow("fora do período");
     const doc = await buildPatientReport(input({ events: [event(1, { created_at: "2026-12-01T02:59:59Z" })] }));
-    expect(content(doc)).toContain("30/11/2026, 23:59:59");
+    expect(content(doc)).toContain("30/11/2026, 23:59");
     await expect(buildPatientReport(input({ events: [event(1, { crianca_id: "other-patient" })] }))).rejects.toThrow("incompatíveis");
     await expect(buildPatientReport(input({ events: [event(1, { created_at: "invalid-date" })] }))).rejects.toThrow("incompatíveis");
   });
@@ -131,5 +159,11 @@ describe("patientReport", () => {
     const pending = downloadPatientReport(input(), { signal: controller.signal });
     controller.abort();
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("blocks the download if permission is lost during PDF generation", async () => {
+    const beforeSave = vi.fn().mockRejectedValue(new Error("Vínculo revogado"));
+    await expect(downloadPatientReport(input(), { beforeSave })).rejects.toThrow("Vínculo revogado");
+    expect(beforeSave).toHaveBeenCalledOnce();
   });
 });

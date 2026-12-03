@@ -273,6 +273,19 @@ describe("Cadastro", () => {
     expect(screen.queryByRole("button", { name: "Criar minha conta" })).not.toBeInTheDocument();
   });
 
+  it("submits a declared category at signup without requiring a council number for a teacher", async () => {
+    mount(<Cadastro />);
+    fillRegistration();
+    fireEvent.click(screen.getByRole("radio", { name: /Fonoaudiólogo/ }));
+    fireEvent.change(screen.getByLabelText("Categoria profissional"), { target: { value: "Professor" } });
+    expect(screen.getByLabelText("Registro profissional (se houver)")).not.toBeRequired();
+    await submitForm("Nome");
+    expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith(
+      "Perfil fictício", "perfil@example.test", "test-only-password", true, "fonoaudiologo",
+      { category: "Professor", registration: "" },
+    );
+  });
+
   it("shows errors by each field and blocks registration until all are corrected", async () => {
     mount(<Cadastro />);
     fillRegistration();
