@@ -8,7 +8,7 @@ import type {
 import { getBundledSpeechAudio } from "../data/bundledSpeech";
 import { createLocalPhraseCache } from "./localPhrasePlayer";
 import { synthesizeLocalNeural } from "./localNeuralProvider";
-import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES } from "./localNeuralVoices";
+import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 import { MAX_SENTENCE_SYMBOLS } from "./patientBoardModel";
 
 const MAX_TEXT_LENGTH = 1_000;
@@ -144,7 +144,8 @@ export function createEdgeSpeechEngine(
 
   function requestFor(text: string, options: SpeechOptions): AudioRequest | null {
     const message = text.trim();
-    const voice = voices.some((item) => item.voiceURI === options.voiceURI) ? options.voiceURI! : defaultVoice;
+    const savedVoice = migrateLocalNeuralVoice(options.voiceURI);
+    const voice = voices.some((item) => item.voiceURI === savedVoice) ? savedVoice : defaultVoice;
     const maxLength = options.offlineOnly || endpoint === null || isLocalNeuralVoice(voice)
       ? MAX_BOARD_TEXT_LENGTH : MAX_TEXT_LENGTH;
     if (!message || Array.from(message).length > maxLength) return null;

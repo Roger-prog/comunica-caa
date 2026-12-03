@@ -140,7 +140,7 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
       </Setting>
     </div>
     <p className="text-sm text-stone-600">
-      Faber e Edresson leem símbolos e frases neste dispositivo. O primeiro uso pode levar mais tempo para carregar a voz.
+      Faber, Cadu e Jeff leem símbolos e frases neste dispositivo. O primeiro uso pode levar mais tempo para carregar a voz.
       Francisca e Antônio estão disponíveis para as gravações incluídas.
     </p>
     <button type="button" className="button-secondary" disabled={!speech.supported} onClick={() => {

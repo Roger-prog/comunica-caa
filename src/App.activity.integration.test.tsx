@@ -30,7 +30,7 @@ const patientId = "33333333-3333-4333-8333-333333333333";
 const symbolId = "44444444-4444-4444-8444-444444444444";
 const secondPatientId = "66666666-6666-4666-8666-666666666666";
 const faber = "pt_BR-faber-medium";
-const edresson = "pt_BR-edresson-low";
+const cadu = "pt_BR-cadu-medium";
 const origin = "https://activity-sdk.example.test";
 
 function sessionFor(id: string, email: string): Session {
@@ -316,7 +316,7 @@ it("keeps each patient's saved neural voice after a preference change, switch an
 
   fireEvent.click(screen.getByRole("button", { name: "Preferências" }));
   fireEvent.click(screen.getByRole("button", { name: "Voz" }));
-  fireEvent.change(screen.getByRole("combobox", { name: "Voz da prancha" }), { target: { value: edresson } });
+  fireEvent.change(screen.getByRole("combobox", { name: "Voz da prancha" }), { target: { value: cadu } });
   fireEvent.change(screen.getByRole("slider", { name: /velocidade da voz/i }), { target: { value: "1.3" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar preferências" }));
   await screen.findByText("Preferências da prancha salvas.");
@@ -329,7 +329,7 @@ it("keeps each patient's saved neural voice after a preference change, switch an
   fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
   expect(fixture.speak.mock.calls.slice(-3)).toEqual(
     ["Água", "Um gato amarelo", "Água Um gato amarelo"].map((text) => [
-      text, expect.objectContaining({ voiceURI: edresson, rate: 1.3 }),
+      text, expect.objectContaining({ voiceURI: cadu, rate: 1.3 }),
     ]),
   );
 
@@ -344,7 +344,7 @@ it("keeps each patient's saved neural voice after a preference change, switch an
   fireEvent.click(await screen.findByRole("button", { name: "Categorias" }));
   fireEvent.click(screen.getByRole("button", { name: "Meus símbolos" }));
   fireEvent.click(screen.getByRole("button", { name: "Falar Símbolo fictício" }));
-  expect(fixture.speak).toHaveBeenLastCalledWith("Um gato amarelo", expect.objectContaining({ voiceURI: edresson, rate: 1.3 }));
+  expect(fixture.speak).toHaveBeenLastCalledWith("Um gato amarelo", expect.objectContaining({ voiceURI: cadu, rate: 1.3 }));
 }, 20_000);
 
 it("plays a symbol created by an authorized professional using the patient's preferences", async () => {

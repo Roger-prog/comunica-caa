@@ -10,11 +10,12 @@ https://huggingface.co/rhasspy/piper-voices/blob/d5de91c972ba5a13cea0e77a63fda16
 https://github.com/NabuCasa/voice-datasets
 https://creativecommons.org/publicdomain/zero/1.0/
 
-Edresson (pt_BR-edresson-low)
-Modelo Piper gerado por Rhasspy. Corpus TTS-Portuguese-Corpus por Edresson Casanova e colaboradores, CC BY 4.0. O corpus foi usado para treinar a voz e o áudio é sintetizado a partir do texto solicitado.
-https://huggingface.co/rhasspy/piper-voices/blob/d5de91c972ba5a13cea0e77a63fda1623faac2c1/pt/pt_BR/edresson/low/MODEL_CARD
-https://github.com/Edresson/TTS-Portuguese-Corpus
-https://creativecommons.org/licenses/by/4.0/
+Cadu (pt_BR-cadu-medium) e Jeff (pt_BR-jeff-medium)
+Modelos Piper gerados por Rhasspy. Conjunto de gravações Nabu Casa, CC0.
+https://huggingface.co/rhasspy/piper-voices/blob/d5de91c972ba5a13cea0e77a63fda1623faac2c1/pt/pt_BR/cadu/medium/MODEL_CARD
+https://huggingface.co/rhasspy/piper-voices/blob/d5de91c972ba5a13cea0e77a63fda1623faac2c1/pt/pt_BR/jeff/medium/MODEL_CARD
+https://github.com/NabuCasa/voice-datasets
+https://creativecommons.org/publicdomain/zero/1.0/
 
 Componentes de execução no navegador
 ONNX Runtime Web 1.22.0, Microsoft Corporation, licença MIT.

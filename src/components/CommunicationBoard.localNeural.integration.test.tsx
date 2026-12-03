@@ -7,7 +7,7 @@ import { applyPatientBoard } from "../lib/boardPresentation";
 import { DEFAULT_BOARD_SETTINGS, normalizeBoardSettings, type CustomSymbol } from "../lib/patientBoardModel";
 
 const faber = "pt_BR-faber-medium";
-const edresson = "pt_BR-edresson-low";
+const cadu = "pt_BR-cadu-medium";
 const photoText = "Quero falar com a minha mãe.";
 const quickText = "Por favor, faça uma pausa.";
 const local = vi.hoisted(() => ({
@@ -167,20 +167,20 @@ describe("CommunicationBoard with local neural synthesis", () => {
     await playButton("Falar Mamãe");
     expect(local.synthesize).toHaveBeenLastCalledWith(photoText, faber, 1, expect.any(AbortSignal));
 
-    first.rerender(<BoardFixture voiceURI={edresson} rate={1.3} scope="second-patient" />);
+    first.rerender(<BoardFixture voiceURI={cadu} rate={1.3} scope="second-patient" />);
     await playButton("Falar Água");
     await playButton("Falar Mamãe");
     await playButton("Ouvir frase");
     expect(local.synthesize.mock.calls.map(([text, voice, rate]) => [text, voice, rate])).toEqual(expect.arrayContaining([
-      ["Água", edresson, 1.3],
-      [photoText, edresson, 1.3],
-      ["Água " + photoText, edresson, 1.3],
+      ["Água", cadu, 1.3],
+      [photoText, cadu, 1.3],
+      ["Água " + photoText, cadu, 1.3],
     ]));
 
     first.unmount();
-    render(<BoardFixture voiceURI={edresson} rate={1.3} scope="second-patient" />);
+    render(<BoardFixture voiceURI={cadu} rate={1.3} scope="second-patient" />);
     await playButton("Falar Mamãe");
-    expect(local.synthesize).toHaveBeenLastCalledWith(photoText, edresson, 1.3, expect.any(AbortSignal));
+    expect(local.synthesize).toHaveBeenLastCalledWith(photoText, cadu, 1.3, expect.any(AbortSignal));
     expect(nativeSpeak).not.toHaveBeenCalled();
     expect(http).not.toHaveBeenCalled();
   });
@@ -193,12 +193,12 @@ describe("CommunicationBoard with local neural synthesis", () => {
     await waitFor(() => expect(local.synthesize).toHaveBeenCalledWith(photoText, faber, 0.8, expect.any(AbortSignal)));
     const oldRequest = local.synthesize.mock.calls.find(([text]) => text === photoText)!;
 
-    view.rerender(<BoardFixture voiceURI={edresson} rate={1.2} scope="second-patient" />);
+    view.rerender(<BoardFixture voiceURI={cadu} rate={1.2} scope="second-patient" />);
     expect(oldRequest[3].aborted).toBe(true);
     await act(async () => completeOld(neuralWav));
     expect(countPlaybacks()).toBe(0);
     await playButton("Falar Mamãe");
-    expect(local.synthesize).toHaveBeenLastCalledWith(photoText, edresson, 1.2, expect.any(AbortSignal));
+    expect(local.synthesize).toHaveBeenLastCalledWith(photoText, cadu, 1.2, expect.any(AbortSignal));
     expect(http).not.toHaveBeenCalled();
   });
 
@@ -206,7 +206,7 @@ describe("CommunicationBoard with local neural synthesis", () => {
     local.synthesize.mockImplementationOnce(async () => {
       throw new Error("Internal diagnostic with untrusted patient text");
     });
-    render(<BoardFixture voiceURI={edresson} rate={1.1} />);
+    render(<BoardFixture voiceURI={cadu} rate={1.1} />);
     clickButton("Categorias");
     clickButton("Frases rápidas");
     clickButton("Ouvir: Teste de pausa");
@@ -220,7 +220,7 @@ describe("CommunicationBoard with local neural synthesis", () => {
     fireEvent.click(screen.getByRole("button", { name: /tentar.*novamente/i }));
     await waitFor(() => expect(onPlayback).toHaveBeenCalledExactlyOnceWith(quickText));
     expect(local.synthesize.mock.calls.map(([text, voice, rate]) => [text, voice, rate])).toEqual([
-      [quickText, edresson, 1.1], [quickText, edresson, 1.1],
+      [quickText, cadu, 1.1], [quickText, cadu, 1.1],
     ]);
     expect(nativeSpeak).not.toHaveBeenCalled();
     expect(http).not.toHaveBeenCalled();

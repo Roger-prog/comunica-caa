@@ -1,3 +1,4 @@
+import { migrateLocalNeuralVoice } from "./lib/localNeuralVoices";
 import { AccountOptions } from "./components/AccountOptions";
 import { rolesForPath } from "./auth/authRouting";
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -98,7 +99,7 @@ function readPreferences(): Preferences {
       localStorage.getItem("comunica-preferences") ?? "null",
     ) as Partial<Preferences> | null;
     return {
-      voiceURI: typeof saved?.voiceURI === "string" ? saved.voiceURI : "",
+      voiceURI: migrateLocalNeuralVoice(saved?.voiceURI),
       rate:
         typeof saved?.rate === "number" &&
         saved.rate >= 0.5 &&

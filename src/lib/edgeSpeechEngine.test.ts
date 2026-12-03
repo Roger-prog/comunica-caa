@@ -116,11 +116,11 @@ describe("edgeSpeechEngine", () => {
     const legacyAudio = vi.fn(() => new Blob(["ID3"], { type: "audio/mpeg" }));
     const voice = engine(null, legacyAudio);
     const events = callbacks();
-    const options = { voiceURI: "pt_BR-edresson-low", rate: 0.8, offlineOnly: true };
+    const options = { voiceURI: "pt_BR-cadu-medium", rate: 0.8, offlineOnly: true };
     expect(voice.canPlayOffline?.("Água", options)).toBe(true);
     await voice.speak("Água", options, events);
     expect(neural.synthesize).toHaveBeenCalledExactlyOnceWith(
-      "Água", "pt_BR-edresson-low", 0.8, expect.any(AbortSignal),
+      "Água", "pt_BR-cadu-medium", 0.8, expect.any(AbortSignal),
     );
     expect(legacyAudio).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -554,7 +554,8 @@ describe("edgeSpeechEngine", () => {
     expect(voice.supported).toBe(true);
     expect(voice.getVoices().map((item) => item.voiceURI)).toEqual([
       "pt_BR-faber-medium",
-      "pt_BR-edresson-low",
+      "pt_BR-cadu-medium",
+      "pt_BR-jeff-medium",
       "pt-BR-FranciscaNeural",
       "pt-BR-AntonioNeural",
     ]);

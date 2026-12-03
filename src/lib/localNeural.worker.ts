@@ -16,7 +16,8 @@ const MODEL_REVISION = "d5de91c972ba5a13cea0e77a63fda1623faac2c1";
 const MODEL_BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/" + MODEL_REVISION + "/pt/pt_BR";
 const MODEL_PATHS: Record<LocalNeuralVoice, string> = {
   "pt_BR-faber-medium": "faber/medium/pt_BR-faber-medium.onnx",
-  "pt_BR-edresson-low": "edresson/low/pt_BR-edresson-low.onnx",
+  "pt_BR-cadu-medium": "cadu/medium/pt_BR-cadu-medium.onnx",
+  "pt_BR-jeff-medium": "jeff/medium/pt_BR-jeff-medium.onnx",
 };
 
 type PiperConfig = {
