@@ -82,12 +82,12 @@ describe("localPhraseCache", () => {
     expect(data.getUint16(22, true)).toBe(1);
     expect(data.getUint32(24, true)).toBe(1000);
     // Each 500-frame input becomes 12ms lead +100ms speech +35ms tail.
-    expect(result.size).toBe(44 + (147 * 3 + 25 * 2) * 2);
+    expect(result.size).toBe(44 + (147 * 3 + 120 * 2) * 2);
     const sample = (frame: number) => data.getInt16(44 + frame * 2, true);
     expect(sample(12)).toBe(16384);
     expect(sample(147)).toBe(0); // Inter-word gap.
-    expect(sample(147 + 25 + 12)).toBe(-8192);
-    expect(sample((147 + 25) * 2 + 12)).toBe(16384);
+    expect(sample(147 + 120 + 12)).toBe(-8192);
+    expect(sample((147 + 120) * 2 + 12)).toBe(16384);
   });
 
   it("deduplicates a phrase and shares decoding across phrases", async () => {

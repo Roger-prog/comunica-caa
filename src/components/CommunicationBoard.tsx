@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { composeSymbolSentence } from "../lib/sentenceSpeech";
 import {
   ArrowLeft, Camera, Check, Droplets, House, LayoutGrid, LockKeyhole,
   MessageCircle, Plus, Pointer, Search, Sparkles, Square, Star, Stethoscope, Trash2, Volume2, X,
@@ -206,10 +207,10 @@ export function CommunicationBoard({
     }
   }
 
-  function playMessage(segments: readonly string[]) {
+  function playMessage(segments: readonly string[], composed = false) {
     const text = segments.join(" ");
     let started = false;
-    speech.speak(text, {
+    speech.speak(composed ? composeSymbolSentence(segments) : text, {
       voiceURI, rate, segments, offlineOnly: true,
       onStart: () => {
         if (started) return;
@@ -262,7 +263,7 @@ export function CommunicationBoard({
   }
 
   function playSentence() {
-    if (sentence.length && speech.supported) playMessage(spokenWords);
+    if (sentence.length && speech.supported) playMessage(spokenWords, true);
   }
 
   useEffect(() => () => window.clearTimeout(oopsTimer.current), []);

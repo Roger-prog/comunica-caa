@@ -153,7 +153,7 @@ describe("CommunicationBoard with local neural synthesis", () => {
     expect(utterances).toEqual(expect.arrayContaining([
       ["Água", faber, 0.8],
       [photoText, faber, 0.8],
-      ["Água Água " + photoText, faber, 0.8],
+      ["Água, Água, " + photoText, faber, 0.8],
       [quickText, faber, 0.8],
     ]));
     expect(utterances.every(([, voice, rate]) => voice === faber && rate === 0.8)).toBe(true);
@@ -174,7 +174,7 @@ describe("CommunicationBoard with local neural synthesis", () => {
     expect(local.synthesize.mock.calls.map(([text, voice, rate]) => [text, voice, rate])).toEqual(expect.arrayContaining([
       ["Água", cadu, 1.3],
       [photoText, cadu, 1.3],
-      ["Água " + photoText, cadu, 1.3],
+      ["Água, " + photoText, cadu, 1.3],
     ]));
 
     first.unmount();

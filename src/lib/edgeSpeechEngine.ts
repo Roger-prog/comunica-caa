@@ -10,6 +10,7 @@ import { createLocalPhraseCache } from "./localPhrasePlayer";
 import { synthesizeLocalNeural } from "./localNeuralProvider";
 import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 import { MAX_SENTENCE_SYMBOLS } from "./patientBoardModel";
+import { composeSymbolSentence } from "./sentenceSpeech";
 
 const MAX_TEXT_LENGTH = 1_000;
 const MAX_BOARD_TEXT_LENGTH = 16_000;
@@ -174,7 +175,8 @@ export function createEdgeSpeechEngine(
   function phraseClips(texts: readonly string[], request: AudioRequest) {
     if (!localPhrases.supported || texts.length < 2 || texts.length > MAX_SENTENCE_SYMBOLS) return;
     const labels = texts.map((text) => text.trim());
-    if (labels.some((text) => !text) || labels.join(" ") !== request.text) return;
+    if (labels.some((text) => !text) ||
+        (labels.join(" ") !== request.text && composeSymbolSentence(labels) !== request.text)) return;
     const clips: Array<{ key: string; blob: Blob }> = [];
     for (const label of labels) {
       const word = requestFor(label, { voiceURI: request.voice });

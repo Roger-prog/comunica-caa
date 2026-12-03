@@ -33,7 +33,7 @@ const MAX_PHRASE_BYTES = 8 * 1024 * 1024;
 const MAX_WAV_BYTES = 4 * 1024 * 1024;
 const MAX_INPUT_BYTES = 2 * 1024 * 1024;
 const MAX_SEGMENTS = 12;
-const GAP_SECONDS = 0.025;
+const GAP_SECONDS = 0.12;
 
 function bytesOf(blob: Blob): Promise<ArrayBuffer> {
   if (typeof blob.arrayBuffer === "function") return blob.arrayBuffer();

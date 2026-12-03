@@ -174,7 +174,7 @@ describe("edgeSpeechEngine", () => {
     };
     const events = callbacks();
     const voice = engine(undefined, lookup, phrases);
-    const playback = voice.speak("Mais Água Mais", {
+    const playback = voice.speak("Mais, Água, Mais.", {
       segments: ["Mais", "Água", "Mais"],
       voiceURI: "pt-BR-AntonioNeural",
       rate: 0.8,

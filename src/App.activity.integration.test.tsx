@@ -237,7 +237,7 @@ it("persists custom and official selections and one played message across a relo
       rotulo: "Meu gato", symbol_source: "custom", arasaac_id: 123 }),
     expect.objectContaining({ event_type: "message_playback", pictograma_id: null, rotulo: "Água Ver meu gato" }),
   ]));
-  expect(fixture.speak).toHaveBeenLastCalledWith("Água Ver meu gato", expect.objectContaining({
+  expect(fixture.speak).toHaveBeenLastCalledWith("Água, Ver meu gato.", expect.objectContaining({
     offlineOnly: true, voiceURI: DEFAULT_BOARD_SETTINGS.voiceURI, rate: DEFAULT_BOARD_SETTINGS.rate,
   }));
   navigate("Evolução");
@@ -328,7 +328,7 @@ it("keeps each patient's saved neural voice after a preference change, switch an
   fireEvent.click(screen.getByRole("button", { name: "Falar Símbolo fictício" }));
   fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
   expect(fixture.speak.mock.calls.slice(-3)).toEqual(
-    ["Água", "Um gato amarelo", "Água Um gato amarelo"].map((text) => [
+    ["Água", "Um gato amarelo", "Água, Um gato amarelo."].map((text) => [
       text, expect.objectContaining({ voiceURI: cadu, rate: 1.3 }),
     ]),
   );

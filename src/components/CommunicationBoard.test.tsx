@@ -214,7 +214,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(props.speech.speak).toHaveBeenCalledTimes(3);
 
     fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
-    expect(props.speech.speak).toHaveBeenLastCalledWith("Água Mais Água", {
+    expect(props.speech.speak).toHaveBeenLastCalledWith("Água, Mais, Água.", {
       voiceURI: props.voiceURI,
       rate: props.rate,
       segments: ["Água", "Mais", "Água"],
@@ -236,7 +236,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     const play = screen.getByRole("button", { name: "Ouvir frase" });
     fireEvent.click(play);
     expect(props.onPlayback).not.toHaveBeenCalled();
-    expect(props.speech.speak).toHaveBeenCalledExactlyOnceWith("Mais Água Água", {
+    expect(props.speech.speak).toHaveBeenCalledExactlyOnceWith("Mais, Água, Água.", {
       voiceURI: props.voiceURI,
       rate: props.rate,
       segments: ["Mais", "Água", "Água"],
@@ -371,7 +371,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     openArea("Meus símbolos");
     fireEvent.click(screen.getByRole("button", { name: "Falar Mamãe" }));
     fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
-    expect(props.speech.speak).toHaveBeenLastCalledWith(custom.spokenText, {
+    expect(props.speech.speak).toHaveBeenLastCalledWith(custom.spokenText + ".", {
       voiceURI: props.voiceURI, rate: props.rate, offlineOnly: true, segments: [custom.spokenText],
       onStart: expect.any(Function),
     });
