@@ -46,8 +46,11 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
 
   const cancelPlayback = useCallback(() => {
     generation.current += 1;
-    selectedEngine.cancel();
-    if (deviceInUse.current) deviceEngine.cancel();
+    // Browser media failures must not block editing the board or opening its PIN dialog.
+    try { selectedEngine.cancel(); } catch { reportNeuralFailure("runtime"); }
+    if (deviceInUse.current) {
+      try { deviceEngine.cancel(); } catch { reportNeuralFailure("runtime"); }
+    }
     deviceInUse.current = false;
   }, [deviceEngine, selectedEngine]);
 

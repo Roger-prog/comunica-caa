@@ -151,7 +151,7 @@ export function CommunicationBoard({
   }, [activeQuery, catalog, category, settings.favorites, settings.homeSymbols, settings.symbolOrder, view]);
 
   const showingGroups = !activeQuery && usingCategory && !category;
-  const resultCount = showingQuick ? settings.quickPhrases.length : results.length;
+  const resultCount = showingGroups ? categoryChoices.length : showingQuick ? settings.quickPhrases.length : results.length;
   const pageCount = Math.max(1, Math.ceil(resultCount / settings.pageSize));
   const visiblePage = Math.min(page, pageCount - 1);
   const pageStart = visiblePage * settings.pageSize;
@@ -401,7 +401,7 @@ export function CommunicationBoard({
               className={categoriesOpen || category || activeQuery ? "break-words text-xl font-bold" : "sr-only"}>
               {categoriesOpen ? "Categorias" : sectionTitle}
             </h2>
-            {!categoriesOpen && !showingGroups && visiblePage > 0 && <button type="button" className="board-control ml-auto"
+            {!categoriesOpen && visiblePage > 0 && <button type="button" className="board-control ml-auto"
               onClick={() => setPage(visiblePage - 1)} aria-label="Página anterior">
               <PagePictogram direction="previous" className="kid-previous-pictogram" /> Página anterior
             </button>}
@@ -427,7 +427,7 @@ export function CommunicationBoard({
 
           {showingGroups ? (
             categoryChoices.length ? <div className="kid-folders">
-              {categoryChoices.map((label) => {
+              {categoryChoices.slice(pageStart, pageEnd).map((label) => {
                 const image = categoryImages.get(label);
                 return <button key={label} type="button" className="kid-folder" style={colorVars(categoryPalette(label))}
                   onClick={() => { setCategory(label); setPage(0); requestAnimationFrame(() => categoryHeading.current?.focus()); }}>
@@ -491,7 +491,7 @@ export function CommunicationBoard({
           aria-label="Ops, remover último" onClick={oops}>
           <OopsPictogram className="kid-control-pictogram" /> <span className="kid-control-label">Ops</span>
         </button>
-        <button type="button" className="kid-dock-btn kid-page" disabled={categoriesOpen || showingGroups || visiblePage === pageCount - 1}
+        <button type="button" className="kid-dock-btn kid-page" disabled={categoriesOpen || visiblePage === pageCount - 1}
           onClick={() => setPage(visiblePage + 1)} aria-label="Próxima página">
           <PagePictogram className="kid-control-pictogram" /> <span className="kid-control-label">Próxima página</span>
         </button>
@@ -499,7 +499,7 @@ export function CommunicationBoard({
           aria-label="Categorias" aria-expanded={categoriesOpen} aria-controls={categoryMenuId} onClick={toggleCategories}>
           <CategoriesPictogram className="kid-control-pictogram" /> <span className="kid-control-label">Categorias</span>
         </button>
-        {!categoriesOpen && !showingGroups && pageCount > 1 && <>
+        {!categoriesOpen && pageCount > 1 && <>
           <span role="status" className={isChildMode ? "sr-only" : "kid-dock-status"}>Página {visiblePage + 1} de {pageCount}</span>
           {isChildMode && <span className="kid-dots" aria-hidden="true">
             {Array.from({ length: pageCount }, (_, dot) => <i key={dot} className={dot === visiblePage ? "on" : ""} />)}

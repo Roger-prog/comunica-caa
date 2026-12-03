@@ -441,6 +441,24 @@ describe("useSpeech", () => {
     expect(engine.speak).toHaveBeenCalledTimes(3);
   });
 
+  it("keeps stop usable when the browser audio provider throws during cancellation", () => {
+    const callbacks: SpeechCallbacks[] = [];
+    const engine: SpeechEngine = {
+      ...neuralEngine,
+      cancel: vi.fn(),
+      speak: vi.fn((_text, _options, events) => { callbacks.push(events); }),
+    };
+    const { result } = renderHook(() => useSpeech(engine));
+    act(() => result.current.speak("Água"));
+    vi.mocked(engine.cancel).mockImplementation(() => { throw new Error('browser_audio_cancel_failed'); });
+    expect(() => act(() => result.current.stop())).not.toThrow();
+    expect(result.current.speaking).toBe(false);
+    act(() => callbacks[0].onError("failed"));
+    expect(result.current.error).toBeNull();
+    expect(() => act(() => result.current.speak("Mais"))).not.toThrow();
+    expect(engine.speak).toHaveBeenCalledTimes(2);
+  });
+
   it("sanitizes a rejected retry and leaves no playback spinner", async () => {
     let callbacks: SpeechCallbacks | undefined;
     const engine: SpeechEngine = {

@@ -349,6 +349,9 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(12);
     fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
     openArea("Todas as categorias");
+    for (let page = 0; page < 10 && !screen.queryByRole("button", { name: /^Animais$/ }); page++) {
+      fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    }
     fireEvent.click(screen.getByRole("button", { name: /^Animais$/ }));
     expect(screen.getByRole("button", { name: "Falar Gato" })).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeInTheDocument();
@@ -502,6 +505,24 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     render(<CommunicationBoard {...props} settings={{ ...props.settings!, quickPhrasesEnabled: false }} />);
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
     expect(within(screen.getByRole("group", { name: "Áreas da prancha" })).queryByRole("button", { name: "Frases rápidas" })).not.toBeInTheDocument();
+  });
+
+  it("pagina as pastas de categorias sem perder a frase montada", () => {
+    const { props } = fixture();
+    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{ ...DEFAULT_BOARD_SETTINGS, pageSize: 4 }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
+    openArea("Todas as categorias");
+    const folders = () => [...document.querySelectorAll('.kid-folder')].map(button => button.textContent);
+    const firstPage = folders();
+    expect(firstPage).toHaveLength(4);
+    expect(screen.getByRole("button", { name: "Próxima página" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    expect(folders()).toHaveLength(4);
+    expect(folders()).not.toEqual(firstPage);
+    expect(screen.getByText(/Página 2 de/)).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Página anterior" }));
+    expect(folders()).toEqual(firstPage);
   });
 
   it("preserva a dica das categorias e registra somente o início da reprodução", () => {
