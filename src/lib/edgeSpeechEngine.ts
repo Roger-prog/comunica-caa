@@ -11,6 +11,7 @@ import { synthesizeLocalNeural } from "./localNeuralProvider";
 import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 import { MAX_SENTENCE_SYMBOLS } from "./patientBoardModel";
 import { composeSymbolSentence } from "./sentenceSpeech";
+import { DEFAULT_SPEECH_RATE } from "./speechEngine";
 
 const MAX_TEXT_LENGTH = 1_000;
 const MAX_BOARD_TEXT_LENGTH = 16_000;
@@ -66,10 +67,10 @@ interface PrefetchJob {
   release?: () => void;
 }
 
-function bounded(value: number | undefined, min: number, max: number): number {
+function bounded(value: number | undefined, min: number, max: number, fallback = 1): number {
   return typeof value === "number" && Number.isFinite(value)
     ? Math.min(max, Math.max(min, value))
-    : 1;
+    : fallback;
 }
 
 async function readAudio(response: Response): Promise<Blob> {
@@ -150,7 +151,7 @@ export function createEdgeSpeechEngine(
     const maxLength = options.offlineOnly || endpoint === null || isLocalNeuralVoice(voice)
       ? MAX_BOARD_TEXT_LENGTH : MAX_TEXT_LENGTH;
     if (!message || Array.from(message).length > maxLength) return null;
-    const rate = bounded(options.rate, 0.5, 1.5);
+    const rate = bounded(options.rate, 0.5, 1.5, DEFAULT_SPEECH_RATE);
     return { text: message, voice, rate, key: JSON.stringify([message, voice, rate]) };
   }
 

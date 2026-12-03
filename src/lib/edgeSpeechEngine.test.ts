@@ -132,7 +132,7 @@ describe("edgeSpeechEngine", () => {
     voice.clearCache?.();
     await voice.speak("Água", { offlineOnly: true }, callbacks());
     expect(neural.synthesize).toHaveBeenLastCalledWith(
-      "Água", "pt_BR-faber-medium", 1, expect.any(AbortSignal),
+      "Água", "pt_BR-faber-medium", 0.9, expect.any(AbortSignal),
     );
   });
 
@@ -212,7 +212,7 @@ describe("edgeSpeechEngine", () => {
     finish(wav);
     await playback;
     expect(audios[0].play).toHaveBeenCalledOnce();
-    expect(audios[0].playbackRate).toBe(1);
+    expect(audios[0].playbackRate).toBe(0.9);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -329,7 +329,7 @@ describe("edgeSpeechEngine", () => {
     expect(audios[0].play).toHaveBeenCalledOnce();
     expect(createUrl).toHaveBeenCalledExactlyOnceWith(blob);
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(audios[0].playbackRate).toBe(1);
+    expect(audios[0].playbackRate).toBe(0.9);
     expect(audios[0].preservesPitch).toBe(true);
     await playback;
     expect(events.onError).not.toHaveBeenCalled();
@@ -482,7 +482,7 @@ describe("edgeSpeechEngine", () => {
   it("isolates cache entries by text, voice and rate while ignoring playback volume", async () => {
     const voice = engine();
     await voice.speak("Água", {}, callbacks());
-    await voice.speak("  Água  ", { voiceURI: "obsolete-voice", rate: 1, volume: 0.2 }, callbacks());
+    await voice.speak("  Água  ", { voiceURI: "obsolete-voice", rate: 0.9, volume: 0.2 }, callbacks());
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(audios[1].volume).toBe(0.2);
     await voice.speak("Água", { voiceURI: "pt-BR-AntonioNeural" }, callbacks());

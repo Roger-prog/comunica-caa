@@ -34,7 +34,7 @@ import { applyPatientBoard } from "./lib/boardPresentation";
 import { usePatientBoard } from "./lib/patientBoard";
 import { DEFAULT_LOCAL_NEURAL_VOICE } from "./lib/localNeuralVoices";
 import { SpeechFeedback } from "./components/SpeechFeedback";
-import { LOCAL_SPEECH_VOICE } from "./lib/speechEngine";
+import { DEFAULT_SPEECH_RATE, LOCAL_SPEECH_VOICE } from "./lib/speechEngine";
 
 const ProfessionalDashboard = lazy(() =>
   import("./components/ProfessionalDashboard").then((module) => ({
@@ -93,7 +93,7 @@ const navigation = [
 ];
 
 function readPreferences(): Preferences {
-  const fallback = { voiceURI: "", rate: 1, largeCards: false };
+  const fallback = { voiceURI: "", rate: DEFAULT_SPEECH_RATE, largeCards: false };
   try {
     const saved = JSON.parse(
       localStorage.getItem("comunica-preferences") ?? "null",
@@ -105,7 +105,7 @@ function readPreferences(): Preferences {
         saved.rate >= 0.5 &&
         saved.rate <= 1.5
           ? saved.rate
-          : 1,
+          : DEFAULT_SPEECH_RATE,
       largeCards: saved?.largeCards === true,
     };
   } catch {

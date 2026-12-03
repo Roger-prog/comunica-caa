@@ -1,4 +1,5 @@
 export const LOCAL_SPEECH_VOICE = "local-pt-BR";
+export const DEFAULT_SPEECH_RATE = 0.9;
 
 export interface SpeechOptions {
   voiceURI?: string;
@@ -97,7 +98,7 @@ export function createWebSpeechEngine(): SpeechEngine {
         const utterance = new window.SpeechSynthesisUtterance(chunks[index]);
         utterance.lang = "pt-BR";
         utterance.voice = voice;
-        utterance.rate = bounded(options.rate, 1, 0.5, 1.5);
+        utterance.rate = bounded(options.rate, DEFAULT_SPEECH_RATE, 0.5, 1.5);
         utterance.volume = bounded(options.volume, 1, 0, 1);
         utterance.onstart = () => {
           if (currentUtterance !== utterance || index !== 0) return;

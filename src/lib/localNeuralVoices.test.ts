@@ -3,6 +3,12 @@ import { DEFAULT_BOARD_SETTINGS, normalizeBoardSettings } from "./patientBoardMo
 import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES, migrateLocalNeuralVoice } from "./localNeuralVoices";
 
 describe("vozes neurais pt-BR", () => {
+  it("usa 0,9× apenas como padrão e preserva a velocidade salva por prancha", () => {
+    expect(DEFAULT_BOARD_SETTINGS.rate).toBe(0.9);
+    expect(normalizeBoardSettings({}).rate).toBe(0.9);
+    expect(normalizeBoardSettings({ rate: Number.NaN }).rate).toBe(0.9);
+    for (const rate of [0.5, 0.7, 1, 1.5]) expect(normalizeBoardSettings({ rate }).rate).toBe(rate);
+  });
   it("oferece apenas os modelos medium confirmados na revisão pinada", () => {
     expect(LOCAL_NEURAL_VOICES.map(voice => voice.voiceURI)).toEqual([
       "pt_BR-faber-medium", "pt_BR-cadu-medium", "pt_BR-jeff-medium",

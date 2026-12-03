@@ -117,7 +117,7 @@ describe("App: PIN e interface do modo comunicação", () => {
     fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
     expect(speech.speak).toHaveBeenCalledWith("Água", {
       voiceURI: "",
-      rate: 1,
+      rate: 0.9,
       offlineOnly: true,
     });
     const sentence = () =>

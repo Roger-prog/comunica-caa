@@ -39,7 +39,7 @@ class TTSRequest(BaseModel):
 
     text: str = Field(min_length=1, max_length=1000)
     voice: Voice = "pt-BR-FranciscaNeural"
-    rate: float = Field(default=1.0, ge=0.5, le=1.5, allow_inf_nan=False)
+    rate: float = Field(default=0.9, ge=0.5, le=1.5, allow_inf_nan=False)
 
     @field_validator("text", mode="before")
     @classmethod

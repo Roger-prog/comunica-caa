@@ -47,7 +47,7 @@ def test_mp3_response_and_defaults(client, monkeypatch):
     assert response.headers["content-type"] == "audio/mpeg"
     assert response.headers["cache-control"] == "no-store"
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert captured == {"text": "Olá, mundo!", "voice": "pt-BR-FranciscaNeural", "rate": "+0%"}
+    assert captured == {"text": "Olá, mundo!", "voice": "pt-BR-FranciscaNeural", "rate": "-10%"}
 
 
 def test_alternative_voice_and_rate(client, monkeypatch):
@@ -76,7 +76,7 @@ def test_repeated_normalized_text_reuses_complete_audio(client, monkeypatch):
     assert first.content == second.content == b"ID3cached"
     assert second.headers["content-length"] == str(len(b"ID3cached"))
     assert second.headers["cache-control"] == "no-store"
-    assert calls == [("Água", "pt-BR-FranciscaNeural", "+0%")]
+    assert calls == [("Água", "pt-BR-FranciscaNeural", "-10%")]
 
 
 def test_cache_distinguishes_voice_text_and_effective_rate(client, monkeypatch):
