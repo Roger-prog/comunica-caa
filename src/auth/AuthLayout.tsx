@@ -1,5 +1,6 @@
+import { LibrasPanel } from "../components/LibrasPanel";
 import { DemoBoard } from "../components/DemoBoard";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   LoaderCircle,
   MessageCircle,
@@ -17,8 +18,9 @@ export function AuthLayout({
   description: string;
   children: ReactNode;
 }) {
+  const [toolsOpen, setToolsOpen] = useState(false);
   return (
-    <main className="min-h-dvh bg-paper text-ink">
+    <main className="auth-shell min-h-dvh bg-paper text-ink">
       <a
         href="#auth-form"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3"
@@ -26,7 +28,7 @@ export function AuthLayout({
         Ir para o formulário
       </a>
       <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-5 py-7 sm:px-10 lg:py-10">
-        <header>
+        <header className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/login"
             className="inline-flex items-center gap-3 rounded-xl"
@@ -42,7 +44,18 @@ export function AuthLayout({
 
             </span>
           </Link>
+          <nav aria-label="Acesso rápido" className="flex flex-wrap items-center gap-4">
+            <button type="button" aria-expanded={toolsOpen} aria-controls="acessibilidade" className="min-h-11 underline" onClick={() => setToolsOpen(!toolsOpen)}>Acessibilidade</button>
+            <Link to="/demonstracao/prancha" className="button-secondary">Experimentar sem cadastro</Link>
+          </nav>
         </header>
+        <section hidden={!toolsOpen} id="acessibilidade" tabIndex={-1} aria-label="Acessibilidade" className="access-tools">
+          <h2 className="text-xl">Acessibilidade</h2>
+          <label><input type="checkbox" className="size-5" /> Aumentar texto</label>
+          <label><input type="checkbox" className="size-5" /> Alto contraste</label>
+          {toolsOpen && <LibrasPanel />}
+          <a href="#auth-form" className="underline">Ir ao formulário</a>
+        </section>
         <div className="grid flex-1 items-center gap-12 py-10 lg:grid-cols-[1.05fr_1fr] lg:gap-20">
           <section aria-labelledby="welcome-title" className="order-2 max-w-lg lg:order-1">
 
@@ -50,20 +63,19 @@ export function AuthLayout({
               id="welcome-title"
               className="text-4xl font-semibold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl"
             >
-              Cada expressão
+              Cada expressão{" "}
               <br />
               <span className="text-brand-600">importa.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-stone-500">
-              Um espaço para se expressar, construir autonomia e acompanhar cada
-              nova forma de comunicar.
+              Escolha símbolos, monte frases e ouça sua mensagem. Personalize a prancha com quem acompanha você.
             </p>
             <DemoBoard />
           </section>
           <section
             id="auth-form"
             aria-labelledby="auth-title"
-            className="surface order-1 lg:order-2 min-w-0 rounded-2xl p-6 shadow-[4px_4px_0_var(--color-brand)] sm:p-9"
+            className="surface auth-card order-1 lg:order-2 min-w-0 rounded-2xl p-6  sm:p-9"
           >
             <h2
               id="auth-title"
@@ -82,7 +94,7 @@ export function AuthLayout({
           <h2 className="mt-4 text-xl">Cores que ajudam a montar frases</h2>
           <p className="my-2">Combine pessoas em amarelo, ações em verde, coisas em laranja, adjetivos em azul e expressões sociais em rosa.</p>
           <h2 className="mt-4 text-xl">Perfis e privacidade</h2>
-          <p className="my-2">O responsável organiza a prancha da criança. O profissional acompanha pacientes vinculados por convite.</p>
+          <p className="my-2">O responsável ajuda a personalizar a prancha. O profissional acompanha pacientes vinculados por convite.</p>
           <Link className="inline-flex min-h-11 items-center underline" to="/privacidade">Ler sobre o uso dos dados</Link>
         </details>
         <footer className="flex flex-col items-center justify-center gap-2 text-xs text-stone-500">

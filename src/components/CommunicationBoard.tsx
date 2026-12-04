@@ -115,6 +115,9 @@ export function CommunicationBoard({
   const cardsSection = useRef<HTMLElement>(null);
   const categoriesButton = useRef<HTMLButtonElement>(null);
   const [sentence, setSentence] = useState<Pictogram[]>([]);
+  const [quiet, setQuiet] = useState(false);
+  const slots = useRef<HTMLDivElement>(null);
+  const [previous, setPrevious] = useState<Pictogram[] | null>(null);
   const [showHint, setShowHint] = useState(false);
   const [lastSelected, setLastSelected] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
@@ -180,6 +183,10 @@ export function CommunicationBoard({
     }
     return duplicates;
   }, [results]);
+  useEffect(() => {
+    if (slots.current && lastSelected) slots.current.scrollTop = slots.current.scrollHeight;
+  }, [sentence, lastSelected]);
+
   const spokenWords = useMemo(() => sentence.map(getPictogramSpeech), [sentence]);
   const canPrepare = sentence.every((item) => !item.privateSpeech) && spokenWords.every(hasBundledSpeech);
   const { prefetch, prepareSentence } = speech;
@@ -271,6 +278,7 @@ export function CommunicationBoard({
     if (!quickPhrase && settings.speakOnSelect) {
       speech.speak(getPictogramSpeech(pictogram), { voiceURI, rate, offlineOnly: true });
     }
+    setPrevious(null);
     setSentence((current) => current.length < settings.maxSentenceSymbols ? [...current, pictogram] : current);
     setLastSelected(pictogram.id);
     if (!quickPhrase && !testMode) onSelect(pictogram);
@@ -285,10 +293,11 @@ export function CommunicationBoard({
 
   function remove(index: number) {
     speech.stop();
+    setPrevious(sentence);
     setSentence((current) => current.filter((_, position) => position !== index));
     setLastSelected(null);
     setLimitReached(false);
-    if (sentence.length === 1) {
+    if (sentence.length === 1 || document.activeElement?.classList.contains("kid-slot-remove")) {
       composerHeading.current?.focus();
     }
   }
@@ -296,6 +305,7 @@ export function CommunicationBoard({
   /** Limpa toda a frase imediatamente, sem exibir confirmação. */
   function clearSentence() {
     speech.stop();
+    setPrevious(sentence);
     setSentence([]);
     setLastSelected(null);
     setLimitReached(false);
@@ -335,7 +345,7 @@ export function CommunicationBoard({
   const secondaryViews = VIEWS.filter(([key]) => key !== "categories" && (key !== "quick" || settings.quickPhrasesEnabled));
 
   return (
-    <div ref={boardRef} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
+    <div ref={boardRef} data-quiet={quiet} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
       style={boardStyle}>
       <div ref={boardTop} className="kid-top">
         {testMode && <p role="status" className="mb-2 rounded-xl border border-brand-100 bg-brand-50 p-3 text-sm font-semibold text-brand-700">
@@ -345,8 +355,8 @@ export function CommunicationBoard({
           aria-labelledby={composerHeadingId}>
           <h2 ref={composerHeading} id={composerHeadingId} tabIndex={-1} className="sr-only">O que vamos comunicar?</h2>
           <div className="kid-strip-row">
-            <div className="kid-slots" role="group" aria-label="Símbolos da frase"
-              tabIndex={sentence.length > 6 ? 0 : undefined}>
+            <div ref={slots} className="kid-slots" role="group" aria-label="Símbolos da frase"
+              tabIndex={sentence.length > 0 ? 0 : undefined}>
               {sentence.length === 0 && <>
                 <Pointer size={36} className="text-stone-400" aria-hidden="true" />
                 <p className={isChildMode ? "sr-only" : "px-1 text-base text-stone-600"}>Toque em um símbolo.</p>
@@ -375,6 +385,14 @@ export function CommunicationBoard({
                 disabled={!sentence.length} onClick={clearSentence}>
                 <Trash2 size={16} aria-hidden="true" /> Limpar frase
               </button>
+              {previous && <button type="button" data-scan-target="control" className="board-control"
+                onClick={() => {
+                  speech.stop();
+                  setSentence(previous);
+                  setPrevious(null);
+                  setLastSelected(null);
+                  composerHeading.current?.focus();
+                }}>Desfazer remoção</button>}
             </div>
           </div>
           <span className="sr-only" role="status">{sentence.length} símbolos na frase.</span>
@@ -392,19 +410,28 @@ export function CommunicationBoard({
             A leitura em voz alta está indisponível. Os símbolos continuam acessíveis.
           </p>}
           <SpeechFeedback speech={speech} compact />
-          {!isChildMode && <LibrasPanel />}
+
         </section>
       </div>
 
+      {!isChildMode && <LibrasPanel />}
       {!isChildMode && <div className="flex flex-wrap items-center gap-1.5">
         <div className="relative min-w-28 grow basis-0 sm:max-w-80">
           <Search size={18} aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
           <label htmlFor={symbolSearchId} className="sr-only">Buscar símbolo</label>
           <input id={symbolSearchId} type="search" className="input-field min-h-11 py-1 pl-9"
-            placeholder="Buscar símbolo…" value={query}
+            placeholder="Buscar em toda a prancha…" value={query}
             onChange={(event) => updatePage({ query: event.target.value, page: 0 })} />
         </div>
+        {view === "home" && !activeQuery && <>
+          <button type="button" className="board-control" data-scan-target="control" onClick={() => open("essential")}><Sparkles aria-hidden="true" size={18} />Essencial</button>
+          <button type="button" className="board-control" data-scan-target="control" onClick={() => open("favorites")}><Star aria-hidden="true" size={18} />Favoritos</button>
+          {settings.quickPhrasesEnabled && <button type="button" className="board-control" data-scan-target="control" onClick={() => open("quick")}><MessageCircle aria-hidden="true" size={18} />Frases rápidas</button>}
+        </>}
+        <button type="button" className="board-control" aria-pressed={quiet} onClick={() => setQuiet(!quiet)}>
+          {quiet && <Check aria-hidden="true" size={18} />}Reduzir estímulos visuais
+        </button>
         {onStartCommunication && <button type="button" className="board-control ml-auto"
           aria-label="Iniciar modo comunicação" disabled={modePending} onClick={onStartCommunication}>
           <LockKeyhole size={17} aria-hidden="true" /> Modo comunicação

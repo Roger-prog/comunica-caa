@@ -267,6 +267,10 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(props.onSelect).toHaveBeenCalledTimes(3);
     expect(props.onPlayback).toHaveBeenCalledTimes(2);
     expect(props.speech.speak).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer remoção" }));
+    expect(within(sentence).getAllByText("Água")).toHaveLength(2);
+    expect(play).toBeEnabled();
+    expect(props.onSelect).toHaveBeenCalledTimes(3);
   });
 
   it("keeps more than twelve symbols and preserves the beginning at the configured limit", () => {

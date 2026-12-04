@@ -30,9 +30,16 @@ describe("VLibras", () => {
     report(window, "ready");
     report(frame.contentWindow, "ready", "https://example.org");
     expect(screen.getByRole("status")).toHaveTextContent("Carregando");
+    report(frame.contentWindow, "initializing");
+    expect(screen.getByRole("status")).toHaveTextContent("Preparando");
     report(frame.contentWindow, "ready");
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
 
+    report(frame.contentWindow, "translation-error");
+    expect(screen.getByRole("alert")).toHaveTextContent("falha na tradução");
+    fireEvent.click(screen.getByRole("button", { name: "reinicie o serviço" }));
+    expect(screen.getByTitle("Intérprete VLibras")).not.toBe(frame);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Desativar Libras" }));
     expect(screen.queryByTitle("Intérprete VLibras")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ativar Libras" })).toHaveFocus();
@@ -47,7 +54,7 @@ describe("VLibras", () => {
     expect(screen.queryByTitle("Intérprete VLibras")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
     expect(screen.getByTitle("Intérprete VLibras")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(12_000));
+    act(() => vi.advanceTimersByTime(20_000));
     expect(screen.getByRole("status")).toHaveTextContent("indisponível");
   });
 });

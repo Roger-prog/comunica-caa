@@ -347,6 +347,7 @@ export function ProfessionalDashboard({
                 {exportSuccess && <p role="status" className="text-sm text-emerald-800">Relatório PDF exportado.</p>}
               </div>
 
+              <p className="text-sm text-stone-700">Os registros mostram como a prancha foi usada. A frequência, por si só, não indica evolução clínica.</p>
               {dashboard.summaryLoading && <p role="status" className="surface p-5 text-sm text-stone-600">Carregando indicadores…</p>}
               {dashboard.summaryError && <div className="surface space-y-3 p-5">
                 <p role="alert" className="text-sm text-red-800 dark:text-red-300">{dashboard.summaryError}</p>

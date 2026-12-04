@@ -77,9 +77,9 @@ export function AboutPage() {
       </section>
       <section className="mt-10 space-y-3">
         <h2 className="text-3xl">Cores que ajudam a montar frases</h2>
-        <p>Pessoas em amarelo, ações em verde, coisas em laranja, adjetivos em azul e expressões sociais em rosa. Na prancha acima, experimente formar “Eu quero água gelada, por favor”.</p>
+        <p>No exemplo, pessoas em amarelo, ações em verde, coisas em laranja, adjetivos em azul e expressões sociais em rosa. Na prancha acima, experimente formar “Eu quero água gelada, por favor”.</p>
       </section>
-      <section className="mt-10 space-y-3"><h2 className="text-3xl">Quem acompanha a criança</h2>
+      <section className="mt-10 space-y-3"><h2 className="text-3xl">Rede de apoio</h2>
         <p>O responsável organiza os símbolos do dia a dia. O profissional vinculado acompanha o uso da prancha e gera relatórios.</p>
       </section>
       <LibrasPanel />

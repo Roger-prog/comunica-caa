@@ -6,6 +6,10 @@ import {
 } from "./pictograms";
 
 describe("catálogo da prancha", () => {
+  it.each([["quero", "querer"], ["preciso", "precisar"], ["acabou", "terminado"]])("encontra %s sem mudar o cartão", (word, id) => {
+    expect(searchPictograms(CATALOG_PICTOGRAMS, word).map(item => item.id)).toContain(id);
+  });
+
   it("preserva as três páginas e todos os termos das 17 categorias de origem", () => {
     expect(source.pages).toBe(3);
     expect(source.groups).toHaveLength(17);

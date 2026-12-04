@@ -70,7 +70,7 @@ export const HEALTH_CATEGORIES = [
 
 export const ESSENTIAL_PICTOGRAM_IDS = [
   "eu", "voce", "sim", "nao", "mais", "ajuda",
-  "querer", "precisar", "parar", "ir", "fazer", "agora",
+  "querer", "precisar", "parar", "ir", "fazer", "agora", "terminado",
 ];
 
 export const NEEDS_PICTOGRAM_IDS = [
@@ -80,6 +80,8 @@ export const NEEDS_PICTOGRAM_IDS = [
 export const DEFAULT_HOME_SYMBOL_IDS = [
   ...NEEDS_PICTOGRAM_IDS, "eu", "voce", "sim", "nao", "mais", "ola",
 ];
+
+const everydayTerms = new Map([["querer", "quero"], ["precisar", "preciso"], ["terminado", "acabou"]]);
 
 export const CATALOG_PICTOGRAMS: Pictogram[] = generatedCatalog.map((item) => {
   const original = originalById.get(item.id);
@@ -97,7 +99,7 @@ export const CATALOG_PICTOGRAMS: Pictogram[] = generatedCatalog.map((item) => {
     reviewStatus: arasaacId ? "verified" : "pending",
     arasaacId,
     imageUrl: arasaacId ? getArasaacImageUrl(arasaacId) : undefined,
-    relatedTerms: item.relatedTerms,
+    relatedTerms: everydayTerms.has(item.id) ? [...(item.relatedTerms ?? []), everydayTerms.get(item.id)!] : item.relatedTerms,
     color: original?.color ?? colors[colorIndex],
     privateSpeech: item.id !== "agora" && item.id !== "sempre"
       && item.categories.some((category) => HEALTH_CATEGORIES.includes(category)),

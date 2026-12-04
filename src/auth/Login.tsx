@@ -61,7 +61,7 @@ export function Login() {
       title="Que bom ter você aqui."
       description={
         isMock
-          ? "Para apresentar o Comunica, basta clicar em Entrar. Os campos abaixo são opcionais."
+          ? "Selecione Entrar para explorar a prancha com dados fictícios. Os campos são opcionais."
           : "Acesse sua conta para continuar."
       }
     >

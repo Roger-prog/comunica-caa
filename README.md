@@ -137,3 +137,25 @@ Em um banco atualizado até a migração 017, aplique as migrações 018 a 020 e
 Em homologação, use pacientes e contas fictícias de titular, corresponsável e profissional. Confira os acessos pelo site e pelas APIs autenticadas antes e depois de revogar os vínculos. Valide o armazenamento de fotos e áudio no Supabase de teste e repita a exclusão de conta com um paciente compartilhado. Confirme que o sucessor mantém o perfil, os símbolos e o histórico e que os casos sem sucessor seguem para revisão.
 
 Para testar os relatórios, rode `npm run dev:demo` e abra `/demonstracao/profissional`. Informe **02/11/2026** e confira se a data aparece como 2 de novembro no PDF. Exporte os dois modelos. Depois, em homologação, use um paciente fictício com eventos em vários dias. Abra a tabela detalhada, filtre uma mensagem e use a próxima página. Crie uma observação com gravação autorizada, exporte, revogue a permissão sobre áudio e confirme que a observação vinculada sai da próxima exportação. Ative o modo de teste, monte e ouça uma frase e confira que o histórico fica igual. Desative o modo e confirme que a próxima seleção pode ser registrada normalmente. Verifique também os estados de categoria e validação em **Meu perfil e conta**.
+
+## Acesso, prancha e privacidade
+
+Em **Experimentar sem cadastro**, a rota `/demonstracao/prancha` mantém o ambiente de demonstração separado. O exemplo curto da tela de acesso usa palavras públicas fixas e a síntese de voz do navegador, que pode depender da rede. Os pictogramas seguem os créditos em `/creditos`. Verifique os termos CC BY-NC-SA antes de qualquer exploração comercial.
+
+A área **Acessibilidade** permite ampliar o texto, elevar o contraste e abrir Libras. Esses ajustes de entrada e a redução de estímulos visuais da prancha duram enquanto o componente estiver aberto. Os ajustes salvos por perfil continuam independentes. A busca reconhece também “quero”, “preciso” e “acabou”. Os cartões mantêm sua fala e posição. **Desfazer remoção** restaura a última edição destrutiva até a próxima edição, sem registrar novas seleções. Em telas baixas a barra acompanha a rolagem para deixar espaço para os cartões.
+
+### Guia em Libras
+
+O [widget oficial 7](https://www.vlibras.gov.br/doc/widget/installation/webpageintegration.html) cria o próprio botão. O primeiro script não garante que o segundo módulo ou o avatar estejam disponíveis. O guia abre o botão uma vez e espera o evento do player oficial, a presença de controles e o quadro visível. A aplicação aceita apenas mensagens do quadro ativo com origem opaca. Os limites de espera são 20 segundos para o botão e mais 120 para o avatar. Reiniciar cria outro quadro.
+
+O guia é um documento público estático, isolado com `sandbox="allow-scripts"` e sem referência de navegação. O aplicativo não envia frases compostas, tokens, fotos ou prontuários. O serviço externo recebe a conexão e processa os textos selecionados. Evite inserir informações pessoais nas ferramentas do próprio widget. A tradução automática pode falhar e não substitui um intérprete profissional.
+
+O evento Unity e os seletores do Shadow DOM dependem da versão do fornecedor. Revalide após atualizações. Falhas HTTP da tradução só podem gerar o aviso específico quando o navegador expõe o status do recurso. A presença do avatar não garante a tradução de todos os termos. Se alterar o script inline, recalcule o SHA-256 do conteúdo entre as tags, com finais de linha LF, em Vercel e Netlify. O teste LibrasPolicy verifica essa correspondência.
+
+Para homologar, abra o guia pelo login, pela página Sobre e pela prancha. Selecione uma frase pública, confira o movimento, feche e reabra. Bloqueie o script oficial para testar a recuperação. Confira no ambiente publicado os cabeçalhos efetivamente servidos, inclusive a combinação de regras da hospedagem. Use somente perfis fictícios.
+
+### Desempenho e uso sem rede
+
+A aplicação já separa o espaço autenticado, relatórios e processamento de voz em módulos. A imagem do cartão agora pode ser reutilizada pelo React quando suas propriedades permanecem iguais. O pacote do espaço de trabalho ainda merece análise em dispositivos modestos.
+
+Não há garantia de abertura completa sem rede. Uma opção futura é manter uma lista explícita de recursos públicos versionados, com licenças verificadas, e testar a primeira abertura sem conexão. Exclua rotas autenticadas, respostas genéricas da API, URLs assinadas, fotos, gravações e histórico de qualquer cache compartilhado. Nesta alteração não foi criado armazenamento persistente adicional.

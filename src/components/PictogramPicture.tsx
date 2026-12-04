@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import { ImageOff } from "lucide-react";
 import type { Pictogram } from "../data/pictograms";
 import type { BoardSettings } from "../lib/patientBoardModel";
 import { PatientPhoto } from "./PatientPhoto";
 
-export function PictogramPicture({
+export const PictogramPicture = memo(function PictogramPicture({
   item, size = "regular", compact = false, big = false, plain = false,
 }: {
   item: Pictogram; size?: BoardSettings["imageSize"]; compact?: boolean;
@@ -36,4 +36,4 @@ export function PictogramPicture({
       ) : item.symbol ? <span>{item.symbol}</span> : fallback}
     </span>
   );
-}
+});

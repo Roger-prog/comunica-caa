@@ -1,15 +1,23 @@
 @import "tailwindcss";
-/* Tema classico do Comunica: escuro apenas com classe .dark explicita. */
 @custom-variant dark (&:where(.dark, .dark *));
 @import "@fontsource/fraunces/latin-600.css";
 @import "@fontsource/atkinson-hyperlegible/latin-400.css";
 @import "@fontsource/atkinson-hyperlegible/latin-700.css";
 
 @theme static {
-  --color-stone-500: #665f59;
-  --color-paper: #faf9f6;
-  --color-brand: #6c48a0;
-  --color-accent: #563680;
+  --color-harbor: #9fb2c2;
+  --color-vanilla: #e7e7df;
+  --color-honey: #d8a14d;
+  --color-slate-muted: #68747c;
+  --radius-panel: 1.4rem;
+  --shadow-panel: 0 8px 28px rgb(38 61 76 / 0.09);
+  --spacing-panel: clamp(1rem, 2vw, 1.6rem);
+  --color-stone-400: #627079;
+  --color-stone-700: #344955;
+  --color-stone-500: #52616a;
+  --color-paper: #f9f8f4;
+  --color-brand: #263d4c;
+  --color-accent: #18303f;
   --color-pessoas: #f7d86a;
   --color-acoes: #9fd8a6;
   --color-coisas: #f6b77e;
@@ -17,11 +25,11 @@
   --color-social: #f2a8c4;
 
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --color-brand-50: #f4effb;
-  --color-brand-100: #ebe1f6;
-  --color-brand-600: #6c48a0;
-  --color-brand-700: #563680;
-  --color-ink: #2e2937;
+  --color-brand-50: #eff4f7;
+  --color-brand-100: #dce6ec;
+  --color-brand-600: #263d4c;
+  --color-brand-700: #18303f;
+  --color-ink: #263d4c;
 }
 
 :root {
@@ -54,8 +62,8 @@ button:disabled {
   outline-offset: 4px;
 }
 ::selection {
-  background: #e4d6f5;
-  color: #2e2937;
+  background: #f6dba9;
+  color: #263d4c;
 }
 
 .board-card-grid {
@@ -155,22 +163,15 @@ button.board-control {
 }
 
 h1, h2 { font-family: Fraunces, Georgia, serif; }
-.demo-board { margin-top: 1.5rem; padding: clamp(1rem, 3vw, 2rem); border: 2px solid var(--color-brand); border-radius: 16px; box-shadow: 5px 5px 0 var(--color-brand); background: var(--color-paper); }
-.demo-word { display: grid; place-items: center; flex: 1 1 4rem; padding: .5rem; min-height: 48px; border: 2px solid #2e2937; border-radius: 14px; color: #2e2937; }
-.demo-word span { font-size: 1.65rem; }
-/* Valores do layout claro original; nao dependem do tema do sistema operacional. */
 .workspace-dashboard {
-  --color-stone-500: #78716b;
-  --workspace-sidebar-note: #faf8fc;
-  --workspace-patient-badge: #ede6f6;
+  --color-stone-500: #52616a;
+  --workspace-sidebar-note: #f9f8f4;
+  --workspace-patient-badge: #dce6ec;
 }
-/* Mantem o visual claro roxo/lilas, como nas capturas anteriores.
-   A personalizacao de alto contraste da prancha permanece independente. */
+
 
 .communication-mode button { min-width: 48px; min-height: 48px; }
 
-.demo-board { border-top: 6px solid var(--color-brand); }
-.demo-word { font-weight: 700; }
 .hero-copy h1 { text-wrap: balance; }
 .hero-copy::before { content: ""; display: block; width: 4rem; height: .38rem; background: var(--color-accent); }
 @media (min-width: 850px) {
@@ -186,23 +187,23 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
 .kid-board {
   --kid-top-offset: var(--kid-composer-height, 0px);
   --color-white: #fff;
-  --color-ink: #2e2937;
+  --color-ink: #263d4c;
   --color-stone-200: #e7e5e4;
   --color-stone-300: #d6d3d1;
   --color-stone-400: #78716c;
-  --color-stone-500: #665f59;
+  --color-stone-500: #52616a;
   --color-stone-600: #57534e;
   --color-stone-700: #44403c;
-  --color-brand-50: #f4effb;
-  --color-brand-100: #ebe1f6;
-  --color-brand-600: #6c48a0;
-  --color-brand-700: #563680;
+  --color-brand-50: #eff4f7;
+  --color-brand-100: #dce6ec;
+  --color-brand-600: #263d4c;
+  --color-brand-700: #18303f;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   min-width: 0;
   color: var(--color-ink);
-  background: #faf9f6;
+  background: #f9f8f4;
   border-radius: 1rem;
 }
 
@@ -215,7 +216,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   z-index: 6;
   min-width: 0;
   padding-block: 0.25rem;
-  background: color-mix(in srgb, #faf9f6 94%, transparent);
+  background: color-mix(in srgb, #f9f8f4 94%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -572,7 +573,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   justify-content: center;
   gap: 0.5rem;
   padding: 0.5rem 0.25rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, #faf9f6 94%, transparent);
+  background: color-mix(in srgb, #f9f8f4 94%, transparent);
   backdrop-filter: blur(6px);
 }
 
@@ -628,7 +629,7 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   box-shadow: none;
 }
 
-.kid-dock-btn:disabled .kid-control-label { color: #665f59; }
+.kid-dock-btn:disabled .kid-control-label { color: #52616a; }
 
 .kid-oops-btn {
   border-color: #8d200d;
@@ -697,11 +698,11 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   gap: 0.625rem;
   border: 1px solid #d2bde9;
   border-radius: 1.25rem;
-  background: #f4effb;
+  background: #eff4f7;
   padding: 0.625rem 0.875rem;
 }
 .kid-pagination-status {
-  color: #563680;
+  color: #18303f;
   font-size: 0.9375rem;
   font-weight: 800;
 }
@@ -715,10 +716,10 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   min-height: 3rem;
   border: 2px solid #7954ad;
   background: white;
-  color: #563680;
+  color: #18303f;
   font-weight: 800;
 }
-.kid-pagination-btn:hover:not(:disabled) { background: #ebe1f6; }
+.kid-pagination-btn:hover:not(:disabled) { background: #dce6ec; }
 .kid-pagination-btn:disabled { opacity: 0.45; }
 
 .kid-exit {
@@ -729,15 +730,15 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   gap: 0.5rem;
   border-radius: 0.875rem;
   border: 2px solid #694092;
-  background: #f4effb;
+  background: #eff4f7;
   padding: 0.5rem 0.75rem;
   text-align: center;
   font-size: 0.875rem;
   font-weight: 800;
   line-height: 1.2;
-  color: #563680;
+  color: #18303f;
 }
-.kid-exit:hover { background: #ebe1f6; }
+.kid-exit:hover { background: #dce6ec; }
 
 .board-contrast .kid-strip,
 .board-contrast .kid-dock-btn {
@@ -827,4 +828,81 @@ h1, h2 { font-family: Fraunces, Georgia, serif; }
   .kid-answer { min-height: 4rem; }
   .kid-dock-btn { min-height: 6.5rem; }
   .kid-dock-btn .kid-control-pictogram { width: 3.5rem; }
+}
+
+.surface, .demo-board, .kid-strip {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+.input-field, .button-secondary, .board-control { border-color: var(--color-slate-muted); }
+.input-field::placeholder { color: #58656d; opacity: 1; }
+:focus-visible { outline: 3px solid #164f75; outline-offset: 3px; box-shadow: 0 0 0 4px white; }
+.auth-shell {
+  background-image: radial-gradient(ellipse at 3% 16%, #dce6ec 0%, transparent 40%),
+    radial-gradient(ellipse at 94% 72%, var(--color-vanilla), transparent 43%);
+}
+#welcome-title span { color: #375b70; text-decoration: underline var(--color-honey) .08em; text-underline-offset: .12em; }
+.auth-card { border-top: .32rem solid var(--color-honey); }
+.auth-shell :is(a,button,input) { scroll-margin-block: 1rem; }
+.access-tools { padding: var(--spacing-panel); background: white; border-radius: var(--radius-panel); margin-top: 1rem; }
+.access-tools label { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; margin-right: 1rem; }
+html:has(.access-tools label:first-of-type input:checked) { font-size: 125%; }
+.auth-shell:has(.access-tools label:nth-of-type(2) input:checked) {
+  --color-brand-600: black; --color-brand-700: black; --color-ink: black;
+  --color-stone-500: black; --color-stone-700: black; background: white; color: black;
+}
+.auth-shell:has(.access-tools label:nth-of-type(2) input:checked) :is(button,input,.surface,.demo-board) { border: 2px solid black; }
+.demo-board { margin-top: 1.5rem; padding: var(--spacing-panel); background: white; border: 1px solid var(--color-harbor); scroll-margin-top: 1rem; }
+.demo-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,4.6rem),1fr)); gap: .45rem; }
+.demo-word { position: relative; display: grid; justify-items: center; align-content: start; gap: .4rem; padding: .75rem .2rem; border: 1px solid var(--color-slate-muted); border-bottom-width: .35rem; border-radius: 1rem; font-weight: bold; background: white; }
+.demo-word:hover, .demo-word:has(.demo-check) { background: var(--color-brand-50); }
+.demo-check { position: absolute; top: 0; right: 0; background: var(--color-brand); color: white; border-radius: 50%; }
+.demo-output { margin-block: 1rem; padding: .8rem; border-radius: .75rem; background: var(--color-paper); font-size: 1.15rem; overflow-wrap: anywhere; }
+.kid-board:not(.board-contrast) .kid-play { background: var(--color-brand); border-color: var(--color-accent); box-shadow: 0 3px var(--color-honey); }
+.kid-board:not(.board-contrast) .kid-strip { border-color: var(--color-harbor); }
+.kid-slot-remove { background: white; border: 1px solid var(--color-slate-muted); border-radius: 50%; }
+.kid-board button.board-control, .kid-play { font-size: 1rem; }
+.kid-board :focus-visible { scroll-margin-block: calc(var(--kid-top-offset) + 1rem) 10rem; }
+@media (max-width: 767px) and (min-height: 680px) {
+  .kid-board { --kid-top-offset: var(--kid-composer-height, 0px); }
+  .kid-top { position: sticky; }
+  .kid-slots { max-height: 9rem; }
+  .kid-dock { position: static; }
+}
+@media (max-height: 679px) {
+  .kid-top, .kid-dock { position: static; }
+  .kid-board { --kid-top-offset: 0px; }
+}
+@media (forced-colors: active) {
+  :focus-visible, [data-scan-highlighted] { outline: 4px solid Highlight; }
+}
+
+.kid-slot:has(.kid-slot-remove) { padding-right: 2.8rem; }
+.kid-slot-remove { top: 0; right: 0; }
+
+.kid-board[data-quiet="true"] * { animation: none !important; transition: none !important; box-shadow: none; }
+.kid-board[data-quiet="true"]:not(.board-contrast) :is(.kid-card,.kid-tab,.kid-folder,.kid-dock-btn) {
+  --c: #dce6ec;
+  --ink: #263d4c;
+  border-color: #52616a;
+}
+.kid-board[data-quiet="true"] .kid-card-on { outline: 3px solid currentColor; outline-offset: -5px; }
+.auth-shell header > a > span:first-child { position: relative; }
+.auth-shell header > a > span:first-child::after {
+  content: ""; position: absolute; right: -3px; bottom: -2px; width: 13px; height: 13px;
+  border-radius: 60% 40% 55% 45%; background: var(--color-honey);
+}
+
+/* Pequenos fragmentos de granilite restritos ao cabeçalho de acesso. */
+@media (min-width: 1024px) {
+  .auth-shell header { position: relative; }
+  .auth-shell header::after {
+    content: ""; position: absolute; pointer-events: none; left: 19%; top: 0;
+    width: 8rem; height: 3rem; opacity: .65;
+    background: radial-gradient(ellipse 5px 3px at 12% 60%, var(--color-harbor) 90%, transparent),
+      radial-gradient(ellipse 3px 6px at 43% 26%, var(--color-honey) 90%, transparent),
+      radial-gradient(circle 3px at 64% 78%, var(--color-slate-muted) 90%, transparent),
+      radial-gradient(ellipse 6px 4px at 88% 42%, var(--color-harbor) 90%, transparent);
+    transform: rotate(-12deg);
+  }
 }

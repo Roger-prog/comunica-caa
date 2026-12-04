@@ -6,31 +6,38 @@
     <meta name="referrer" content="no-referrer">
     <title>Guia do Comunica em Libras</title>
     <style>
-      body { margin: 1rem; background: #faf9f6; color: #2e2937; font: 1rem/1.5 system-ui, sans-serif; }
+      body { margin: 1rem; background: #f9f8f4; color: #263d4c; font: 1rem/1.5 system-ui, sans-serif; }
       main { max-width: 36rem; }
       h1 { font-size: 1.3rem; }
       @media (min-width: 720px) {
         main { max-width: calc(100% - 22rem); }
       }
       @media (max-width: 719px) {
+        main { max-height: 16rem; overflow: auto; border-bottom: 2px solid #9fb2c2; }
         #vlibras-app-root[data-active="true"] {
-          min-height: 26rem;
+          min-height: 32rem;
           transform: translateZ(0);
         }
       }
     </style>
   </head>
   <body>
-    <main>
+    <main tabindex="0" aria-label="Textos públicos para tradução">
       <h1>Guia da prancha</h1>
-      <p>Abra o botão do VLibras e selecione um texto deste guia para ver a tradução em Libras.</p>
+      <p>Quando o avatar aparecer, selecione um texto deste guia para ver a tradução em Libras.</p>
       <p>Com o teclado, use a opção Tradutor no menu do VLibras.</p>
       <ul>
         <li>Escolha símbolos para montar uma frase.</li>
         <li>Abra Categorias para encontrar outros símbolos.</li>
         <li>Use Ops para retirar o último símbolo.</li>
-        <li>Toque em Falar para ouvir a frase.</li>
+        <li>Toque em Ouvir frase para ouvir a frase.</li>
       </ul>
+      <h2>Sobre o Comunica</h2>
+      <p>Você pode usar imagens e voz para comunicar escolhas.</p>
+      <p>Você decide com quem compartilhar seu histórico.</p>
+      <h2>Saudação</h2>
+      <p>Olá</p>
+
       <noscript>Ative o JavaScript para usar o intérprete de Libras.</noscript>
     </main>
     <script>
@@ -41,7 +48,41 @@
         const plugin = document.createElement("script");
         plugin.src = "https://vlibras.gov.br/app/vlibras-plugin.js";
         plugin.referrerPolicy = "no-referrer";
-        plugin.addEventListener("load", () => report("ready"), { once: true });
+        // O widget 7 cria o botão sozinho. O segundo módulo só inicia ao abri-lo.
+        let opened = false;
+        let loaded = false;
+        const root = () => document.querySelector("#vlibras-app-root")?.shadowRoot;
+        const player = () => root()?.querySelector('iframe[title="vlibras-player"]');
+        window.addEventListener("message", event => {
+          const frame = player();
+          if (!frame || event.source !== frame.contentWindow || event.origin !== "null") return;
+          if (new URL(frame.src).origin !== "https://vlibras.gov.br") return;
+          if (event.data?.type === "unity_event" && event.data.event === "on_load_player") loaded = true;
+        });
+        const check = setInterval(() => {
+          const button = document.querySelector("#vlibras-access-wrapper")?.shadowRoot?.querySelector("#vlibras-button");
+          if (button && !opened) {
+            opened = true;
+            report("initializing");
+            if (!player()) button.click();
+          }
+          const frame = player();
+          if (loaded && frame?.offsetWidth && getComputedStyle(frame).opacity === "1" && root()?.querySelector("button")) {
+            clearInterval(check);
+            report("ready");
+          }
+        }, 200);
+        // A disponibilidade da tradução é independente do carregamento do avatar.
+        if ("PerformanceObserver" in window) {
+          new PerformanceObserver(entries => {
+            for (const entry of entries.getEntries()) {
+              if (new URL(entry.name, location.href).hostname === "traducao2.vlibras.gov.br" && entry.responseStatus >= 400) {
+                report("translation-error");
+              }
+            }
+          }).observe({ type: "resource" });
+        }
+        window.addEventListener("offline", () => report("error"));
         document.addEventListener("error", event => {
           if (event.target instanceof HTMLScriptElement) report("error");
         }, true);
