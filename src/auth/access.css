@@ -1,0 +1,177 @@
+.auth-shell {
+  background: #f8f6fc;
+  color: #2c213e;
+}
+.access-frame {
+  width: min(1180px, 94%);
+  margin: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1rem;
+}
+.access-frame header nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #b8a9cf;
+  border-radius: 2rem;
+  text-decoration: none;
+  padding: 0.5rem 1rem;
+  color: #4c3075;
+  background: white;
+  font-weight: 700;
+}
+.access-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(345px, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding: clamp(1.25rem, 4vh, 4rem) 0;
+}
+.access-intro {
+  max-width: 34rem;
+}
+.access-intro .access-kicker {
+  font-size: 0.98rem;
+  color: #5b3988;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  margin-bottom: 1.1rem;
+}
+.access-intro h1 {
+  font:
+    600 clamp(2.8rem, 5.3vw, 4.7rem)/1.02 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.access-intro h1 span {
+  display: block;
+  color: #7043a3;
+}
+.access-intro h1 + p {
+  font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+  line-height: 1.5;
+  max-width: 26rem;
+  margin: 1.3rem 0 0.4rem;
+  color: #51495d;
+}
+.access-intro img {
+  width: 100%;
+  height: auto;
+}
+.access-layout .auth-card {
+  min-width: 0;
+  background: white;
+  padding: clamp(1.5rem, 3vw, 2.7rem);
+  border: 1px solid #ddd5e9;
+  border-radius: 1.6rem;
+  box-shadow: 0 6px 24px #3824510b;
+}
+.auth-card #auth-title {
+  font:
+    700 1.9rem/1.16 "Atkinson Hyperlegible",
+    sans-serif;
+}
+.auth-card #auth-title + p {
+  font-size: 1rem;
+  margin: 0.5rem 0 1.5rem;
+}
+.auth-card :is(input:not([type="checkbox"], [type="radio"]), select) {
+  min-height: 3.15rem;
+  border-radius: 0.8rem;
+  font-size: 1rem;
+  background: #fff;
+  border-color: #82768f;
+}
+.auth-card label,
+.auth-card a,
+.auth-card button {
+  font-size: 1rem;
+}
+.auth-card .button-primary,
+.auth-card .button-secondary {
+  min-height: 3.2rem;
+  border-radius: 0.85rem;
+}
+.auth-card .button-primary {
+  background: #613998;
+  color: white;
+}
+.auth-card .button-primary:hover {
+  background: #462572;
+}
+.auth-card form:has(#auth-email) .text-right {
+  margin-top: 0.25rem;
+}
+.access-frame footer {
+  font-size: 0.9rem;
+}
+.access-frame details {
+  color: #4e405f;
+  margin-bottom: 1rem;
+}
+.auth-shell:has(#acessibilidade label:nth-of-type(2) input:checked)
+  :is(p, h1 span, a, summary, button, label) {
+  color: black;
+  background: white;
+}
+.auth-shell:has(#acessibilidade label:nth-of-type(2) input:checked)
+  :is(a, button, input) {
+  outline-offset: 3px;
+  text-decoration: underline;
+}
+@media (max-width: 49rem) {
+  .access-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    align-items: stretch;
+  }
+  .access-frame {
+    width: min(100%, 36rem);
+    padding: 1rem;
+  }
+  .access-intro {
+    order: 2;
+    text-align: center;
+  }
+  .access-intro h1 {
+    font-size: 2.1rem;
+  }
+  .access-intro h1 + p,
+  .access-intro img {
+    margin: 1rem auto;
+    max-width: 22rem;
+  }
+  .access-layout .auth-card {
+    padding: 1.4rem;
+  }
+  .access-frame header nav button {
+    font-size: 0.92rem;
+    padding: 0.5rem 0.7rem;
+  }
+}
+@media (max-width: 380px) {
+  .access-frame header nav button svg {
+    display: none;
+  }
+  .access-frame header nav button {
+    padding: 0.4rem;
+  }
+  .access-frame {
+    padding: 0.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

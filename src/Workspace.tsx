@@ -1,3 +1,6 @@
+import { DeviceSettings, Connectivity } from "./offline/DeviceSettings";
+import { retain, keyFor } from "./offline/session";
+import { useOnline } from "./offline/network";
 import { ProfessionalAccountSection } from "./components/ProfessionalAccountSection";
 import { GuardianLinks, LinkGuardian, useGuardianAccess } from "./components/GuardianLinks";
 import { rolesForPath } from "./auth/authRouting";
@@ -5,7 +8,6 @@ import { accountRoleNames } from "./auth/authTypes";
 import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Activity,
-  ArrowLeft,
   Check,
   ChevronRight,
   Clock3,
@@ -25,17 +27,16 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { CommunicationBoard } from "./components/CommunicationBoard";
 import { ChildModePinDialog } from "./components/ChildModePinDialog";
 import { Evolution, History } from "./components/ActivityViews";
-import { PronunciationRecordings } from "./components/PronunciationRecordings";
+const PronunciationRecordings=lazy(()=>import("./components/PronunciationRecordings").then(m=>({default:m.PronunciationRecordings})));
 import { useSpeech } from "./hooks/useSpeech";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { useChildMode } from "./hooks/useChildMode";
 import { PatientInvitation } from "./components/PatientInvitation";
-import { PatientBoardPanel } from "./components/PatientBoardPanel";
+const PatientBoardPanel=lazy(()=>import("./components/PatientBoardPanel").then(m=>({default:m.PatientBoardPanel})));
 import { HistoryControls } from "./components/HistoryControls";
 import { SettingsSections } from "./components/SettingsSections";
 import { applyPatientBoard } from "./lib/boardPresentation";
-import { usePatientBoard } from "./lib/patientBoard";
-import { DEFAULT_LOCAL_NEURAL_VOICE } from "./lib/localNeuralVoices";
+import { saveBoardSettings, usePatientBoard } from "./lib/patientBoard";
 import { SpeechFeedback } from "./components/SpeechFeedback";
 import { LOCAL_SPEECH_VOICE } from "./lib/speechEngine";
 
@@ -101,40 +102,17 @@ const navigation = [
   },
 ];
 
-function readPreferences(): Preferences {
-  const fallback = { voiceURI: "", rate: 1, largeCards: false };
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem("comunica-preferences") ?? "null",
-    ) as Partial<Preferences> | null;
-    return {
-      voiceURI: typeof saved?.voiceURI === "string" ? saved.voiceURI : "",
-      rate:
-        typeof saved?.rate === "number" &&
-        saved.rate >= 0.5 &&
-        saved.rate <= 1.5
-          ? saved.rate
-          : 1,
-      largeCards: saved?.largeCards === true,
-    };
-  } catch {
-    return fallback;
-  }
-}
-
 export default function Workspace({
   preview,
-  publicPreview,
   childMode,
 }: {
   preview: boolean;
-  publicPreview: boolean;
   childMode: ChildModeState;
 }) {
   const { user, session, signOut, retrySession } = useAuth();
   const routeTo = useNavigate();
   const location = useLocation();
-  const routePrefix = publicPreview ? "/demonstracao" : "";
+  const online = useOnline();
   const canManageChildren = preview || user?.role === "responsavel";
   const workspace = useWorkspace(
     canManageChildren ? (session?.user ?? null) : null,
@@ -143,16 +121,15 @@ export default function Workspace({
   );
   const { isChildMode } = childMode;
   const requestedPath = location.pathname
-    .slice(routePrefix.length)
     .replace(/\/$/, "");
   const requestedView = (Object.keys(viewPaths) as View[]).find(
     (key) => viewPaths[key] === requestedPath,
   );
-  const view: View = isChildMode ? "board" : (requestedView ?? "board");
+  const view: View = isChildMode || (!online && canManageChildren) ? "board" : (requestedView ?? "board");
   const showProfessionalNavigation = view === "professional" ||
     (view === "account" && (preview || user?.role === "fonoaudiologo"));
-  const showPatientControls = canManageChildren && !showProfessionalNavigation && view !== "account";
-  const [preferences, setPreferences] = useState(readPreferences);
+  const showPatientControls = online && canManageChildren && !showProfessionalNavigation && view !== "account";
+  const [preferences, setPreferences] = useState<Preferences>({ voiceURI: "", rate: 1, largeCards: false });
   const patientId = canManageChildren && !preview ? workspace.selectedChild?.id : undefined;
   const patientIsOwned = Boolean(patientId && workspace.selectedChild?.usuario_id === user?.id);
   const guardianAccess = useGuardianAccess(patientId, patientIsOwned);
@@ -179,15 +156,13 @@ export default function Workspace({
   const [exitError, setExitError] = useState<string | null>(null);
   const active = view === "account" ? accountView : navigation.find((item) => item.id === view)!;
   const navigationView = view === "account" ? (showProfessionalNavigation ? "professional" : "settings") : view;
-  const displayName = publicPreview
-    ? "Modo demonstração"
-    : (workspace.profile?.nome ?? user?.name ?? "Minha conta");
+  const displayName = (workspace.profile?.nome ?? user?.name ?? "Minha conta");
 
   useEffect(() => {
-    if (!requestedView || (isChildMode && requestedView !== "board")) {
-      routeTo(`${routePrefix}/prancha`, { replace: true });
+    if (!requestedView || ((isChildMode || (!online && canManageChildren)) && requestedView !== "board")) {
+      routeTo(`/prancha`, { replace: true });
     }
-  }, [requestedView, isChildMode, routePrefix, routeTo]);
+  }, [requestedView, isChildMode, online, canManageChildren, routeTo]);
 
   useEffect(() => {
     document.getElementById("main-content")?.focus({ preventScroll: true });
@@ -203,23 +178,20 @@ export default function Workspace({
   }, [view, patientId, testPatientId]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem("comunica-preferences", JSON.stringify(preferences));
-    } catch {
-      /* Storage is optional. */
-    }
-  }, [preferences]);
+    if (!preview && user && view === "board" && !initialBoardPending && !boardTestActive)
+      retain({account:user.id, profile:patientId, catalog:boardCatalog, settings:savedSettings});
+  }, [preview,user,view,initialBoardPending,boardTestActive,patientId,boardCatalog,savedSettings]);
 
   function navigate(next: View) {
     if (isChildMode) return;
     speech.stop();
-    routeTo(`${routePrefix}${viewPaths[next]}`);
+    routeTo(`${viewPaths[next]}`);
   }
 
   function startChildMode() {
     speech.stop();
     setShowChildForm(false);
-    routeTo(`${routePrefix}/prancha`, { replace: true });
+    routeTo(`/prancha`, { replace: true });
     childMode.start();
   }
 
@@ -252,10 +224,6 @@ export default function Workspace({
   async function exit() {
     if (isChildMode) return;
     speech.stop();
-    if (publicPreview) {
-      routeTo("/login", { replace: true });
-      return;
-    }
     setLeaving(true);
     setExitError(null);
     try {
@@ -278,7 +246,7 @@ export default function Workspace({
           : "min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]" + (view === "board" ? " workspace-board" : " workspace-dashboard")
       }
     >
-      {!isChildMode && (
+      {!isChildMode && online && (
         <>
           <a
             href="#main-content"
@@ -369,9 +337,7 @@ export default function Workspace({
                   <LogOut size={17} aria-hidden="true" />
                   {leaving
                     ? "Saindo…"
-                    : publicPreview
-                      ? "Voltar ao login"
-                      : "Sair da conta"}
+                     : "Sair da conta"}
                 </button>
               </div>
             </div>
@@ -380,7 +346,7 @@ export default function Workspace({
       )}
 
       <div className="min-w-0">
-        {!isChildMode && (
+        {!isChildMode && online && (
           <header className={view === "board"
             ? "flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/70 bg-white/60 px-3 py-1.5 sm:px-5 lg:px-8"
             : "flex flex-wrap items-center justify-between gap-4 border-b border-stone-200/70 bg-white/60 px-5 py-4 sm:px-8 lg:px-10"}>
@@ -392,6 +358,12 @@ export default function Workspace({
               <span className="font-medium text-ink">{active.label}</span>
             </span>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+              {view==="board" && <>            {!isChildMode && online && (canActivateBoardTest || boardTestActive) && <div className="flex justify-end">
+              <button type="button" className="button-secondary mode-test" onClick={toggleBoardTest}>
+                {boardTestActive ? "Desativar modo de teste" : "Ativar modo de teste"}
+              </button>
+            </div>}
+</>}
               {showPatientControls && (
                 <>
                   <span
@@ -442,7 +414,7 @@ export default function Workspace({
               <button
                 type="button"
                 className="button-secondary min-w-12 px-3 lg:hidden"
-                aria-label={publicPreview ? "Voltar ao login" : "Sair da conta"}
+                aria-label="Sair da conta"
                 disabled={leaving || workspace.pendingWrites > 0}
                 onClick={() => void exit()}
               >
@@ -462,28 +434,8 @@ export default function Workspace({
                 : "mx-auto max-w-[1440px] px-5 py-7 outline-none sm:px-8 lg:px-10 lg:py-9"
           }
         >
-          {!isChildMode && (
+          {!isChildMode && online && (
             <>
-              {preview && view === "board" && (
-                <p className="mb-2 text-xs text-stone-600">Demonstração · registros temporários</p>
-              )}
-              {preview && view !== "board" && (
-                <div className="mb-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  <p>
-                    <strong>Demonstração interativa.</strong> Use dados
-                    fictícios. Os registros são temporários e não são enviados
-                    ao banco.
-                  </p>
-                  <button
-                    type="button"
-                    className="flex min-h-10 items-center gap-2 font-semibold"
-                    onClick={() => void exit()}
-                  >
-                    <ArrowLeft size={16} aria-hidden="true" />
-                    {publicPreview ? "Voltar ao login" : "Sair da conta"}
-                  </button>
-                </div>
-              )}
               {view === "board" ? <h1 className="sr-only">{active.title}</h1> : <div className="mb-7">
 
                 <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl lg:text-[34px]">
@@ -630,6 +582,7 @@ export default function Workspace({
               )}
             </>
           )}
+          {view === "board" && !preview && <Connectivity />}
           {view === "board" && initialBoardPending && patientBoard.status !== "error" && (
             <p role="status" className="surface p-4">Carregando as preferências da prancha…</p>
           )}
@@ -648,17 +601,19 @@ export default function Workspace({
               )}
             </div>
           )}
-          {view === "board" && !initialBoardPending && <>
-            {!isChildMode && (canActivateBoardTest || boardTestActive) && <div className="mb-2 flex justify-end">
-              <button type="button" className="button-secondary" onClick={toggleBoardTest}>
-                {boardTestActive ? "Desativar modo de teste" : "Ativar modo de teste"}
-              </button>
-            </div>}
+          {view === "board" && (!initialBoardPending || patientBoard.status==="error" || !online) && <>
             <CommunicationBoard
+              onSavePhrase={online && !isChildMode && !boardTestActive && patientId && guardianAccess?.can_edit && patientBoard.board ? async text=>{
+                const current=patientBoard.board!;
+                if(!text.trim() || text.length>150 || current.settings.quickPhrases.length>=24)throw Error("limit");
+                await saveBoardSettings(patientId,{...current.settings,quickPhrases:[...current.settings.quickPhrases,{id:crypto.randomUUID(),label:text.slice(0,80),text}]},current.settingsVersion);
+                patientBoard.reload();
+              }:undefined}
+              continuityKey={keyFor(user?.id,patientId)+(boardTestActive?"/test":"")}
               key={`${workspace.selectedId || "unassigned"}/${boardTestActive ? "test" : "normal"}`}
               speech={speech}
-              onSelect={activityEnabled ? workspace.record : ignoreEvent}
-              onPlayback={activityEnabled ? workspace.recordMessage : ignoreEvent}
+              onSelect={online && activityEnabled ? workspace.record : ignoreEvent}
+              onPlayback={online && activityEnabled ? workspace.recordMessage : ignoreEvent}
               catalog={boardCatalog}
               settings={savedSettings}
               voiceURI={boardVoice}
@@ -666,7 +621,7 @@ export default function Workspace({
               largeCards={!savedSettings && preferences.largeCards}
               isChildMode={isChildMode}
               testMode={boardTestActive}
-              onStartCommunication={startChildMode}
+              onStartCommunication={online?startChildMode:undefined}
               modePending={workspace.loading}
               onUnlockRequest={() => {
                 speech.stop();
@@ -700,9 +655,9 @@ export default function Workspace({
           )}
           {showProfessionalNavigation && (
             <nav aria-label="Áreas do profissional" className="mb-6 flex flex-wrap gap-2">
-              <Link to={`${routePrefix}${viewPaths.professional}`} aria-current={view === "professional" ? "page" : undefined}
+              <Link to={`${viewPaths.professional}`} aria-current={view === "professional" ? "page" : undefined}
                 className={view === "professional" ? "button-primary" : "button-secondary"}>Acompanhamento de pacientes</Link>
-              <Link to={`${routePrefix}${viewPaths.account}`} aria-current={view === "account" ? "page" : undefined}
+              <Link to={`${viewPaths.account}`} aria-current={view === "account" ? "page" : undefined}
                 className={view === "account" ? "button-primary" : "button-secondary"}>Meu perfil e conta</Link>
             </nav>
           )}
@@ -721,6 +676,7 @@ export default function Workspace({
           {view === "settings" && (
             <SettingsSections accountOnly={!canManageChildren} onChange={speech.stop} panels={{
               board: <>
+                {!preview && user && session && <DeviceSettings key={"device-"+patientId} account={user.id} profile={patientIsOwned ? patientId : undefined} token={session.access_token} board={patientBoard.board} reload={patientBoard.reload} />}
                 {patientId && guardianAccess?.can_edit && workspace.selectedChild && session?.user.id && (
                   <PatientBoardPanel
                     key={patientId}
@@ -758,7 +714,7 @@ export default function Workspace({
                       <select
                         id="voice"
                         className="input-field"
-                        value={preferences.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE}
+                        value={preferences.voiceURI || ""}
                         onChange={(event) =>
                           setPreferences({
                             ...preferences,
@@ -766,6 +722,7 @@ export default function Workspace({
                           })
                         }
                       >
+                        <option value="">Automática (prioriza voz local)</option>
                         <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
                         {speech.voices.map((voice) => (
                           <option key={voice.voiceURI} value={voice.voiceURI}>
@@ -904,14 +861,14 @@ export default function Workspace({
                         ? "Os perfis desta conta são protegidos por controle de acesso no banco."
                         : "Consulta restrita aos pacientes vinculados à sua conta."}
                   </p>
-                  <Link to={`${routePrefix}${viewPaths.account}`} className="button-secondary mt-5 w-fit">
+                  <Link to={`${viewPaths.account}`} className="button-secondary mt-5 w-fit">
                     Abrir Meu perfil e conta
                   </Link>
                 </section>
               ),
             }} />
           )}
-          {!isChildMode && (
+          {!isChildMode && online && (
             <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-5 text-xs text-stone-500">
               <span>Comunica · Cada expressão importa.</span>
               <Link to="/creditos" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
@@ -926,13 +883,7 @@ export default function Workspace({
           )}
         </main>
       </div>
-      <ChildModePinDialog
-        open={childMode.dialogMode !== null}
-        mode={childMode.dialogMode ?? "unlock"}
-        unlockBlocked={childMode.unlockBlocked}
-        onCancel={childMode.cancelDialog}
-        onSubmit={childMode.submitPin}
-      />
+      <ChildModePinDialog state={childMode} />
     </div>
   );
 }

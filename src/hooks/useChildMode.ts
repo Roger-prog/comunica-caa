@@ -1,184 +1,134 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  createPinVerifier,
-  isValidPin,
-  verifyPin,
-  type PinVerifier,
-} from "../lib/childModePin";
-
-const MAX_UNLOCK_ATTEMPTS = 5;
-const UNLOCK_RETRY_DELAY_MS = 30_000;
-
-export function useChildMode() {
-  const [isChildMode, setIsChildMode] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [fullscreenNotice, setFullscreenNotice] = useState<string | null>(null);
-  const [dialogMode, setDialogMode] = useState<"setup" | "unlock" | null>(null);
-  const [unlockBlocked, setUnlockBlocked] = useState(false);
-  const verifier = useRef<PinVerifier | null>(null);
-  const failedUnlocks = useRef(0);
-  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const active = useRef(false);
-  const mounted = useRef(false);
-  const busy = useRef(false);
-  const revision = useRef(0);
-  const fullscreenWanted = useRef(false);
-  const fullscreenOwned = useRef(false);
-  const fullscreenPending = useRef(false);
-
-  const releaseFullscreen = useCallback(() => {
-    fullscreenWanted.current = false;
-    if (!fullscreenOwned.current) return;
-    fullscreenOwned.current = false;
-    if (
-      document.fullscreenElement !== document.documentElement ||
-      !document.exitFullscreen
-    )
-      return;
-    try {
-      void Promise.resolve(document.exitFullscreen()).catch(() => {});
-    } catch {
-      /* Browser controls remain available if exiting is not supported. */
-    }
-  }, []);
-
-  const requestFullscreen = useCallback(() => {
-    fullscreenWanted.current = true;
-    setFullscreenNotice(null);
-    const root = document.documentElement;
-    if (document.fullscreenElement || fullscreenPending.current) return;
-    if (typeof root.requestFullscreen !== "function") {
-      setFullscreenNotice(
-        "Tela cheia indisponível neste navegador. O modo comunicação continua ativo.",
-      );
-      return;
-    }
-    fullscreenPending.current = true;
-    try {
-      // Invoke before any await: browsers require a direct user gesture.
-      const request = root.requestFullscreen();
-      void Promise.resolve(request)
-        .then(() => {
-          if (document.fullscreenElement !== root) return;
-          if (!mounted.current || !fullscreenWanted.current) {
-            if (document.exitFullscreen)
-              void Promise.resolve(document.exitFullscreen()).catch(() => {});
-            return;
-          }
-          fullscreenOwned.current = true;
-          setIsFullscreen(true);
-        })
-        .catch(() => {
-          if (mounted.current && fullscreenWanted.current) {
-            setFullscreenNotice(
-              "Não foi possível abrir a tela cheia. O modo comunicação continua ativo.",
-            );
-          }
-        })
-        .finally(() => {
-          fullscreenPending.current = false;
-        });
-    } catch {
-      fullscreenPending.current = false;
-      setFullscreenNotice(
-        "Não foi possível abrir a tela cheia. O modo comunicação continua ativo.",
-      );
-    }
-  }, []);
-
-  useEffect(() => {
-    mounted.current = true;
-    const onFullscreenChange = () => {
-      setIsFullscreen(document.fullscreenElement === document.documentElement);
-      if (!document.fullscreenElement) fullscreenOwned.current = false;
-      // Esc or browser controls only change fullscreen, never the PIN lock.
-    };
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => {
-      mounted.current = false;
-      revision.current++;
-      verifier.current = null;
-      if (retryTimer.current !== null) clearTimeout(retryTimer.current);
-      retryTimer.current = null;
-      releaseFullscreen();
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-    };
-  }, [releaseFullscreen]);
-
-  const start = useCallback(() => {
-    if (active.current || busy.current) return;
-    if (!verifier.current) {
-      setDialogMode("setup");
-      return;
-    }
-    active.current = true;
-    setIsChildMode(true);
-    requestFullscreen();
-  }, [requestFullscreen]);
-
-  const requestUnlock = useCallback(() => {
-    if (active.current) setDialogMode("unlock");
-  }, []);
-
-  const cancelDialog = useCallback(() => {
-    if (!busy.current) setDialogMode(null);
-  }, []);
-
-  const submitPin = useCallback(
-    async (pin: string): Promise<boolean> => {
-      if (busy.current || retryTimer.current !== null || !dialogMode || !isValidPin(pin)) return false;
-      const current = ++revision.current;
-      busy.current = true;
-      try {
-        if (dialogMode === "setup") {
-          requestFullscreen();
-          const credential = await createPinVerifier(pin);
-          if (!mounted.current || revision.current !== current) return false;
-          verifier.current = credential;
-          active.current = true;
-          setIsChildMode(true);
-          setDialogMode(null);
-          return true;
-        }
-        const matches = verifier.current && await verifyPin(pin, verifier.current);
-        if (!mounted.current || revision.current !== current) return false;
-        if (!matches) {
-          failedUnlocks.current++;
-          if (failedUnlocks.current >= MAX_UNLOCK_ATTEMPTS) {
-            failedUnlocks.current = 0;
-            setUnlockBlocked(true);
-            retryTimer.current = setTimeout(() => {
-              retryTimer.current = null;
-              setUnlockBlocked(false);
-            }, UNLOCK_RETRY_DELAY_MS);
-          }
-          return false;
-        }
-        failedUnlocks.current = 0;
-        active.current = false;
-        setIsChildMode(false);
-        setDialogMode(null);
-        releaseFullscreen();
-        return true;
-      } catch {
-        if (dialogMode === "setup") releaseFullscreen();
-        throw new Error("Não foi possível verificar o PIN.");
-      } finally {
-        busy.current = false;
-      }
-    },
-    [dialogMode, releaseFullscreen, requestFullscreen],
+type Action =
+  "status" | "setup" | "enter" | "exit" | "send" | "verify" | "reset";
+type Input = {
+  action: Action;
+  password?: string;
+  confirmation?: string;
+  grant?: string;
+  challenge?: string;
+  code?: string;
+};
+type Result = {
+  configured: boolean;
+  locked: boolean;
+  email: string;
+  challenge: string;
+  grant: string;
+  error?: string;
+};
+const errors: Record<string, string> = {
+  password: "Senha incorreta.",
+  same: "Escolha uma senha diferente da senha de acesso.",
+  rate: "Muitas tentativas. Aguarde e tente novamente.",
+  code: "Código incorreto ou expirado.",
+  delivery: "Não foi possível enviar o e-mail.",
+  invalid: "Confira os dados e tente novamente.",
+  session: "Entre novamente para confirmar sua identidade.",
+};
+export function useChildMode(token?: string, enabled = false) {
+  const protectedAccount = Boolean(token && enabled);
+  const [validated, validate] = useState(false);
+  const [status, setStatus] = useState({
+    locked: protectedAccount,
+    configured: true,
+    checking: protectedAccount,
+  });
+  const [dialogMode, setDialog] = useState<"setup" | "enter" | "exit" | null>(
+    null,
   );
-
+  const [fullscreenNotice, setNotice] = useState<string | null>(null);
+  const dialogOpen = useRef(false);
+  useEffect(() => {
+    dialogOpen.current = Boolean(dialogMode);
+  }, [dialogMode]);
+  const revision = useRef(0);
+  const request = useCallback(
+    async (input: Input) => {
+      const id = ++revision.current;
+      const res = await fetch("/api/communication-mode", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(input),
+        signal: AbortSignal.timeout(25000),
+      }).catch(() => null);
+      const data: Result | undefined = await res?.json().catch(() => undefined);
+      if (!res?.ok || !data || data.error)
+        throw Error(
+          errors[data?.error ?? ""] ??
+            "Não foi possível confirmar. Verifique a conexão e tente novamente.",
+        );
+      if (id !== revision.current) throw Error("Tente novamente.");
+      if (!["verify", "send"].includes(input.action)) {
+        if (
+          typeof data.locked !== "boolean" ||
+          typeof data.configured !== "boolean"
+        )
+          throw Error("Resposta inválida.");
+        setStatus({
+          locked: data.locked,
+          configured: data.configured,
+          checking: false,
+        });
+        validate(true);
+        setNotice(null);
+        if (input.action === "reset") setDialog(data.locked ? "exit" : "enter");
+        if (["setup", "enter", "exit"].includes(input.action)) {
+          setDialog(null);
+          if (data.locked)
+            void document.documentElement
+              .requestFullscreen?.()
+              .catch(() =>
+                setNotice("A comunicação continua disponível sem tela cheia."),
+              );
+          else if (document.fullscreenElement)
+            void document.exitFullscreen().catch(() => {});
+        }
+      }
+      return data;
+    },
+    [token],
+  );
+  useEffect(() => {
+    if (!protectedAccount) return;
+    const check = () => {
+      const expected = revision.current + 1;
+      void request({ action: "status" }).catch(() => {
+        if (expected !== revision.current) return;
+        setStatus({ locked: true, configured: true, checking: false });
+        validate(true);
+        setNotice(
+          "Não foi possível verificar a proteção. A prancha continua disponível. Reconecte para acessar os ajustes.",
+        );
+      });
+    };
+    const refresh = () => {
+      if (!dialogOpen.current && document.visibilityState === "visible")
+        check();
+    };
+    const timer = setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    check();
+    window.addEventListener("online", check);
+    return () => {
+      revision.current++;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", check);
+    };
+  }, [protectedAccount, request]);
   return {
-    isChildMode,
-    isFullscreen,
+    isChildMode: protectedAccount && status.locked,
+    checking: protectedAccount && (!validated || status.checking),
     fullscreenNotice,
     dialogMode,
-    unlockBlocked,
-    start,
-    requestUnlock,
-    cancelDialog,
-    submitPin,
+    request,
+    start: () => setDialog(status.configured ? "enter" : "setup"),
+    requestUnlock: () => setDialog("exit"),
+    cancelDialog: () => setDialog(null),
   };
 }

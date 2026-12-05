@@ -132,45 +132,11 @@ afterEach(() => {
 });
 
 describe("Login", () => {
-  it("preserves blank mock login and prevents duplicate requests during the simulated delay", async () => {
-    mocks.isMock = true;
-    mocks.supabase = null;
-    vi.useFakeTimers();
-    mocks.signIn.mockImplementation(
-      () => new Promise<void>((resolve) => setTimeout(resolve, 800)),
-    );
+  it("requires both credentials and offers no anonymous entry", () => {
     mount(<Login />);
-    expect(screen.getByText("Acesso de demonstração")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Entrar com Google" }),
-    ).not.toBeInTheDocument();
-    expect(screen.getByLabelText("E-mail")).not.toBeRequired();
-    const form = screen.getByLabelText("E-mail").closest("form")!;
-    expect(form).toHaveAttribute("novalidate");
-    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
-    fireEvent.submit(form);
-    expect(mocks.signIn).toHaveBeenCalledExactlyOnceWith("", "");
-    expect(screen.getByRole("button", { name: "Entrando…" })).toBeDisabled();
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(800);
-    });
-    expect(screen.getByRole("button", { name: "Entrar" })).toBeEnabled();
-  });
-
-  it("does not persist credentials entered in the mock form", async () => {
-    mocks.isMock = true;
-    mocks.supabase = null;
-    const storage = vi.spyOn(Storage.prototype, "setItem");
-    mount(<Login />);
-    fireEvent.change(screen.getByLabelText("E-mail"), {
-      target: { value: "invalid-email" },
-    });
-    fireEvent.change(screen.getByLabelText("Senha", { exact: true }), {
-      target: { value: "x" },
-    });
-    await submitForm("E-mail");
-    expect(mocks.signIn).toHaveBeenCalledExactlyOnceWith("invalid-email", "x");
-    expect(storage).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("E-mail")).toBeRequired();
+    expect(screen.getByLabelText("Senha", {exact:true})).toBeRequired();
+    expect(screen.queryByText(/Experimentar sem cadastro/)).toBeNull();
   });
 
   it("keeps real authentication disabled when configuration is absent", () => {

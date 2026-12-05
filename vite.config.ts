@@ -1,3 +1,24 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { handleCommunicationMode } from "./api/communication-mode.ts";
+import mappings from "./src/data/arasaac-mappings.json";
+
+function offlineShell(): Plugin {
+  return {
+    name: "comunica-offline",
+    enforce: "post",
+    apply: "build",
+    generateBundle(_, bundle) {
+      const files = ["/conversa.svg", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png",
+        ...Object.keys(bundle).filter(name => /\.(js|css|woff2?|mp3|svg|png)$/.test(name)).map(name => "/" + name)];
+      const worker = readFileSync("scripts/offline-worker.js", "utf8");
+      const config = "const FILES=" + JSON.stringify(files) + ",PICTURES=" + JSON.stringify(Object.values(mappings)) + ";";
+      const html = bundle["index.html"];
+      const version = createHash("sha256").update(config + worker + (html?.type === "asset" ? html.source : "")).digest("hex");
+      this.emitFile({type:"asset", fileName:"sw.js", source:config + "const VERSION=" + JSON.stringify(version) + ";\n" + worker});
+    },
+  };
+}
 import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
@@ -10,6 +31,7 @@ function localBoardApi(mode: string): Plugin {
     const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
     server.middlewares.use((request, response, next) => {
       const url = new URL(request.url ?? "/", "http://localhost");
+      if (url.pathname === "/api/communication-mode") { void handleCommunicationMode(request,response,env); return; }
       if (url.pathname === "/api/board-photo") {
         void handleBoardPhoto(request, response, env).catch(() => {
           if (response.headersSent) return response.end();
@@ -45,9 +67,16 @@ function localBoardApi(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  if(process.env.VERCEL_ENV==="preview"){
+    const origin=new URL(process.env.VITE_SUPABASE_URL||"https://missing.invalid").origin;
+    const digest=createHash("sha256").update(origin).digest("hex");
+    if(origin.endsWith(".invalid") || digest==="28cb0840f183d0318313501a1177669f1aba19d7e6513dc6597a30cd3b24d4e4"){
+      throw Error("Configure um Supabase de homologação isolado no ambiente Preview.");
+    }
+  }
   requirePublicSupabaseKeys({ ...loadEnv(mode, process.cwd(), "VITE_SUPABASE_"), ...process.env });
   return {
-    plugins: [react(), tailwindcss(), localBoardApi(mode)],
+    plugins: [react(), tailwindcss(), localBoardApi(mode), offlineShell()],
     server: {
       port: 5173,
       strictPort: true,

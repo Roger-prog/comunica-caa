@@ -67,8 +67,8 @@ describe("Public information pages", () => {
     expect(workspace).not.toHaveBeenCalled();
   });
 
-  it.each(["/", "/historico"])("keeps the existing guest login guard for %s", (path) => {
-    mount(path);
+  it.each(["/", "/historico","/demonstracao/prancha","/prancha","/configuracoes"])("keeps the existing guest login guard for %s", (path) => {
+    mount(path); expect(screen.queryByText(/Experimentar sem cadastro/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Entrar na minha conta" })).toBeInTheDocument();
     expect(workspace).not.toHaveBeenCalled();
   });

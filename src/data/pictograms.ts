@@ -18,6 +18,7 @@ export interface Pictogram {
   reviewStatus?: "verified" | "pending";
   relatedTerms?: readonly string[];
   privateSpeech?: boolean;
+  hidden?: boolean;
 }
 
 // The original inventory still defines the public audio asset manifest.

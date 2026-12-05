@@ -180,7 +180,7 @@ describe("CommunicationBoard with local neural synthesis", () => {
   });
 
   it("applies the rehydrated voice and rate across a patient switch and a fresh mount", async () => {
-    const first = render(<BoardFixture voiceURI="" rate={1} />);
+    const first = render(<BoardFixture voiceURI={faber} rate={1} />);
     await playButton("Falar Mamãe");
     expect(local.synthesize).toHaveBeenLastCalledWith(photoText, faber, 1, expect.any(AbortSignal));
 

@@ -261,3 +261,57 @@ test('PostgreSQL: exclusão de conta com autenticação recente e preservação 
       [{ name: 'legacy-owner.webp' }]);
   });
 });
+test('Modo Comunicação protege sessão, escrita direta, RPC e recuperação de uso único', async t => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const other='bbbbbbbb-aaaa-4111-8111-111111111111';
+  await fixture(db);
+  await db.exec('create role service_role; alter table auth.users add column encrypted_password text');
+  await db.exec(await readFile(new URL('../migrations/021_communication_mode.sql', import.meta.url), 'utf8'));
+  for(const name of ['022_offline_devices.sql','023_board_capacity.sql'])
+    await db.exec(await readFile(new URL('../migrations/'+name,import.meta.url),'utf8'));
+  const session = async (id) => db.query("select set_config('request.jwt.claims',$1,false)",
+    [JSON.stringify({sub: OWNER, session_id:id})]);
+  await db.query("insert into auth.sessions(id,user_id) values ($1,$2)",[other,OWNER]);
+  const call = async (action, args={}, sid=OWNER) => (await db.query(
+    'select public.caa_mode_service($1,$2,$3) result',[OWNER,sid,{action,origin:'ip',...args}])).rows[0].result;
+  assert.equal((await call('setup',{hash:'first'})).locked,true);
+  assert.equal((await call('setup',{hash:'other'})).error,'stale');
+  assert.equal((await call('status')).locked,true);
+  await session(OWNER);
+  await db.exec('set role authenticated');
+  await assert.rejects(call('exit',{expected:'first'}),/permission denied/);
+  assert.equal((await db.query("update public.criancas set nome='Mudou' returning id")).rows.length,0);
+  await assert.rejects(db.query('select public.reserve_caa_symbol_image($1,true)',[SHARED_CHILD]),/admin/);
+  await db.exec('reset role');
+  assert.equal((await call('exit',{expected:'wrong'})).error,'stale');
+  assert.equal((await call('exit',{expected:'first'},other)).locked,false);
+  assert.equal((await call('status')).locked,true);
+  await session(other);
+  assert.equal((await db.query('select public.caa_admin_allowed() ok')).rows[0].ok,true);
+  const device=(await db.query('select public.offline_enroll($1) id',[SHARED_CHILD])).rows[0].id;
+  assert.equal((await db.query('select public.offline_active($1) ok',[device])).rows[0].ok,true);
+  await db.query('select public.offline_revoke($1)',[device]);
+  assert.equal((await db.query('select public.offline_active($1) ok',[device])).rows[0].ok,false);
+  const send={challenge:'id',digest:'correct'};
+  const verify={...send,grant:'grant'};
+  await call('send',send);
+  assert.equal((await call('send',send)).error,'rate');
+  assert.equal((await call('verify',verify,other)).error,'code');
+  for(let i=0;i<5;i++) assert.equal((await call('verify',{...verify,digest:'bad'})).error,'code');
+  assert.equal((await call('verify',verify)).error,'code');
+  const resend=async()=>{await db.exec("update mode_private.accounts set sent_at=now()-interval '2 minutes'");await call('send',send)};
+  await resend();
+  await db.exec("update mode_private.accounts set expires_at=now()-interval '1 second'");
+  assert.equal((await call('verify',verify)).error,'code');
+  await resend();
+  assert.equal((await call('verify',verify)).error,undefined);
+  assert.equal((await call('verify',verify)).error,'code');
+  const reset={grant:'grant',hash:'second'};
+  assert.equal((await call('reset',reset)).locked,true);
+  assert.equal((await call('reset',reset)).error,'grant');
+  assert.equal((await db.query('select public.caa_admin_allowed() ok')).rows[0].ok,false);
+  assert.equal((await call('exit',{expected:'first'})).error,'stale');
+  assert.equal((await call('exit',{expected:'second'})).locked,false);
+  assert.equal((await call('enter',{expected:'second'})).locked,true);
+});

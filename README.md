@@ -6,7 +6,7 @@ Comunica é um sistema web de Comunicação Aumentativa e Alternativa (CAA). A a
 
 O frontend usa React 19, TypeScript, Vite e Tailwind CSS 4. O Supabase fornece autenticação, banco e armazenamento. As funções em `api/` atendem fotos e pictogramas.
 
-Com Node 24, execute `npm ci`. Para explorar dados de demonstração, use `npm run dev:demo`. Para o ambiente real, configure `.env.local` a partir de `.env.example` e execute `npm run dev`. Use `npm run check` para validar tipos, testes, políticas de acesso e build. Consulte [o guia de publicação](PUBLICAR_SITE.md) para configurar a Vercel.
+Use Node 24.15 ou superior da série 24 e npm ci. Consulte o [guia de homologação](HOMOLOGACAO.md) antes de configurar o ambiente.
 
 ## Prancha de comunicação
 
@@ -50,7 +50,7 @@ Com Node 24, execute `npm ci`. Para explorar dados de demonstração, use `npm r
 
 - Prancha com a frase, os pictogramas e o cadeado de saída.
 - Navegação e menus do responsável ocultos durante o uso.
-- Saída protegida por PIN de 4 a 6 dígitos definido pelo responsável para a sessão, com pausa de 30 segundos após cinco erros consecutivos.
+- Senha própria na entrada e saída, com recuperação por e-mail.
 - Ativação de tela cheia em navegadores compatíveis.
 
 ## Acompanhamento profissional
@@ -74,15 +74,6 @@ Com Node 24, execute `npm ci`. Para explorar dados de demonstração, use `npm r
 - Ajustes com seções de prancha, vínculos, histórico e privacidade e conta. O perfil exclusivamente profissional mantém os ajustes da própria conta.
 - Criação, edição e ocultação de símbolos com legenda e fala próprias, pictogramas pesquisáveis e fotos privadas.
 - Prévia, recorte e compressão das fotos antes de salvar.
-- Demonstração interativa sem cadastro, com registros temporários durante a sessão.
-
-## Acesso de demonstração
-
-- Login simulado com um usuário fictício e campos de acesso opcionais.
-- Sessão mantida ao atualizar a página na mesma aba do navegador.
-- Navegação entre a prancha, evolução, histórico, ajustes e painel profissional.
-- Saída da conta com encerramento da sessão de demonstração e retorno ao login.
-- Perfis e comunicações de exemplo para explorar as funcionalidades.
 
 ## Relatórios e comunicação
 
@@ -100,7 +91,7 @@ O VLibras é opcional e roda em uma área isolada que contém apenas o guia púb
 
 ## Roteiro de validação com usuários
 
-Use a demonstração ou um perfil fictício de homologação. Prepare um símbolo com uma imagem fictícia e uma frase falada de teste para o cenário familiar. Combine com a pessoa o dispositivo e o tipo de acesso que costuma usar. Leia o objetivo da tarefa sem indicar onde os cartões estão. Se a pessoa pedir ajuda, registre em que ponto ofereceu apoio.
+Use um perfil fictício de homologação. Prepare um símbolo com uma imagem fictícia e uma frase falada de teste para o cenário familiar. Combine com a pessoa o dispositivo e o tipo de acesso que costuma usar. Leia o objetivo da tarefa sem indicar onde os cartões estão. Se a pessoa pedir ajuda, registre em que ponto ofereceu apoio.
 
 | Cenário | Tarefa | Resultado a observar |
 | --- | --- | --- |
@@ -116,7 +107,7 @@ Preencha uma linha por tentativa. Use um código de teste sem identificação pe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 
-Repita tarefas com teclado e leitor de tela, em celular e tablet e com um acionador configurado como teclado. Confira o foco ao avançar, voltar, trocar de categoria, abrir o compositor e sair do Modo Comunicação. Em homologação, use o Chrome com credenciais fictícias salvas para conferir as sugestões do campo PIN. Registre somente observações do teste e obtenha a autorização adequada antes de coletar voz, imagens ou dados pessoais.
+Repita tarefas com teclado e leitor de tela, em celular e tablet e com um acionador configurado como teclado. Confira o foco ao avançar, voltar, trocar de categoria, abrir o compositor e sair do Modo Comunicação. Em homologação, use o Chrome com credenciais fictícias salvas para conferir as sugestões do campo de senha do modo. Registre somente observações do teste e obtenha a autorização adequada antes de coletar voz, imagens ou dados pessoais.
 
 O controle por olhar pode ser avaliado no futuro com um dispositivo que acione o cursor do sistema operacional. Comece pelos alvos maiores da prancha e valide navegação, seleção, correção e saída com o equipamento utilizado pela pessoa. [Controle por olhar no Windows](https://support.microsoft.com/en-us/accessibility/windows/eye-control/eye-control-basics-in-windows)
 
@@ -136,13 +127,13 @@ Em um banco atualizado até a migração 017, aplique as migrações 018 a 020 e
 
 Em homologação, use pacientes e contas fictícias de titular, corresponsável e profissional. Confira os acessos pelo site e pelas APIs autenticadas antes e depois de revogar os vínculos. Valide o armazenamento de fotos e áudio no Supabase de teste e repita a exclusão de conta com um paciente compartilhado. Confirme que o sucessor mantém o perfil, os símbolos e o histórico e que os casos sem sucessor seguem para revisão.
 
-Para testar os relatórios, rode `npm run dev:demo` e abra `/demonstracao/profissional`. Informe **02/11/2026** e confira se a data aparece como 2 de novembro no PDF. Exporte os dois modelos. Depois, em homologação, use um paciente fictício com eventos em vários dias. Abra a tabela detalhada, filtre uma mensagem e use a próxima página. Crie uma observação com gravação autorizada, exporte, revogue a permissão sobre áudio e confirme que a observação vinculada sai da próxima exportação. Ative o modo de teste, monte e ouça uma frase e confira que o histórico fica igual. Desative o modo e confirme que a próxima seleção pode ser registrada normalmente. Verifique também os estados de categoria e validação em **Meu perfil e conta**.
+Em homologação, abra os relatórios profissionais. Informe **02/11/2026** e confira se a data aparece como 2 de novembro no PDF. Exporte os dois modelos. Depois, em homologação, use um paciente fictício com eventos em vários dias. Abra a tabela detalhada, filtre uma mensagem e use a próxima página. Crie uma observação com gravação autorizada, exporte, revogue a permissão sobre áudio e confirme que a observação vinculada sai da próxima exportação. Ative o modo de teste, monte e ouça uma frase e confira que o histórico fica igual. Desative o modo e confirme que a próxima seleção pode ser registrada normalmente. Verifique também os estados de categoria e validação em **Meu perfil e conta**.
 
 ## Acesso, prancha e privacidade
 
-Em **Experimentar sem cadastro**, a rota `/demonstracao/prancha` mantém o ambiente de demonstração separado. O exemplo curto da tela de acesso usa palavras públicas fixas e a síntese de voz do navegador, que pode depender da rede. Os pictogramas seguem os créditos em `/creditos`. Verifique os termos CC BY-NC-SA antes de qualquer exploração comercial.
+Consulte os créditos dos pictogramas e os termos CC BY-NC-SA antes de qualquer uso comercial.
 
-A área **Acessibilidade** permite ampliar o texto, elevar o contraste e abrir Libras. Esses ajustes de entrada e a redução de estímulos visuais da prancha duram enquanto o componente estiver aberto. Os ajustes salvos por perfil continuam independentes. A busca reconhece também “quero”, “preciso” e “acabou”. Os cartões mantêm sua fala e posição. **Desfazer remoção** restaura a última edição destrutiva até a próxima edição, sem registrar novas seleções. Em telas baixas a barra acompanha a rolagem para deixar espaço para os cartões.
+A área **Acessibilidade** permite ampliar o texto, elevar o contraste e abrir Libras. Esses ajustes de entrada e a redução de estímulos visuais da prancha duram enquanto o componente estiver aberto. Os ajustes salvos por perfil continuam independentes. A busca reconhece também “quero”, “preciso” e “acabou”. Os cartões mantêm sua fala e posição. **Desfazer** restaura a última edição destrutiva até a próxima edição, sem registrar novas seleções. Em telas baixas a barra acompanha a rolagem para deixar espaço para os cartões.
 
 ### Guia em Libras
 
@@ -158,4 +149,4 @@ Para homologar, abra o guia pelo login, pela página Sobre e pela prancha. Selec
 
 A aplicação já separa o espaço autenticado, relatórios e processamento de voz em módulos. A imagem do cartão agora pode ser reutilizada pelo React quando suas propriedades permanecem iguais. O pacote do espaço de trabalho ainda merece análise em dispositivos modestos.
 
-Não há garantia de abertura completa sem rede. Uma opção futura é manter uma lista explícita de recursos públicos versionados, com licenças verificadas, e testar a primeira abertura sem conexão. Exclua rotas autenticadas, respostas genéricas da API, URLs assinadas, fotos, gravações e histórico de qualquer cache compartilhado. Nesta alteração não foi criado armazenamento persistente adicional.
+A retomada depende de uma primeira abertura online e da conservação do armazenamento pelo navegador. Veja HOMOLOGACAO.md.

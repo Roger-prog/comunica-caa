@@ -93,7 +93,12 @@ function routed(context: AuthContextValue, pathname: string) {
 
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto as unknown as Crypto);
-  localStorage.clear();
+vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
+ const {action,password}=JSON.parse(String(init.body));
+ if(action==="exit"&&password!=="segredo-4826")return Response.json({error:"password"},{status:400});
+ return Response.json({configured:action!=="status",locked:action==="setup"||action==="enter"});
+});
+  window.dispatchEvent(new Event("comunica:forget"));localStorage.clear();
   sessionStorage.clear();
   vi.clearAllMocks();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -124,16 +129,16 @@ describe("App: real account roles and authentication routes", () => {
       const initial = auth();
       const { rerender } = render(routed(initial, "/prancha"));
       fireEvent.click(
-        screen.getByRole("button", { name: "Iniciar modo comunicação" }),
+        await screen.findByRole("button", { name: "Iniciar modo comunicação" }),
       );
-      fireEvent.change(screen.getByLabelText("Novo PIN"), {
-        target: { value: "4826" },
+      fireEvent.change(screen.getByLabelText("Nova senha"), {
+        target: { value: "segredo-4826" },
       });
-      fireEvent.change(screen.getByLabelText("Confirmar PIN"), {
-        target: { value: "4826" },
+      fireEvent.change(screen.getByLabelText("Confirmar senha"), {
+        target: { value: "segredo-4826" },
       });
       fireEvent.click(
-        screen.getByRole("button", { name: "Salvar PIN e iniciar" }),
+        screen.getByRole("button", { name: "Salvar e entrar" }),
       );
       await waitFor(() =>
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -158,7 +163,7 @@ describe("App: real account roles and authentication routes", () => {
           name:
             scenario === "changed-role"
               ? "Pacientes vinculados"
-              : "Que bom ter você aqui.",
+              : "Entrar no Comunica",
         }),
       ).toBeInTheDocument();
       expect(
@@ -192,10 +197,10 @@ describe("App: real account roles and authentication routes", () => {
     },
   );
 
-  it("returns guardians to the board when they enter the professional URL", () => {
+  it("returns guardians to the board when they enter the professional URL", async () => {
     render(routed(auth(), "/profissional"));
     expect(
-      screen.getByRole("heading", { name: "Prancha de comunicação" }),
+      await screen.findByRole("heading", { name: "Prancha de comunicação" }),
     ).toBeInTheDocument();
     const navigation = within(
       screen.getByRole("navigation", { name: "Navegação principal" }),
@@ -247,9 +252,9 @@ describe("App: real account roles and authentication routes", () => {
     expect(screen.getByRole("button", { name: "Excluir minha conta" })).toBeInTheDocument();
   });
 
-  it("opens the same account page for a guardian and does not show patient or professional navigation", () => {
+  it("opens the same account page for a guardian and does not show patient or professional navigation", async () => {
     render(routed(auth(), "/ajustes"));
-    fireEvent.click(screen.getByRole("tab", { name: "Minha conta" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Minha conta" }));
     expect(screen.getByRole("button", { name: "Adicionar perfil de criança" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Excluir minha conta" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Abrir Meu perfil e conta" }));

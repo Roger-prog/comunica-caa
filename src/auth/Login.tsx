@@ -18,7 +18,7 @@ export function Login() {
     signInWithGoogle,
     error: sessionError,
     retrySession,
-    isMock,
+
   } = useAuth();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -27,7 +27,7 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-  const unavailable = !isMock && !supabase;
+  const unavailable = !supabase;
   const displayedError = error ?? (!submitted ? sessionError : null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,7 +36,7 @@ export function Login() {
     setError(null);
     setBusy(true);
     try {
-      await signIn(email, password);
+      await signIn(email.trim(), password);
     } catch (cause) {
       setError(operationError(cause));
     } finally {
@@ -44,7 +44,7 @@ export function Login() {
     }
   }
   async function google() {
-    if (busy || unavailable || isMock) return;
+    if (busy || unavailable) return;
     setSubmitted(true);
     setError(null);
     setBusy(true);
@@ -58,19 +58,10 @@ export function Login() {
   }
   return (
     <AuthLayout
-      title="Que bom ter você aqui."
-      description={
-        isMock
-          ? "Selecione Entrar para explorar a prancha com dados fictícios. Os campos são opcionais."
-          : "Acesse sua conta para continuar."
-      }
+      title="Entrar no Comunica"
+      description="Use o e-mail da sua conta ou entre com o Google."
     >
-      {isMock && (
-        <p className="mb-5 text-sm font-semibold text-brand-600">
-          Acesso de demonstração
-        </p>
-      )}
-      {!isMock && configurationError && (
+      {configurationError && (
         <div className="mb-5">
           <AuthNotice>{configurationError}</AuthNotice>
         </div>
@@ -83,7 +74,6 @@ export function Login() {
       )}
       <form
         onSubmit={submit}
-        noValidate={isMock}
         aria-busy={busy}
         className="space-y-4"
       >
@@ -94,8 +84,8 @@ export function Login() {
             name="email"
             type="email"
             inputMode="email"
-            autoComplete={isMock ? "off" : "email"}
-            required={!isMock}
+            autoComplete="email"
+            required
             maxLength={254}
             value={email}
             onChange={(event) => setEmail(event.target.value)}
@@ -103,7 +93,7 @@ export function Login() {
             className="input-field mt-2"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder={isMock ? "demo@comunica.com" : "voce@exemplo.com"}
+            placeholder="voce@exemplo.com"
           />
         </label>
         <div>
@@ -115,14 +105,13 @@ export function Login() {
               id="auth-password"
               name="password"
               type={showPassword ? "text" : "password"}
-              autoComplete={isMock ? "off" : "current-password"}
-              required={!isMock}
+              autoComplete="current-password"
+              required
               maxLength={128}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={busy}
               className="input-field pr-14"
-              placeholder={isMock ? "Opcional na demonstração" : undefined}
             />
             <button
               type="button"
@@ -140,7 +129,7 @@ export function Login() {
             </button>
           </div>
         </div>
-        {!isMock && (
+        {(
           <div className="text-right">
             <Link
               to="/esqueci-senha"
@@ -167,12 +156,12 @@ export function Login() {
         <SubmitButton
           busy={busy}
           disabled={unavailable}
-          busyLabel={isMock ? "Entrando…" : "Aguarde…"}
+          busyLabel="Aguarde…"
         >
-          {isMock ? "Entrar" : "Entrar na minha conta"}
+          Entrar na minha conta
         </SubmitButton>
       </form>
-      {!isMock && (
+      {(
         <div className="mt-5 space-y-4">
           <GoogleButton
             busy={busy}

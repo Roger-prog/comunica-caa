@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { ImageOff } from "lucide-react";
+import {Heart,HandHelping,MapPin,GlassWater,Milk,Apple,CupSoda,Coffee,Utensils,Home,School,Bus,Hospital,Smile,Frown,Gamepad2,Music,Dog,Sun,Moon,BookOpen,Shirt,Clock,ImageOff} from "lucide-react";
 import type { Pictogram } from "../data/pictograms";
 import type { BoardSettings } from "../lib/patientBoardModel";
 import { PatientPhoto } from "./PatientPhoto";
@@ -20,7 +20,10 @@ export const PictogramPicture = memo(function PictogramPicture({
   }[size] : {
     small: "size-12", regular: "size-16 sm:size-20", large: "size-20 sm:size-24",
   }[size];
-  if (!item.imagePath && !item.imageUrl && !item.symbol) return null;
+  if (!item.imagePath && !item.imageUrl && !item.symbol) {
+    const Icon=({Gosto:Heart,Preciso:HandHelping,Estou:MapPin,Água:GlassWater,Leite:Milk,Maçã:Apple,Suco:CupSoda,Chá:Coffee,Café:Coffee,Comer:Utensils,Casa:Home,Escola:School,Ônibus:Bus,Hospital,Feliz:Smile,Triste:Frown,Jogos:Gamepad2,Música:Music,Cachorro:Dog,Sol:Sun,Noite:Moon,Livro:BookOpen,Roupa:Shirt,Tempo:Clock} as Partial<Record<string,typeof Heart>>)[item.label];
+    return Icon && !(item.label in Object.prototype) ? <span aria-hidden="true" className={pictureSize+" flex items-center justify-center"}><Icon size="75%" strokeWidth={1.7} color="#392650" fill={item.label==="Gosto"?"#ed7996":"none"}/></span> : null;
+  }
   return (
     <span
       aria-hidden="true"

@@ -25,14 +25,26 @@ function boardError(error?: { code?: string } | null) {
   return new Error("Não foi possível salvar a alteração. Confira sua conexão e tente novamente.");
 }
 
+class Denied extends Error {}
+export async function pages<T>(get:(offset:number,end:number)=>PromiseLike<{data:T[]|null;error:unknown}>,signal:AbortSignal){
+  const data:T[]=[];
+  for(;;){
+    signal.throwIfAborted();
+    const page=await get(data.length,data.length+249);
+    if(page.error || !page.data)return {data:[],error:page.error||true};
+    data.push(...page.data);
+    if(page.data.length<250)return {data,error:null};
+  }
+}
 async function fetchPatientBoard(patientId: string, signal: AbortSignal): Promise<PatientBoard> {
   const service = client();
   const [permission, settings, symbols, overrides] = await Promise.all([
     service.rpc("has_caa_board_access", { p_crianca_id: patientId }).abortSignal(signal),
     service.from("caa_board_settings").select("*").eq("crianca_id", patientId).abortSignal(signal).maybeSingle(),
-    service.from("caa_custom_symbols").select("*").eq("crianca_id", patientId).order("created_at").order("id").limit(250).abortSignal(signal),
-    service.from("caa_catalog_overrides").select("*").eq("crianca_id", patientId).order("symbol_id").abortSignal(signal),
+    pages<CustomSymbol>((a,b)=>service.from("caa_custom_symbols").select("*").eq("crianca_id", patientId).order("created_at").order("id").range(a,b).abortSignal(signal),signal),
+    pages<CatalogOverride>((a,b)=>service.from("caa_catalog_overrides").select("*").eq("crianca_id", patientId).order("symbol_id").range(a,b).abortSignal(signal),signal),
   ]);
+  if (permission.data===false || permission.error?.code==="42501") throw new Denied("Acesso revogado.");
   if (permission.error || settings.error || symbols.error || overrides.error) {
     throw new Error("Não foi possível carregar a personalização desta prancha. Confira a conexão.");
   }
@@ -72,7 +84,7 @@ export function usePatientBoard(patientId?: string | null, userId?: string | nul
       if (!controller.signal.aborted) setLoad({ context, status: "ready", board, error: null });
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) {
-        setLoad({ context, status: "error", board: null, error: error instanceof Error ? error.message : "Prancha indisponível." });
+        setLoad(current=>({ context, status: "error", board: !(error instanceof Denied)&&current?.context===context?current.board:null, error: error instanceof Error ? error.message : "Prancha indisponível." }));
       }
     });
     return () => controller.abort();
@@ -80,10 +92,12 @@ export function usePatientBoard(patientId?: string | null, userId?: string | nul
 
   useEffect(() => {
     if (!context) return;
-    const refresh = () => { if (document.visibilityState !== "hidden") reload(); };
+    const refresh = () => { if (navigator.onLine && document.visibilityState !== "hidden") reload(); };
+    window.addEventListener("online",refresh);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      window.removeEventListener("online",refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -96,7 +110,7 @@ export function usePatientBoard(patientId?: string | null, userId?: string | nul
 
 export async function saveBoardSettings(patientId: string, settings: BoardSettings, version: number) {
   const normalized = normalizeBoardSettings(settings);
-  if (new TextEncoder().encode(JSON.stringify(normalized)).length > 14000) {
+  if (new TextEncoder().encode(JSON.stringify(normalized)).length > 180000) {
     throw new Error("Há muitas preferências de ordenação. Remova algumas e tente novamente.");
   }
   const { data, error } = await client().rpc("save_caa_board_settings", {

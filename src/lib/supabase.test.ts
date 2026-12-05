@@ -73,24 +73,14 @@ describe("Supabase client: public environment configuration and demo isolation",
     ).rejects.toMatchObject({ code: "session_changed" });
     expect(network).not.toHaveBeenCalled();
   });
-  it("never creates a Supabase client in demo mode even with valid configuration", async () => {
+  it("never enables simulated authentication through build mode and isolates tab tokens", async () => {
     vi.stubEnv("MODE", "demo");
-    const { supabase, configurationError } = await import("./supabase");
-
-    expect(supabase).toBeNull();
-    expect(configurationError).toBeNull();
-    expect(client.createClient).not.toHaveBeenCalled();
-  });
-
-  it("does not require or expose Supabase configuration errors for the demo", async () => {
-    vi.stubEnv("MODE", "demo");
-    vi.stubEnv("VITE_SUPABASE_URL", "");
-    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "");
-    const { supabase, configurationError } = await import("./supabase");
-
-    expect(supabase).toBeNull();
-    expect(configurationError).toBeNull();
-    expect(client.createClient).not.toHaveBeenCalled();
+    await import("./supabase");
+    const { storage } = client.createClient.mock.calls[0][2].auth;
+    storage.setItem("test-token", "synthetic");
+    expect(sessionStorage.getItem("test-token")).toBe("synthetic");
+    expect(localStorage.getItem("test-token")).toBeNull();
+    storage.removeItem("test-token");
   });
 
   it("creates the real-mode client in production with valid public configuration", async () => {
@@ -107,7 +97,7 @@ describe("Supabase client: public environment configuration and demo isolation",
           persistSession: true,
           autoRefreshToken: true,
           flowType: "pkce",
-          storageKey: "comunica-react-auth",
+          storageKey: expect.stringMatching(/^comunica-react-auth-/),
         }),
         global: { fetch: expect.any(Function) },
       }),

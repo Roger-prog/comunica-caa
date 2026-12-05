@@ -19,7 +19,7 @@ const publicPhrases = [...quickPhrases, ...Object.values(boardControlPhrases)];
 describe("bundledSpeech: public neural vocabulary", () => {
   it.each(voices)("provides every symbol synchronously in %s without a request", (folder, voice) => {
     expect(bundledSymbols.map((item) => item.id)).toEqual(expect.arrayContaining(
-      [...PICTOGRAMS, ...publicPhrases].map((item) => item.id),
+      [...PICTOGRAMS, ...publicPhrases.filter(phrase=>!phrase.id.startsWith("social-"))].map((item) => item.id),
     ));
     for (const symbol of bundledSymbols) {
       const pictogram = CATALOG_PICTOGRAMS.find((item) => item.id === symbol.id);

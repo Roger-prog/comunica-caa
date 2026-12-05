@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 330" fill="none">
+<title>Duas pessoas conversando com uma prancha de comunicação</title>
+<path fill="#e9dffc" d="M28 276C-9 198 55 94 164 112c74 13 79-89 176-82 104 7 58 95 129 121 56 20 84 72 60 125Z"/>
+<ellipse cx="277" cy="281" rx="256" ry="14" fill="#d6c6ed"/>
+<g stroke="#36234f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path fill="#35254e" d="M74 184c-49-10-40-70-13-73-6-34 27-60 53-44 21-23 64-1 55 25 34 13 28 50 6 60l-21 41Z"/>
+<path fill="#f1b649" d="M48 275q5-86 59-95l41-5q45 10 56 100Z"/>
+<path fill="#a9583e" d="M104 181l7-63 39-27 18 13 4 23 10 13-10 5q-1 24-28 22l1 14q-19 23-41 0Z"/>
+<path fill="#35254e" stroke="none" d="M94 142q37-14 46-47l-15-6-36 30Z"/>
+<path d="M146 118q6-5 12-1m-5 10v3m6 19q4 4 11 1m-59-13q-14-13-15 1 0 10 12 10"/>
+<circle cx="103" cy="151" r="6" fill="#fff0b0" stroke-width="2"/>
+<path fill="#7152b3" d="M354 274q7-80 54-101h46q52 12 60 101Z"/>
+<path fill="#f6bd91" d="M445 173l-5-56-51-16-6 30-10 14 10 4q1 21 25 21l1 10q20 15 36-7Z"/>
+<path fill="#372751" d="M442 152q32-17 24-48-3-22-25-23-20-27-53-4-28 0-23 22 2 17 46 8l12 31 12-1Z"/>
+<path d="M390 123q6-5 12 0m-8 8v3m-10 20q7 2 12-3m31-15q11-14 15-2 2 10-10 12"/>
+<path fill="#f6bd91" d="M410 232l-49 15-29-21-14 4 19 37 19 7h64"/>
+<path fill="#7152b3" d="M470 217l-19 57h-56l-8-37 42-14 3-15"/>
+<path fill="#a9583e" d="M131 236l62 8 38-28 12 7-18 41-16 11h-80"/>
+<path fill="#f1b649" d="M87 215l21 60h61l9-36-49-9-5-18"/>
+<path fill="#4d3871" d="M202 274l16-87q1-7 9-7h113q8 0 6 9l-16 85Z"/>
+<path fill="white" stroke="none" d="M217 261l12-69h104l-12 69Z"/>
+<path d="M36 276h487"/>
+</g>
+<g transform="matrix(1 0 -.17 1 234 199)">
+<rect width="25" height="23" rx="4" fill="#ffd46d"/><rect x="31" width="25" height="23" rx="4" fill="#9cd6b5"/><rect x="62" width="25" height="23" rx="4" fill="#eeaaba"/>
+<rect y="29" width="25" height="23" rx="4" fill="#a5cfee"/><rect x="31" y="29" width="25" height="23" rx="4" fill="#d1bcf5"/><rect x="62" y="29" width="25" height="23" rx="4" fill="#ffd46d"/>
+<path d="M8 17q4-5 9 0M39 13l4 3 6-9M69 40h12m-6-6v12M7 43l6-7 6 7M38 40h11" stroke="#392757" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="9" r="3" fill="#392757"/><circle cx="75" cy="12" r="5" fill="#392757"/></g>
+<path fill="#65409d" d="M195 25h80q19 0 19 19v35q0 18-19 18h-39l-27 22 4-22h-18q-19 0-19-18V44q0-19 19-19Z"/>
+<path stroke="white" stroke-width="6" stroke-linecap="round" d="M210 57v9m12-19v29m13-39v49m13-39v29m12-19v9"/>
+<path fill="#fff" stroke="#573886" stroke-width="3" d="M310 84h34q15 0 15 15v19q0 13-12 15l3 14-20-14h-20q-14 0-14-14V98q0-14 14-14Z"/>
+<path fill="#c44168" d="M327 122l-12-12c-9-11 6-19 12-9 7-10 21-2 12 9Z"/>
+</svg>

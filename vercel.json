@@ -5,6 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/((?!api(?:/|$)|vlibras\\.html$).*)", "destination": "/index.html" }],
   "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
     {
       "source": "/((?!vlibras\\.html$).*)",
       "headers": [

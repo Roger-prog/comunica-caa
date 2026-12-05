@@ -10,10 +10,11 @@ export function applyPatientBoard(board: PatientBoard | null, includeHidden = fa
     return id ? { ...item, arasaacId: id, imageUrl: getArasaacImageUrl(id), source: "arasaac" as const }
       : item;
   });
-  const custom: Pictogram[] = board.symbols.filter((item) => includeHidden || !item.hidden).map((item) => {
+  const custom: Pictogram[] = board.symbols.map((item) => {
     const categories = item.categories.map(getCategoryLabel);
     return {
       id: item.id,
+      hidden: !includeHidden && item.hidden,
       label: item.label,
       spokenText: item.speech_text,
       category: categories[0] ?? "Meus símbolos",

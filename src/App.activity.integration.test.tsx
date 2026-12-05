@@ -76,6 +76,7 @@ function connect({ twoPatients = false, professionalBoardAccess = false, sharedR
     arasaac_id: 123, image_path: null, source: "arasaac", hidden: false, version: 1,
     created_at: patient.created_at, updated_at: patient.updated_at,
   } : undefined;
+  let locked=false;
   const api: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url, origin);
     const name = url.pathname.split("/").at(-1);
@@ -91,6 +92,11 @@ function connect({ twoPatients = false, professionalBoardAccess = false, sharedR
     const rows = (values: object[]) => json(headers.get("Accept")?.includes("vnd.pgrst.object")
       ? values[0] ?? null : values);
 
+    if(name==="communication-mode"){
+      if(body.action==="setup"||body.action==="enter")locked=true;
+      if(body.action==="exit")locked=false;
+      return json({configured:locked,locked});
+    }
     if (url.pathname === "/api/arasaac-search") return json([{ id: 123, labels: ["gato"] }]);
     if (name === "token") return json(sessions.find((session) => session.user.email === body.email));
     if (name === "logout") return new Response(null, { status: 204 });
@@ -236,6 +242,7 @@ async function createTestSymbol(label: string, speechText: string) {
 }
 
 afterEach(async () => {
+  window.dispatchEvent(new Event("comunica:forget"));
   fixture.speak.mockClear();
   cleanup();
   await fixture.client?.auth.stopAutoRefresh();
@@ -439,7 +446,7 @@ it("plays a symbol created by an authorized professional using the patient's pre
   }));
 }, 20_000);
 
-it("tests custom symbols and playback without changing real records and resumes capture with an empty phrase", async () => {
+it("tests custom symbols and playback without changing real records and resumes capture with the original phrase", async () => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const events = connect({ withTestSymbol: true });
@@ -470,7 +477,8 @@ it("tests custom symbols and playback without changing real records and resumes 
   fireEvent.click(screen.getByRole("button", { name: "Desativar modo de teste" }));
   testStart?.();
   expect(screen.queryByText(/^Modo de teste ativo\./)).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button",{name:"Limpar frase"}));
   fireEvent.click(screen.getByRole("button", { name: "Falar Mais" }));
   fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
   await waitFor(() => expect(events).toHaveLength(3));
@@ -521,9 +529,9 @@ it("keeps the test mode active inside the child lock and hides the adult toggle"
   await signIn("responsavel@example.test");
   fireEvent.click(await screen.findByRole("button", { name: "Ativar modo de teste" }));
   fireEvent.click(screen.getByRole("button", { name: "Iniciar modo comunicação" }));
-  fireEvent.change(screen.getByLabelText("Novo PIN"), { target: { value: "4826" } });
-  fireEvent.change(screen.getByLabelText("Confirmar PIN"), { target: { value: "4826" } });
-  fireEvent.click(screen.getByRole("button", { name: "Salvar PIN e iniciar" }));
+  fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "segredo-4826" } });
+  fireEvent.change(screen.getByLabelText("Confirmar senha"), { target: { value: "segredo-4826" } });
+  fireEvent.click(screen.getByRole("button", { name: "Salvar e entrar" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   expect(screen.getByRole("button", { name: "Sair do modo comunicação" })).toBeVisible();
   expect(screen.getByText(/^Modo de teste ativo\./)).toBeVisible();

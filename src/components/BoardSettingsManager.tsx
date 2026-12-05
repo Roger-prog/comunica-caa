@@ -1,7 +1,9 @@
+import {changeLayout} from "../lib/patientBoardModel";
+import {LanguageSettings} from "./LanguageSettings"; import {vocabulary,homeIdsFor} from "../data/coreVocabulary";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Volume2 } from "lucide-react";
 import {
-  DEFAULT_HOME_SYMBOL_IDS,
+
   getBoardCategoryOptions,
   searchPictograms,
   toCategoryId,
@@ -10,7 +12,7 @@ import {
 import { useSpeech } from "../hooks/useSpeech";
 import { applyPatientBoard } from "../lib/boardPresentation";
 import { saveBoardSettings } from "../lib/patientBoard";
-import { DEFAULT_LOCAL_NEURAL_VOICE, LOCAL_NEURAL_VOICES } from "../lib/localNeuralVoices";
+import { LOCAL_NEURAL_VOICES } from "../lib/localNeuralVoices";
 import { SpeechFeedback } from "./SpeechFeedback";
 import { LOCAL_SPEECH_VOICE } from "../lib/speechEngine";
 import {
@@ -26,6 +28,7 @@ import { ArasaacPicker } from "./ArasaacPicker";
 import { CategoryPicture } from "./CategoryPicture";
 
 const sections = [
+  {id:"language",label:"Pranchas e linguagem"},
   { id: "appearance", label: "Aparência" },
   { id: "voice", label: "Voz" },
   { id: "organization", label: "Organização" },
@@ -81,7 +84,7 @@ function MoveButtons({ index, count, onMove, label }: {
 function PageSizeSetting({ value, onChange }: { value: number; onChange: (count: number) => void }) {
   return <Setting title="Cartões por página">
     <select className="input-field" value={value} onChange={(event) => onChange(Number(event.target.value))}>
-      {Array.from({ length: 33 }, (_, index) => index + 4).map((count) => <option key={count} value={count}>{count} cartões</option>)}
+      {Array.from({ length: 61 }, (_, index) => index + 4).map((count) => <option key={count} value={count}>{count} cartões</option>)}
     </select>
   </Setting>;
 }
@@ -93,7 +96,7 @@ function AppearanceSettings({ draft, set }: { draft: BoardSettings; set: ChangeS
   return <div className="grid min-w-0 gap-3 sm:grid-cols-2">
     <Setting title="Cartões por linha">
       <select className="input-field" value={draft.columns} onChange={(event) => set("columns", Number(event.target.value))}>
-        {[2, 3, 4, 5, 6].map((count) => <option key={count} value={count}>{count} cartões</option>)}
+        {[2, 3, 4, 5, 6, 7, 8].map((count) => <option key={count} value={count}>{count} cartões</option>)}
       </select>
     </Setting>
     <PageSizeSetting value={draft.pageSize} onChange={(count) => set("pageSize", count)} />
@@ -142,7 +145,8 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-2">
       <Setting title="Voz da prancha">
-        <select className="input-field" value={draft.voiceURI || DEFAULT_LOCAL_NEURAL_VOICE} onChange={(event) => set("voiceURI", event.target.value)}>
+        <select className="input-field" value={draft.voiceURI || ""} onChange={(event) => set("voiceURI", event.target.value)}>
+          <option value="">Automática (prioriza voz local)</option>
           <optgroup label="Vozes neurais no dispositivo">
             {LOCAL_NEURAL_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}</option>)}
           </optgroup>
@@ -164,7 +168,7 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
     </p>
     <button type="button" className="button-secondary" disabled={!speech.supported} onClick={() => {
       if (speech.speaking) speech.stop();
-      else speech.speak("Olá", { voiceURI: draft.voiceURI, rate: draft.rate, offlineOnly: true });
+      else speech.speak("Olá", { voiceURI: draft.voiceURI, rate: draft.rate, ...(draft.volume===1?{}:{volume:draft.volume}), offlineOnly: true });
     }}>
       <Volume2 size={18} aria-hidden="true" /> {speech.speaking ? "Parar prévia da voz" : "Ouvir prévia da voz"}
     </button>
@@ -355,7 +359,7 @@ function HomeSettings({ draft, set, catalog }: {
   const cancelReset = useRef<HTMLButtonElement>(null);
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const confirmationHeading = useId();
-  const homeIds = draft.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS;
+  const homeIds = homeIdsFor(draft);
   const catalogById = useMemo(() => new Map(catalog.map((symbol) => [symbol.id, symbol])), [catalog]);
   const home = homeIds.flatMap((id) => {
     const symbol = catalogById.get(id);
@@ -494,7 +498,7 @@ export function BoardSettingsManager({ data, patientId, onChange, onShowHiddenSy
   const [invalidPhraseId, setInvalidPhraseId] = useState<string | null>(null);
   const activeHeading = useId();
   const panelId = useId();
-  const catalog = useMemo(() => applyPatientBoard(data), [data]);
+  const catalog = useMemo(() => vocabulary(applyPatientBoard(data),draft), [data,draft]);
   const stale = data.settingsVersion > baseVersion;
 
   useEffect(() => {
@@ -504,7 +508,7 @@ export function BoardSettingsManager({ data, patientId, onChange, onShowHiddenSy
   }, [stale, dirty, pending, data.settings, data.settingsVersion]);
 
   function set<K extends keyof BoardSettings>(key: K, value: BoardSettings[K]) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft(current=>changeLayout(current,{...current,[key]:value}));
     setDirty(true);
     setFeedback(null);
     if (key === "quickPhrases") setInvalidPhraseId(null);
@@ -547,6 +551,7 @@ export function BoardSettingsManager({ data, patientId, onChange, onShowHiddenSy
     <fieldset disabled={pending} aria-busy={pending} className="min-w-0">
       <section id={panelId} aria-labelledby={activeHeading} className="space-y-3">
         <h3 id={activeHeading} className="font-semibold">{sections.find(({ id }) => id === active)?.label}</h3>
+        {active==="language" && <LanguageSettings draft={draft} catalog={catalog} change={next=>{setDraft(next);setDirty(true);setFeedback(null)}}/>}
         {active === "appearance" && <AppearanceSettings draft={draft} set={set} />}
         {active === "voice" && visible && <VoiceSettings draft={draft} set={set} />}
         {active === "organization" && <OrganizationSettings draft={draft} set={set} catalog={catalog}

@@ -1,4 +1,3 @@
-import { DemoBoard } from "./DemoBoard";
 import type { ReactNode } from "react";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -73,11 +72,11 @@ export function AboutPage() {
           <Link to="/login" className="button-secondary">Acessar o Comunica</Link>
         </div>
         </div>
-        <DemoBoard />
+        <img src="/conversa.svg" width="560" height="330" alt="" />
       </section>
       <section className="mt-10 space-y-3">
         <h2 className="text-3xl">Cores que ajudam a montar frases</h2>
-        <p>No exemplo, pessoas em amarelo, ações em verde, coisas em laranja, adjetivos em azul e expressões sociais em rosa. Na prancha acima, experimente formar “Eu quero água gelada, por favor”.</p>
+        <p>As cores ajudam a localizar palavras. Combine símbolos de diferentes grupos para expressar uma ideia, como “Eu quero água”.</p>
       </section>
       <section className="mt-10 space-y-3"><h2 className="text-3xl">Rede de apoio</h2>
         <p>O responsável organiza os símbolos do dia a dia. O profissional vinculado acompanha o uso da prancha e gera relatórios.</p>
@@ -182,7 +181,7 @@ export function PrivacyPage() {
           <p>
             A personalização por paciente inclui preferências da prancha,
             símbolos próprios, frases faladas e, quando autorizadas, fotografias.
-            Os ajustes gerais da demonstração ficam no navegador. Informações
+            Em aparelhos pessoais autorizados, cópias protegidas da prancha podem permanecer neste dispositivo. Informações
             de sessão permitem manter o acesso e recuperar a senha.
           </p>
           <p>

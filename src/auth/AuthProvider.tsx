@@ -1,3 +1,4 @@
+import {forgetDevice} from "../offline/session";
 import {
   useCallback,
   useEffect,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { configurationError, supabase } from "../lib/supabase";
-import { isMockAuthMode } from "./authMode";
 import { isAccountRole, type AccountRole, type AuthUser } from "./authTypes";
 import type { Profession } from "./ProfessionalFields";
 import { withPasswordUpdateToken } from "./passwordMutation";
@@ -24,15 +24,13 @@ export type { AccountRole, AuthUser } from "./authTypes";
 import { AuthContext, type AuthContextValue, type SignUpResult } from "./AuthContext";
 export { AuthContext, useAuth, type AuthContextValue } from "./AuthContext";
 
-import { MockAuthProvider } from "./MockAuthProvider";
 import { authErrorMessage } from "./authErrorMessage";
-export { MOCK_AUTH_STORAGE_KEY, MOCK_USER } from "./MockAuthProvider";
 export { authErrorMessage } from "./authErrorMessage";
 
 // Subscribe during module evaluation: URL recovery can complete before React
 // mounts. This observer records only the SDK event and never calls auth methods.
 const earlyRecoverySubscription =
-  !isMockAuthMode() && supabase
+  supabase
     ? supabase.auth.onAuthStateChange((event, nextSession) => {
         if (event === "PASSWORD_RECOVERY" && nextSession)
           recordRecoverySession(nextSession);
@@ -74,7 +72,7 @@ async function fetchCanonicalUser(
     throw new DOMException("Operação cancelada.", "AbortError");
   if (
     verified.error ||
-    !verified.data.user ||
+    !verified.data.user || verified.data.user.is_anonymous ||
     verified.data.user.id !== session.user.id
   )
     throw new Error("Não foi possível verificar sua sessão. Entre novamente.");
@@ -129,7 +127,7 @@ type ProfileState = {
   error: string | null;
 };
 
-function RealAuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const sessionRef = useRef<Session | null>(null);
   const [restoring, setRestoring] = useState(Boolean(supabase));
@@ -154,6 +152,10 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
     : "";
 
   const acceptSession = useCallback((nextSession: Session | null) => {
+    if (nextSession?.user.is_anonymous) {
+      nextSession = null;
+      void supabase?.auth.signOut({scope:"local"}).catch(() => undefined);
+    }
     sessionRef.current = nextSession;
     setSession(nextSession);
     setRecoveryUntil(
@@ -512,6 +514,7 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await client.auth.signOut({ scope: "local" });
       if (error) throw error;
+      forgetDevice();
       clearRecoverySession();
       if (mounted.current) {
         authRevision.current++;
@@ -570,12 +573,4 @@ function RealAuthProvider({ children }: { children: ReactNode }) {
     ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function AuthProvider({ children }: { children: ReactNode }) {
-  return isMockAuthMode() ? (
-    <MockAuthProvider>{children}</MockAuthProvider>
-  ) : (
-    <RealAuthProvider>{children}</RealAuthProvider>
-  );
 }

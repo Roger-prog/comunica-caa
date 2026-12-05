@@ -1,6 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { isMockAuthMode } from "../auth/authMode";
 import { assertPasswordUpdateToken } from "../auth/passwordMutation";
 import { isSupabasePublicKey } from "./supabaseKeys";
 
@@ -81,10 +80,7 @@ function initializeSupabase() {
     anonKeyDefined: Boolean(anonKey),
     keySource,
   });
-  if (isMockAuthMode()) {
-    if (import.meta.env.DEV) console.log(`${prefix} Inicialização`, { status: "demo_mode" });
-    return { client: null, error: null };
-  }
+
   try {
     const failure = validateConfiguration();
     if (failure) {
@@ -93,13 +89,24 @@ function initializeSupabase() {
       });
       return { client: null, error: failure.message };
     }
+    // Isolate SDK broadcasts and credentials by tab. Only PKCE must survive
+    // opening a confirmation or recovery link in another tab of the same browser.
+    const tab = sessionStorage.getItem("comunica-tab") || crypto.randomUUID();
+    sessionStorage.setItem("comunica-tab", tab);
+    const verifier = "comunica-react-auth-code-verifier";
+    const storage = {
+      getItem: (key: string) => key.endsWith("-code-verifier") ? localStorage.getItem(verifier) : sessionStorage.getItem(key),
+      setItem: (key: string, value: string) => key.endsWith("-code-verifier") ? localStorage.setItem(verifier, value) : sessionStorage.setItem(key, value),
+      removeItem: (key: string) => key.endsWith("-code-verifier") ? localStorage.removeItem(verifier) : sessionStorage.removeItem(key),
+    };
     const client = createClient<Database>(url, key, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
         flowType: "pkce",
-        storageKey: "comunica-react-auth",
+        storageKey: "comunica-react-auth-" + tab,
+        storage,
       },
       global: { fetch: fetchWithTimeout },
     });

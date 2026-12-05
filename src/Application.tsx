@@ -1,3 +1,4 @@
+import {Continuity} from "./offline/Continuity";
 import { createContext, useContext, Suspense, useEffect } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Login } from "./auth/Login";
@@ -33,7 +34,7 @@ function Workspace(props: React.ComponentProps<WorkspaceComponent>) {
 
 export function Application({ workspace }: { workspace: WorkspaceComponent }) {
   const { user, session, isMock } = useAuth();
-  return <WorkspaceContext.Provider value={workspace}><Suspense fallback={<SessionPending />}><AppRoutes key={(isMock ? user?.id : session?.user.id) ?? "public"} /></Suspense></WorkspaceContext.Provider>;
+  return <WorkspaceContext.Provider value={workspace}><Suspense fallback={<SessionPending />}><Continuity><AppRoutes key={(isMock ? user?.id : session?.user.id) ?? "public"} /></Continuity></Suspense></WorkspaceContext.Provider>;
 }
 
 function SessionPending() {
@@ -68,31 +69,19 @@ function HomeRedirect() {
 }
 
 function AppRoutes() {
-  const { user, session, isMock, loading } = useAuth();
-  const childModeState = useChildMode();
+  const { user, session,isRecovery } = useAuth();
+  const childModeState = useChildMode(session?.access_token, !isRecovery && user?.role === "responsavel");
   const location = useLocation();
   const routeTo = useNavigate();
-  const authenticatedIdentity = isMock ? Boolean(user) : Boolean(session);
-  const lockedPath = authenticatedIdentity
-    ? "/prancha"
-    : "/demonstracao/prancha";
-  // A child lock must never override a lost session or a changed account role.
-  const canKeepChildLock =
-    !authenticatedIdentity ||
-    isMock ||
-    loading ||
-    Boolean(user?.emailConfirmed && user.role === "responsavel");
-  const childMode = {
-    ...childModeState,
-    isChildMode: childModeState.isChildMode && canKeepChildLock,
-  };
-
+  const lockedPath = "/prancha";
+  const childMode = childModeState;
   useEffect(() => {
-    if (childMode.isChildMode && location.pathname !== lockedPath) {
+    if (!childMode.checking && childMode.isChildMode && location.pathname !== lockedPath) {
       routeTo(lockedPath, { replace: true });
     }
-  }, [childMode.isChildMode, location.pathname, lockedPath, routeTo]);
+  }, [childMode.checking, childMode.isChildMode, location.pathname, lockedPath, routeTo]);
 
+  if (location.pathname!=="/redefinir-senha" && childMode.checking && !isRecovery && user?.role === "responsavel") return <SessionPending />;
   return (
     <Routes location={childMode.isChildMode ? lockedPath : location}>
       <Route path="/" element={<HomeRedirect />} />
@@ -106,10 +95,6 @@ function AppRoutes() {
       <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/confirmar-email" element={<EmailConfirmation />} />
       <Route path="/completar-perfil" element={<OnboardingRoute />} />
-      <Route
-        path="/demonstracao/*"
-        element={<PublicPreviewRoute childMode={childMode} />}
-      />
       <Route element={<PrivateRoute />}>
         <Route path="/*" element={<DashboardRoute childMode={childMode} />} />
       </Route>
@@ -159,22 +144,7 @@ function AuthenticatedWorkspace({ childMode }: { childMode: ChildModeState }) {
     <Workspace
       key={`${user!.id}:${user!.role}`}
       preview={isMock}
-      publicPreview={false}
       childMode={childMode}
     />
   );
-}
-
-function PublicPreviewRoute({ childMode }: { childMode: ChildModeState }) {
-  const { user, loading, isRecovery } = useAuth();
-  if (loading) return <SessionPending />;
-  if (isRecovery) return <Navigate to="/redefinir-senha" replace />;
-  if (user)
-    return (
-      <Navigate
-        to={user.emailConfirmed ? homeForRole(user.role) : "/confirmar-email"}
-        replace
-      />
-    );
-  return <Workspace preview publicPreview childMode={childMode} />;
 }

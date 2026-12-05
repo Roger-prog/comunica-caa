@@ -267,7 +267,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(props.onSelect).toHaveBeenCalledTimes(3);
     expect(props.onPlayback).toHaveBeenCalledTimes(2);
     expect(props.speech.speak).toHaveBeenCalledTimes(2);
-    fireEvent.click(screen.getByRole("button", { name: "Desfazer remoção" }));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
     expect(within(sentence).getAllByText("Água")).toHaveLength(2);
     expect(play).toBeEnabled();
     expect(props.onSelect).toHaveBeenCalledTimes(3);
@@ -500,21 +500,21 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(screen.queryByRole("button", { name: /^Remover Água/ })).not.toBeInTheDocument();
   });
 
-  it("reúne todas as áreas dentro de Categorias e deixa somente três controles com pictograma e texto", () => {
+  it("reúne todas as áreas dentro de Categorias e mantém o acesso direto às categorias", () => {
     const { props } = fixture();
     render(<CommunicationBoard {...props} />);
     expect(screen.queryByRole("group", { name: "Áreas da prancha" })).not.toBeInTheDocument();
     const dock = screen.getByRole("group", { name: "Controles da prancha" });
     const controls = within(dock);
-    expect(controls.getAllByRole("button")).toHaveLength(3);
+    expect(controls.getAllByRole("button")).toHaveLength(2);
     expect(controls.getAllByRole("button")[0].closest(".kid-main")).not.toBeNull();
     expect(dock).toHaveClass("kid-dock");
-    for (const name of ["Voltar a página", "Ops, remover último", "Categorias"]) {
+    for (const name of ["Voltar a página", "Ops, remover último"]) {
       const button = controls.getByRole("button", { name });
       expect(button.querySelector("svg")).not.toBeNull();
       expect(button.textContent?.trim()).not.toBe("");
     }
-    fireEvent.click(controls.getByRole("button", { name: "Categorias" }));
+    fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
     expect(screen.getByRole("group", { name: "Categorias disponíveis" })).toBeInTheDocument();
     const areas = within(screen.getByRole("group", { name: "Áreas da prancha" }));
     expect(areas.getAllByRole("button")).toHaveLength(7);
@@ -721,5 +721,42 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     rerender(<CommunicationBoard {...props} isChildMode />);
     expect(screen.queryByRole("button", { name: "Ativar Libras" })).not.toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Sim")).toBeInTheDocument();
+  });
+});
+
+describe("Prancha contextual", () => {
+  const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  it("compõe sem inserir pastas, salva voluntariamente e mantém a frase durante modelagem", async () => {
+    const { props } = fixture();
+    const save = vi.fn().mockResolvedValue(undefined);
+    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={DEFAULT_BOARD_SETTINGS} onSavePhrase={save} />);
+    ["Falar Eu", "Falar Quero", "Bebidas", "Falar Água", "Ouvir frase"].forEach(tap);
+    expect(props.speech.speak).toHaveBeenLastCalledWith("Eu quero água", expect.anything());
+    tap("Salvar frase");
+    await waitFor(() => expect(save).toHaveBeenCalledWith("Eu quero água"));
+    tap("Modelar");
+    tap("Falar Eu");
+    tap("Encerrar modelagem");
+    tap("Ouvir frase");
+    expect(props.speech.speak).toHaveBeenLastCalledWith("Eu quero água", expect.anything());
+    expect(props.onSelect).toHaveBeenCalledTimes(3);
+  });
+  it("oferece contexto manual, teclado e preserva a frase ao remontar o perfil", () => {
+    const { props } = fixture();
+    const board = <CommunicationBoard {...props} continuityKey="conta/perfil" catalog={CATALOG_PICTOGRAMS}
+      settings={{ ...DEFAULT_BOARD_SETTINGS, contextMode: "manual" }} />;
+    const first = render(board);
+    tap("Falar Quero");
+    tap("Sugestões");
+    tap("Bebidas");
+    tap("Teclado");
+    tap("ç");
+    tap("Adicionar texto");
+    first.unmount();
+    render(board);
+    tap("Ouvir frase");
+    expect(props.speech.speak).toHaveBeenLastCalledWith("Quero ç", expect.anything());
+    act(() => window.dispatchEvent(new Event("comunica:forget")));
+    expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
   });
 });

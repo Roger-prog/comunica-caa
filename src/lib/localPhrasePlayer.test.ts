@@ -64,7 +64,7 @@ describe("localPhraseCache", () => {
   it("assembles trimmed words in order, including repetitions, as a synchronous cached WAV", async () => {
     decode.mockImplementation(async (bytes) => {
       const value = new Uint8Array(bytes)[0] === 1 ? 0.5 : -0.25;
-      return pcm([...new Array(200).fill(0), ...new Array(100).fill(value), ...new Array(200).fill(0)]);
+      return pcm([...Array.from({length:200},()=>0), ...Array.from({length:100},()=>value), ...Array.from({length:200},()=>0)]);
     });
     const value = cache();
     const a = clip("Francisca:Água", 1);
@@ -147,16 +147,16 @@ describe("localPhraseCache", () => {
     decode.mockResolvedValue(pcm([0, 0, 0]));
     await expect(value.prepare([clip("silent")])).rejects.toThrow("silent_local_audio");
     await expect(value.prepare([])).rejects.toThrow("invalid_local_phrase");
-    await expect(value.prepare(new Array(13).fill(a))).rejects.toThrow("invalid_local_phrase");
+    await expect(value.prepare(Array.from({length:13},()=>a))).rejects.toThrow("invalid_local_phrase");
     expect(value.get([])).toBeUndefined();
   });
 
   it("bounds joined duration and WAV bytes before allocating the output", async () => {
     const value = cache();
     decode.mockResolvedValue(pcm(new Float32Array(4000).fill(0.2), 1000));
-    await expect(value.prepare(new Array(12).fill(clip("long")))).rejects.toThrow("local_phrase_too_large");
+    await expect(value.prepare(Array.from({length:12},()=>clip("long")))).rejects.toThrow("local_phrase_too_large");
     decode.mockResolvedValue(pcm(new Float32Array(6 * 96000).fill(0.2), 96000));
-    await expect(value.prepare(new Array(4).fill(clip("large")))).rejects.toThrow("local_phrase_too_large");
+    await expect(value.prepare(Array.from({length:4},()=>clip("large")))).rejects.toThrow("local_phrase_too_large");
   });
 
   it("evicts phrase WAVs by least recent use at the entry limit", async () => {

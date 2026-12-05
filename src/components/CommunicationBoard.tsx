@@ -1,13 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  Camera, Check, Droplets, House, LayoutGrid, LockKeyhole,
+  ArrowLeft, ArrowRight, Keyboard, BookOpen, FolderOpen, Camera, Check, Droplets, House, LayoutGrid, LockKeyhole,
   MessageCircle, Plus, Pointer, Search, Sparkles, Square, Star, Stethoscope, Trash2, Volume2, X,
   type LucideIcon,
 } from "lucide-react";
 import {
   CATALOG_CATEGORIES,
   CATALOG_PICTOGRAMS,
-  DEFAULT_HOME_SYMBOL_IDS,
   ESSENTIAL_PICTOGRAM_IDS,
   HEALTH_CATEGORIES,
   getBoardCategoryOptions,
@@ -25,10 +24,17 @@ import { DEFAULT_BOARD_SETTINGS, type BoardQuickPhrase, type BoardSettings } fro
 import { PictogramPicture } from "./PictogramPicture";
 import { SpeechFeedback } from "./SpeechFeedback";
 import { LibrasPanel } from "./LibrasPanel";
-import { CategoriesPictogram, OopsPictogram, PagePictogram } from "./ControlPictograms";
+import { OopsPictogram, PagePictogram } from "./ControlPictograms";
 import { CategoryPicture } from "./CategoryPicture";
 
+import { vocabulary, coreIds, homeIdsFor, destinations, categoryWords, grammarClass, tones } from "../data/coreVocabulary";
+import { useBoardSession, INITIAL_PAGE, type BoardPage } from "./boardSession";
+import { BoardKeyboard } from "./BoardKeyboard";
+import "./communication.css";
+
 interface CommunicationBoardProps {
+  continuityKey?: string;
+  onSavePhrase?: (text:string)=>Promise<void>;
   onSelect: (pictogram: Pictogram) => void;
   onPlayback: (message: string) => void;
   speech: ReturnType<typeof useSpeech>;
@@ -50,8 +56,6 @@ const VIEWS = [
   ["custom", "Meus símbolos"], ["quick", "Frases rápidas"],
 ] as const;
 type View = typeof VIEWS[number][0];
-type BoardPage = { view: View; category: string; query: string; page: number };
-const INITIAL_PAGE: BoardPage = { view: "home", category: "", query: "", page: 0 };
 const HINT_PHRASE = boardControlPhrases.categoryHint.text;
 
 /** Cores fortes e bem diferentes entre si: a criança reconhece a área pela cor, sem precisar ler. */
@@ -84,10 +88,6 @@ function colorVars(color: { bg: string; ink: string }) {
   return { "--c": color.bg, "--ink": color.ink } as CSSProperties;
 }
 
-function categoryMatch(item: Pictogram, category: string) {
-  return item.category === category || item.categories?.includes(category);
-}
-
 function orderedByIds(items: readonly Pictogram[], ids: readonly string[]) {
   const byId = new Map(items.map((item) => [item.id, item]));
   return ids.flatMap((id) => {
@@ -96,12 +96,34 @@ function orderedByIds(items: readonly Pictogram[], ids: readonly string[]) {
   });
 }
 
-export function CommunicationBoard({
+export function CommunicationBoard(props:CommunicationBoardProps) {
+  return <BoardSurface key={props.continuityKey} {...props} />;
+}
+
+function BoardSurface({
   onSelect, onPlayback, speech, voiceURI, rate, largeCards, isChildMode = false,
   onStartCommunication, modePending, testMode = false,
-  onUnlockRequest, catalog = CATALOG_PICTOGRAMS, settings = DEFAULT_BOARD_SETTINGS,
+  onUnlockRequest, continuityKey, onSavePhrase, catalog: base = CATALOG_PICTOGRAMS, settings = DEFAULT_BOARD_SETTINGS,
 }: CommunicationBoardProps) {
-  const [navigation, setNavigation] = useState([INITIAL_PAGE]);
+  const {navigation,setNavigation,sentence,setSentence,typed,undo,modeling,dispatch}=useBoardSession(continuityKey);
+  const [editing,setEditing]=useState<number|null>(null);
+  const [searchOpen,setSearchOpen]=useState(false);
+  const [highlight,setHighlight]=useState("");
+  const [saving,setSaving]=useState(false);
+  const [notice,setNotice]=useState("");
+  const lastTap=useRef({id:"",time:0});
+  const full=base.some(item=>item.id==="querer");
+  const catalog=useMemo(()=>full?vocabulary(base,settings):base,[base,settings,full]);
+  const hidden=useMemo(()=>new Set([...settings.hidden,...catalog.filter(item=>item.hidden).map(item=>item.id)]),[settings.hidden,catalog]);
+  const volume=settings.volume===1?{}:{volume:settings.volume};
+  const pendingContext=sentence.length ? destinations(sentence.at(-1)!,settings) : [];
+  useEffect(()=>{
+    if(!highlight)return;
+    const timer=window.setTimeout(()=>setHighlight(""),4500);
+    return ()=>window.clearTimeout(timer);
+  },[highlight]);
+  useEffect(()=>{setEditing(null);setNotice("");setLimitReached(false)},[modeling]);
+  useEffect(()=>{if(isChildMode)setSearchOpen(false)},[isChildMode]);
   const { view: selectedView, category: selectedCategory, query, page } = navigation.at(-1)!;
   const view = selectedView === "quick" && !settings.quickPhrasesEnabled ? "home" : selectedView;
   const categoryMenuId = useId();
@@ -114,10 +136,9 @@ export function CommunicationBoard({
   const boardTop = useRef<HTMLDivElement>(null);
   const cardsSection = useRef<HTMLElement>(null);
   const categoriesButton = useRef<HTMLButtonElement>(null);
-  const [sentence, setSentence] = useState<Pictogram[]>([]);
   const [quiet, setQuiet] = useState(false);
   const slots = useRef<HTMLDivElement>(null);
-  const [previous, setPrevious] = useState<Pictogram[] | null>(null);
+
   const [showHint, setShowHint] = useState(false);
   const [lastSelected, setLastSelected] = useState<string | null>(null);
   const [limitReached, setLimitReached] = useState(false);
@@ -125,47 +146,47 @@ export function CommunicationBoard({
   const oopsTimer = useRef<number>(0);
   const composerHeading = useRef<HTMLHeadingElement>(null);
   const categoryHeading = useRef<HTMLHeadingElement>(null);
-  const activeQuery = isChildMode ? "" : query.trim();
-  const usingCategory = view === "categories" || view === "health";
+  const activeQuery = isChildMode && !searchOpen ? "" : query.trim();
+  const usingCategory = view === "categories" || view === "health" || view === "context";
   const inCategoryArea = !activeQuery && usingCategory;
   const showingQuick = !activeQuery && view === "quick" && settings.quickPhrasesEnabled;
+  const healthMenu=view==="health";
+  const homeItems=useMemo(()=>orderedByIds(catalog,homeIdsFor(settings)),[catalog,settings]);
   const categoryChoices = useMemo(() => {
-    const available = (view === "health" ? HEALTH_CATEGORIES : getBoardCategoryOptions(catalog).map(({ label }) => label)).filter((label) =>
-      (view === "health" || !HEALTH_CATEGORIES.some((health) => health === label)) &&
+    const available = (healthMenu ? HEALTH_CATEGORIES : [...new Set([...getBoardCategoryOptions(catalog).map(({ label }) => label),...Object.keys(settings.folders)])]).filter((label) =>
+      (healthMenu || !HEALTH_CATEGORIES.some((health) => health === label)) &&
       (settings.enabledCategories === null || settings.enabledCategories.includes(toCategoryId(label))));
-    const preferred = new Set([...settings.categoryOrder, ...settings.favoriteCategories]);
+    const preferred = new Set(settings.categoryOrder);
     const byId = new Map(available.map((label) => [toCategoryId(label), label]));
     return [
       ...[...preferred].flatMap((id) => byId.has(id) ? [byId.get(id)!] : []),
       ...available.filter((label) => !preferred.has(toCategoryId(label))),
     ];
-  }, [catalog, settings.categoryOrder, settings.enabledCategories, settings.favoriteCategories, view]);
+  }, [catalog, settings.categoryOrder, settings.enabledCategories, settings.folders, healthMenu]);
 
-  const category = categoryChoices.includes(selectedCategory) ? selectedCategory : "";
+  const category = selectedCategory;
+  const choices = view==="context" ? navigation.at(-1)!.folders ?? [] : categoryChoices.filter(label=>!settings.folders[label]);
+  const children = categoryChoices.filter(label=>category && settings.folders[label]===category);
 
   const results = useMemo(() => {
-    if (activeQuery) return searchPictograms(catalog, activeQuery).sort((a, b) => {
+    if (activeQuery) return searchPictograms(catalog.filter(item=>!hidden.has(item.id)), activeQuery).sort((a, b) => {
       const priority = (item: Pictogram) =>
         Number(settings.favorites.includes(item.id)) * 2 + Number(item.source === "custom");
       return priority(b) - priority(a);
     });
     if (view === "home") {
-      return orderedByIds(catalog, settings.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS);
+      return homeItems;
     }
-    if (view === "essential") return orderedByIds(catalog, ESSENTIAL_PICTOGRAM_IDS);
+    if (view === "essential") return orderedByIds(catalog, full ? coreIds : ESSENTIAL_PICTOGRAM_IDS);
     if (view === "needs") return orderedByIds(catalog, NEEDS_PICTOGRAM_IDS);
     if (view === "favorites") return orderedByIds(catalog, settings.favorites);
     if (view === "custom") return catalog.filter((item) => item.source === "custom");
     if (!category) return [];
-    const matching = catalog.filter((item) => categoryMatch(item, category));
-    const customOrder = settings.symbolOrder[toCategoryId(category)] ?? [];
-    const first = orderedByIds(matching, customOrder);
-    const promoted = new Set(first.map((item) => item.id));
-    return [...first, ...matching.filter((item) => !promoted.has(item.id))];
-  }, [activeQuery, catalog, category, settings.favorites, settings.homeSymbols, settings.symbolOrder, view]);
+    return categoryWords(catalog,category,settings);
+  }, [activeQuery,catalog,category,settings,view,hidden,full,homeItems]);
 
   const showingGroups = inCategoryArea && !category;
-  const resultCount = showingGroups ? categoryChoices.length : showingQuick ? settings.quickPhrases.length : results.length;
+  const resultCount = showingGroups ? choices.length : showingQuick ? settings.quickPhrases.length : results.length;
   const pageSize = showingGroups ? settings.categoryPageSize : settings.pageSize;
   const pageCount = Math.max(1, Math.ceil(resultCount / pageSize));
   const visiblePage = Math.min(page, pageCount - 1);
@@ -187,7 +208,11 @@ export function CommunicationBoard({
     if (slots.current && lastSelected) slots.current.scrollTop = slots.current.scrollHeight;
   }, [sentence, lastSelected]);
 
-  const spokenWords = useMemo(() => sentence.map(getPictogramSpeech), [sentence]);
+  const spokenWords = useMemo(() => sentence.map((item,index)=>{
+    const text=getPictogramSpeech(item);
+    return full && index && item.source!=="custom" && !settings.speech[item.id] && text===item.label && !item.id.startsWith("phrase-")
+      ? text.toLocaleLowerCase("pt-BR") : text;
+  }), [sentence,full,settings.speech]);
   const canPrepare = sentence.every((item) => !item.privateSpeech) && spokenWords.every(hasBundledSpeech);
   const { prefetch, prepareSentence } = speech;
 
@@ -203,10 +228,10 @@ export function CommunicationBoard({
   }, []);
 
   useEffect(() => {
-    const safeWords = visible.filter((item) => !item.privateSpeech)
+    const safeWords = visible.filter((item) => !hidden.has(item.id) && !item.privateSpeech)
       .map(getPictogramSpeech).filter(hasBundledSpeech);
     if (safeWords.length) return prefetch(safeWords, { voiceURI, rate, offlineOnly: true });
-  }, [visible, prefetch, voiceURI, rate]);
+  }, [visible, prefetch, voiceURI, rate, hidden]);
 
   useEffect(() => {
     if (!spokenWords.length || !canPrepare) return;
@@ -217,11 +242,23 @@ export function CommunicationBoard({
     setNavigation((current) => [...current.slice(0, -1), { ...current.at(-1)!, ...changes }]);
   }
 
-  function open(next: View, nextCategory = "") {
-    setNavigation((current) => [...current, { ...INITIAL_PAGE, view: next, category: nextCategory }]);
+  function open(next: BoardPage["view"], nextCategory = "", folders?:string[], page=0) {
+    setNavigation((current) => [...current, { ...INITIAL_PAGE, view: next, category: nextCategory, folders, page }]);
     if (!scan.running) requestAnimationFrame(() => categoryHeading.current?.focus());
   }
 
+  function suggest(folders:string[]) {
+    const enabled=folders.filter(label=>settings.enabledCategories===null || settings.enabledCategories.includes(toCategoryId(label)));
+    if(enabled.length===1) open("categories",enabled[0]);
+    else if(enabled.length) open("context","",enabled);
+  }
+  function locate(item:Pictogram) {
+    const label=item.category;
+    const index=categoryWords(catalog,label,settings).findIndex(word=>word.id===item.id);
+    open("categories",label,undefined,Math.max(0,Math.floor(index/settings.pageSize)));
+    setHighlight(item.id);
+    requestAnimationFrame(()=>cardsSection.current?.querySelector<HTMLButtonElement>('[data-found="true"]')?.focus());
+  }
   function openCategories() {
     const parent = navigation.findIndex((item) => item.view === "categories" && !item.category);
     if (parent >= 0) {
@@ -257,13 +294,13 @@ export function CommunicationBoard({
     }
   }
 
-  function playMessage(segments: readonly string[]) {
+  function playMessage(segments: readonly string[],privateText=false) {
     const text = segments.join(" ");
     let started = false;
     speech.speak(text, {
-      voiceURI, rate, segments, offlineOnly: true,
+      voiceURI, rate, ...volume, segments, offlineOnly: true,
       onStart: () => {
-        if (started || testMode || !boardRef.current) return;
+        if (privateText || started || modeling || testMode || !boardRef.current) return;
         started = true;
         onPlayback(text);
       },
@@ -271,17 +308,23 @@ export function CommunicationBoard({
   }
 
   function select(pictogram: Pictogram, quickPhrase = false) {
+    const now=Date.now();
+    if(settings.repeatDelay && now-lastTap.current.time<settings.repeatDelay && lastTap.current.id===pictogram.id)return false;
+    lastTap.current={id:pictogram.id,time:now};
     if (sentence.length >= settings.maxSentenceSymbols) {
       setLimitReached(true);
-      return;
+      return false;
     }
+    setNotice("");setEditing(null);
     if (!quickPhrase && settings.speakOnSelect) {
-      speech.speak(getPictogramSpeech(pictogram), { voiceURI, rate, offlineOnly: true });
+      speech.speak(getPictogramSpeech(pictogram), { voiceURI, rate, ...volume, offlineOnly: true });
     }
-    setPrevious(null);
     setSentence((current) => current.length < settings.maxSentenceSymbols ? [...current, pictogram] : current);
     setLastSelected(pictogram.id);
-    if (!quickPhrase && !testMode) onSelect(pictogram);
+    if (!quickPhrase && !testMode && !modeling) onSelect(pictogram);
+    if(modeling)setHighlight(pictogram.id);
+    if(!quickPhrase && settings.contextMode==="automatic") suggest(destinations(pictogram,settings));
+    return true;
   }
 
   function phraseSymbol(phrase: BoardQuickPhrase): Pictogram {
@@ -292,8 +335,8 @@ export function CommunicationBoard({
   }
 
   function remove(index: number) {
+    setEditing(null);
     speech.stop();
-    setPrevious(sentence);
     setSentence((current) => current.filter((_, position) => position !== index));
     setLastSelected(null);
     setLimitReached(false);
@@ -305,7 +348,6 @@ export function CommunicationBoard({
   /** Limpa toda a frase imediatamente, sem exibir confirmação. */
   function clearSentence() {
     speech.stop();
-    setPrevious(sentence);
     setSentence([]);
     setLastSelected(null);
     setLimitReached(false);
@@ -315,7 +357,7 @@ export function CommunicationBoard({
   function playSentence() {
     if (sentence.length && speech.supported) {
       setShowHint(false);
-      playMessage(spokenWords);
+      playMessage(spokenWords,sentence.some(i=>i.id==="phrase-typed"));
     }
   }
 
@@ -332,11 +374,13 @@ export function CommunicationBoard({
 
   const cardSize = isChildMode || largeCards ? "large" : settings.cardSize;
   const boardStyle = {
+    "--aac-rows":Math.ceil(settings.pageSize/settings.columns),
+    "--aac-image":{small:"3rem",regular:"4.3rem",large:"6.5rem"}[settings.imageSize],
     "--board-cols": settings.columns,
     "--board-mobile-cols": Math.min(settings.columns, 2),
     "--board-gap": { compact: "0.5rem", regular: "0.75rem", loose: "1.25rem" }[settings.spacing],
   } as CSSProperties;
-  const sectionTitle = activeQuery ? "Resultados da busca" :
+  const sectionTitle = activeQuery ? "Resultados da busca" : view==="context" ? "Sugestões" : view==="keyboard" ? "Teclado" :
     category || VIEWS.find(([key]) => key === view)?.[1];
   const imageSize = isChildMode && settings.imageSize !== "large" ? "regular" : settings.imageSize;
 
@@ -345,7 +389,7 @@ export function CommunicationBoard({
   const secondaryViews = VIEWS.filter(([key]) => key !== "categories" && (key !== "quick" || settings.quickPhrasesEnabled));
 
   return (
-    <div ref={boardRef} data-quiet={quiet} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
+    <div ref={boardRef} data-aac="" data-card-size={cardSize} data-quiet={quiet} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
       style={boardStyle}>
       <div ref={boardTop} className="kid-top">
         {testMode && <p role="status" className="mb-2 rounded-xl border border-brand-100 bg-brand-50 p-3 text-sm font-semibold text-brand-700">
@@ -363,9 +407,12 @@ export function CommunicationBoard({
               </>}
               {sentence.map((item, index) => (
                 <span key={item.id + "-" + index} className="kid-slot"
-                  style={colorVars(categoryPalette(item.category))}>
-                  <PictogramPicture item={item} size="small" big plain />
-                  <span className="kid-slot-label">{item.label}</span>
+                  data-found={highlight===item.id} data-kind={destinations(item,settings).length?"context":"word"}
+                  style={colorVars({bg:settings.colors[item.id] ?? settings.colors["class-"+grammarClass(item)] ?? tones[grammarClass(item)],ink:"#251c36"})}>
+                  <button type="button" className="aac-token" aria-label={"Editar "+item.label+" na posição "+(index+1)} aria-expanded={editing===index} onClick={()=>setEditing(editing===index?null:index)}>
+                    <PictogramPicture item={item} size="small" compact plain />
+                    <span className="kid-slot-label">{item.label}</span>
+                  </button>
                   {!isChildMode && <button type="button" data-scan-target="control" aria-label={"Remover " + item.label + " da posição " + (index + 1)}
                     onClick={() => remove(index)} className="kid-slot-remove">
                     <X size={16} aria-hidden="true" />
@@ -385,16 +432,31 @@ export function CommunicationBoard({
                 disabled={!sentence.length} onClick={clearSentence}>
                 <Trash2 size={16} aria-hidden="true" /> Limpar frase
               </button>
-              {previous && <button type="button" data-scan-target="control" className="board-control"
-                onClick={() => {
-                  speech.stop();
-                  setSentence(previous);
-                  setPrevious(null);
-                  setLastSelected(null);
-                  composerHeading.current?.focus();
-                }}>Desfazer remoção</button>}
+              {!!undo.length && <button type="button" data-scan-target="control" className="board-control"
+                onClick={()=>{speech.stop();dispatch({type:"undo"});setLastSelected(null);composerHeading.current?.focus()}}>Desfazer</button>}
             </div>
           </div>
+          {sentence.length>0 && <div className="aac-tools">
+            {(spokenWords.length>1||spokenWords[0]!==sentence[0].label)&&<output className="aac-message">{spokenWords.join(" ")}</output>}
+            {onSavePhrase && !modeling && settings.quickPhrasesEnabled && <button type="button" disabled={saving} onClick={async()=>{
+              const text=spokenWords.join(" ");
+              if(text.length>150){setNotice("Para salvar, use até 150 caracteres.");return}
+              setSaving(true);
+              try {await onSavePhrase(text);setNotice("Salva em Frases rápidas.")}
+              catch {setNotice("Não foi possível salvar. Confira a conexão, a permissão e o espaço nas frases rápidas.")}
+              finally {setSaving(false)}
+            }}>Salvar frase</button>}
+          </div>}
+          {notice && <p role="status">{notice}</p>}
+          {editing!==null && sentence[editing] && <div className="aac-tools">
+            {([-1,1] as const).map(delta=><button key={delta} type="button" disabled={!sentence[editing+delta]} onClick={()=>{
+              const next=[...sentence];next.splice(editing,1);next.splice(editing+delta,0,sentence[editing]);
+              speech.stop();setSentence(next);setEditing(editing+delta);
+            }}>{delta<0?<><ArrowLeft/>Mover antes</>:<>Mover depois<ArrowRight/></>}</button>)}
+            <button type="button" disabled={!speech.supported} onClick={()=>speech.speak(getPictogramSpeech(sentence[editing]),{voiceURI,rate,...volume,offlineOnly:true})}>Ouvir palavra</button>
+            <button type="button" onClick={()=>remove(editing)}>Retirar palavra</button>
+            <button type="button" onClick={()=>setEditing(null)}>Fechar</button>
+          </div>}
           <span className="sr-only" role="status">{sentence.length} símbolos na frase.</span>
           {showHint && <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-brand-50 p-2">
             <p className="text-base font-semibold">{HINT_PHRASE}</p>
@@ -414,8 +476,9 @@ export function CommunicationBoard({
         </section>
       </div>
 
-      {!isChildMode && <LibrasPanel />}
-      {!isChildMode && <div className="flex flex-wrap items-center gap-1.5">
+
+      <div role="group" className="aac-tools" aria-label="Navegar na prancha">
+        {(!isChildMode || searchOpen) && <>
         <div className="relative min-w-28 grow basis-0 sm:max-w-80">
           <Search size={18} aria-hidden="true"
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-500" />
@@ -424,18 +487,21 @@ export function CommunicationBoard({
             placeholder="Buscar em toda a prancha…" value={query}
             onChange={(event) => updatePage({ query: event.target.value, page: 0 })} />
         </div>
-        {view === "home" && !activeQuery && <>
-          <button type="button" className="board-control" data-scan-target="control" onClick={() => open("essential")}><Sparkles aria-hidden="true" size={18} />Essencial</button>
-          <button type="button" className="board-control" data-scan-target="control" onClick={() => open("favorites")}><Star aria-hidden="true" size={18} />Favoritos</button>
-          {settings.quickPhrasesEnabled && <button type="button" className="board-control" data-scan-target="control" onClick={() => open("quick")}><MessageCircle aria-hidden="true" size={18} />Frases rápidas</button>}
         </>}
-        <button type="button" className="board-control" aria-pressed={quiet} onClick={() => setQuiet(!quiet)}>
-          {quiet && <Check aria-hidden="true" size={18} />}Reduzir estímulos visuais
-        </button>
-        {onStartCommunication && <button type="button" className="board-control ml-auto"
-          aria-label="Iniciar modo comunicação" disabled={modePending} onClick={onStartCommunication}>
-          <LockKeyhole size={17} aria-hidden="true" /> Modo comunicação
-        </button>}
+        {isChildMode && <button type="button" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);updatePage({query:"",page:0})}}><Search/>Buscar</button>}
+        <button type="button" aria-label="Prancha inicial" aria-current={view==="home"&&!activeQuery?"page":undefined} onClick={()=>setNavigation([INITIAL_PAGE])}><House/>Início</button>
+        {<button ref={categoriesButton} type="button" onClick={openCategories}><LayoutGrid/>Categorias</button>}
+        {!showingGroups && <>
+          <button type="button" onClick={()=>open("essential")}><Sparkles/>Essencial</button>
+          <button type="button" onClick={()=>open("favorites")}><Star/>Favoritos</button>
+          {settings.quickPhrasesEnabled && <button type="button" onClick={()=>open("quick")}><MessageCircle/>Frases rápidas</button>}
+        </>}
+        <button type="button" onClick={()=>open("keyboard")}><Keyboard/>Teclado</button>
+        {settings.contextMode!=="off" && !!pendingContext.length && <button type="button" onClick={()=>suggest(pendingContext)}>Sugestões</button>}
+        <a className="aac-more" aria-label={isChildMode?"Mais opções":"Mais opções, incluindo Libras e Modo Comunicação"} href={"#"+categoryMenuId+"-tools"}>Mais opções</a>
+      </div>
+      {modeling && <div className="aac-tools aac-model"><strong role="status">Modelagem · A frase original está guardada.</strong>
+        {settings.activities.map(id=>{const item=catalog.find(word=>word.id===id);return item&&!hidden.has(id)?<button key={id} type="button" onClick={()=>locate(item)}>Destacar {item.label}</button>:null})}
       </div>}
 
       {settings.scanningEnabled && <div role="group" aria-label="Varredura da prancha" className="flex flex-wrap items-center gap-2">
@@ -457,12 +523,15 @@ export function CommunicationBoard({
           onKeyDown={(event) => { if (inCategoryArea && event.key === "Escape") { event.preventDefault(); goBack(); } }}>
           <div className="flex flex-wrap items-center gap-2">
             <h2 ref={categoryHeading} id={categoryHeadingId} tabIndex={-1}
-              className={inCategoryArea || activeQuery ? "break-words text-xl font-bold" : "sr-only"}>
+              className="break-words text-xl font-bold">
               {sectionTitle}
             </h2>
           </div>
 
-          <div role="group" aria-label={showingGroups ? "Paginação de categorias" : "Paginação da prancha"} className="kid-pagination">
+          {view==="keyboard" && !activeQuery ? <BoardKeyboard value={typed} change={value=>dispatch({type:"typed",value})}
+            speak={speech.supported?()=>playMessage([typed.trim()],true):undefined}
+            add={()=>{if(select(phraseSymbol({id:"typed",label:typed.trim(),text:typed.trim()}),true))dispatch({type:"typed",value:""})}}/> : <>
+          <div role="group" aria-label={showingGroups ? "Paginação de categorias" : "Paginação da prancha"} className="kid-pagination" data-single={pageCount===1}>
             <span role="status" className="kid-pagination-status">Página {visiblePage + 1} de {pageCount}</span>
             {testMode && <span className="text-sm font-semibold text-brand-700">Modo de teste</span>}
             <div className="kid-pagination-actions">
@@ -477,15 +546,16 @@ export function CommunicationBoard({
             </div>
           </div>
 
+          {!activeQuery && children.length>0 && <div className="aac-tools">{children.map(label=><button key={label} type="button" onClick={()=>open("categories",label)}><FolderOpen/>{label}</button>)}</div>}
           {showingGroups ? (
-            categoryChoices.length ? <div role="group" aria-label="Categorias disponíveis" className="kid-folders">
+            choices.length ? <div role="group" aria-label="Categorias disponíveis" className="kid-folders">
               <span id={favoriteDescriptionId} className="sr-only">Categoria favorita</span>
-              {categoryChoices.slice(pageStart, pageEnd).map((label) => {
+              {choices.slice(pageStart, pageEnd).map((label) => {
                 const categoryId = toCategoryId(label);
                 const favorite = settings.favoriteCategories.includes(categoryId);
                 return <button key={label} type="button" data-scan-target="card" data-category-id={categoryId} className="kid-folder"
                   aria-describedby={favorite ? favoriteDescriptionId : undefined} style={colorVars(categoryPalette(label))}
-                  onClick={() => open(view, label)}>
+                  onClick={() => open("categories", label)}>
                   <CategoryPicture categoryId={categoryId} override={settings.categoryImages[categoryId]} />
                   <span>{label}</span>
                   {favorite && <Star size={18} className="kid-folder-star" aria-hidden="true" />}
@@ -509,11 +579,12 @@ export function CommunicationBoard({
             </div> : <p role="status" className="surface p-4">Nenhuma frase rápida cadastrada.</p>
           ) : visible.length ? (
             <div className="board-card-grid">
-              {visible.map((item) => (
+              {visible.map((item) => hidden.has(item.id) ? <span key={item.id} aria-hidden="true" className="aac-gap"/> : (
+                <div className="aac-cell" key={item.id}>
                 <button key={item.id} type="button" data-scan-target="card"
                   aria-label={(settings.speakOnSelect ? "Falar " : "Adicionar ") + item.label + (duplicateLabels.has(item.label) ? " (" + item.category + ")" : "")}
                   aria-pressed={lastSelected === item.id} onClick={() => select(item)}
-                  style={colorVars(categoryPalette(item.category))}
+                  data-found={highlight===item.id} style={colorVars({bg:settings.colors[item.id]??settings.colors["class-"+grammarClass(item)]??tones[grammarClass(item)],ink:"#251c36"})}
                   className={[
                     "kid-card relative flex min-w-0 flex-col items-center justify-center gap-1.5 p-2 transition duration-150 hover:shadow-md active:bg-purple-200 active:scale-95 active:duration-0 motion-reduce:active:scale-100",
                     { compact: "min-h-24", regular: "min-h-32", large: "min-h-36 sm:min-h-44" }[cardSize],
@@ -524,8 +595,10 @@ export function CommunicationBoard({
                   <span className={["max-w-full break-words font-bold leading-snug", {
                     regular: "text-lg", large: "text-xl", extra: "text-2xl",
                   }[labelSize]].join(" ")}>{item.label}</span>
-                  {activeQuery && <span className="text-xs text-stone-600">{item.category}</span>}
+                  {settings.contextMode!=="off" && destinations(item,settings).length>0 && <FolderOpen className="aac-link" size={18} aria-hidden="true"/>}
                 </button>
+                {activeQuery && <button type="button" className="board-control" aria-label={"Localizar "+item.label+" em "+item.category} onClick={()=>locate(item)}><FolderOpen size={18}/>{item.category}</button>}
+                </div>
               ))}
             </div>
           ) : (
@@ -534,7 +607,8 @@ export function CommunicationBoard({
                 : "Nenhum símbolo nesta área."}
             </p>
           )}
-          {showingGroups && view === "categories" && <div className="space-y-2">
+          </>}
+          {showingGroups && (view === "categories" || view==="context") && <div className="space-y-2">
             <h3 className="font-bold">Outras áreas da prancha</h3>
             <div role="group" aria-label="Áreas da prancha" className="kid-area-grid">
               {secondaryViews.map(([key, label, shortLabel]) => {
@@ -552,7 +626,7 @@ export function CommunicationBoard({
         </section>
       </div>
 
-      <aside role="group" aria-label="Controles da prancha" className="kid-dock">
+      <aside role="group" aria-label="Controles da prancha" className="kid-dock" data-back={canGoBack} data-empty={!sentence.length}>
         <button type="button" data-scan-target="control" className="kid-dock-btn kid-page" disabled={!canGoBack} onClick={goBack}>
           <PagePictogram direction="previous" className="kid-control-pictogram" /> <span className="kid-control-label">Voltar a página</span>
         </button>
@@ -565,12 +639,7 @@ export function CommunicationBoard({
             onClick={() => { setShowHint(true); playMessage([HINT_PHRASE]); }}>
             <MessageCircle size={36} aria-hidden="true" /> <span className="kid-control-label">{HINT_PHRASE}</span>
           </button>
-        ) : (
-          <button ref={categoriesButton} type="button" data-scan-target="control" className="kid-dock-btn kid-categories-btn"
-            aria-controls={categoryMenuId} onClick={openCategories}>
-            <CategoriesPictogram className="kid-control-pictogram" /> <span className="kid-control-label">Categorias</span>
-          </button>
-        )}
+        ) : null}
         {isChildMode && pageCount > 1 && <span className="kid-dots" aria-hidden="true">
           {Array.from({ length: pageCount }, (_, dot) => <i key={dot} className={dot === visiblePage ? "on" : ""} />)}
         </span>}
@@ -580,6 +649,18 @@ export function CommunicationBoard({
         </button>}
       </aside>
       </div>
+      <div className="aac-tools aac-secondary" tabIndex={-1} id={categoryMenuId+"-tools"}>        <button type="button" aria-pressed={modeling} onClick={()=>{speech.stop();setLastSelected(null);setHighlight("");setShowHint(false);dispatch({type:"model"});composerHeading.current?.focus()}}>
+          <BookOpen/>{modeling?"Encerrar modelagem":"Modelar"}
+        </button>
+        {!isChildMode && <>
+        <button type="button" className="board-control" aria-pressed={quiet} onClick={() => setQuiet(!quiet)}>
+          {quiet && <Check aria-hidden="true" size={18} />}Reduzir estímulos visuais
+        </button>
+        {onStartCommunication && <button type="button" className="board-control ml-auto"
+          aria-label="Iniciar modo comunicação" disabled={modePending} onClick={onStartCommunication}>
+          <LockKeyhole size={17} aria-hidden="true" /> Modo comunicação
+        </button>}
+        </>}{!isChildMode && <LibrasPanel />}</div>
     </div>
   );
 }

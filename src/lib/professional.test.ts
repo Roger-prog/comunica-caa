@@ -43,6 +43,7 @@ class Query implements PromiseLike<Result> {
   single() { return this.op("single"); }
   maybeSingle() { return this.op("maybeSingle"); }
   args(name: string) { return this.operations.find((operation) => operation.name === name)?.args; }
+  // oxlint-disable-next-line unicorn/no-thenable -- mirrors the awaitable PostgREST query builder
   then<TResult1 = Result, TResult2 = never>(
     fulfilled?: ((value: Result) => TResult1 | PromiseLike<TResult1>) | null,
     rejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null,
@@ -265,7 +266,7 @@ describe("professional service: complete scoped reports", () => {
     expect(membershipQueries[1].args("gt")).toEqual(["crianca_id", ids[499]]);
     expect(membershipQueries[2].args("gt")).toEqual(["crianca_id", ids[600]]);
     expect(membershipQueries.every((query) => query.args("eq")?.[1] === PROFESSIONAL)).toBe(true);
-    expect([...new Set(queries.filter((query) => query.source === "criancas").map((query) => (query.args("in")?.[1] as string[]).length))]).toEqual([500, 101]);
+    expect([...new Set(queries.filter((query) => query.source === "criancas").map((query) => (query.args("in")?.[1] as string[] | undefined)?.length))]).toEqual([500, 101]);
   });
 
   it("loads all patients when both membership and child queries are capped below 500", async () => {

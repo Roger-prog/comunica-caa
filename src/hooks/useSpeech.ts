@@ -240,8 +240,8 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
       if (started) return;
       started = true;
       onStart?.();
-    } }, options.voiceURI === LOCAL_SPEECH_VOICE);
-  }, [start]);
+    } }, options.voiceURI === LOCAL_SPEECH_VOICE || ((!navigator.onLine || (!options.voiceURI && !engine)) && deviceEngine.getVoices().length>0));
+  }, [start,deviceEngine,engine]);
 
   const retrySynthesis = useCallback(() => {
     if (recovery?.action === "synthesis" && activeRecovery.current === recovery && attempt.current) {
