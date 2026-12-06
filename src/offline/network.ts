@@ -22,7 +22,7 @@ async function probe() {
     const response = await fetch("/favicon.svg?connectivity=1", {
       method: "HEAD",
       cache: "no-store",
-      credentials: "omit",
+      credentials: "same-origin",
       signal: AbortSignal.timeout(4500),
     });
     if (id === revision)

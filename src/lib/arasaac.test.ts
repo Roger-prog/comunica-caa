@@ -26,7 +26,7 @@ describe("integração ARASAAC", () => {
     expect(second).toEqual(first);
     expect(await searchArasaac("água")).toEqual(first);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/arasaac-search?q=%C3%81gua",
-      expect.objectContaining({ credentials: "omit", referrerPolicy: "no-referrer" }));
+      expect.objectContaining({ credentials: "same-origin", referrerPolicy: "no-referrer" }));
   });
 
   it("encaminha só o termo canônico e filtra campos externos e resultados duplicados", async () => {
