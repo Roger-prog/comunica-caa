@@ -70,6 +70,9 @@ function localBoardApi(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  if (mode === "isolated-lab" && (process.env.VERCEL || process.env.NETLIFY)) {
+    throw Error("O laboratório só pode ser gerado no computador local.");
+  }
   if(process.env.VERCEL_ENV==="preview"){
     const origin=new URL(process.env.VITE_SUPABASE_URL||"https://missing.invalid").origin;
     const digest=createHash("sha256").update(origin).digest("hex");
