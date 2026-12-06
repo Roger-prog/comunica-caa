@@ -24,7 +24,7 @@ import { DEFAULT_BOARD_SETTINGS, type BoardQuickPhrase, type BoardSettings } fro
 import { PictogramPicture } from "./PictogramPicture";
 import { SpeechFeedback } from "./SpeechFeedback";
 import { LibrasPanel } from "./LibrasPanel";
-import { OopsPictogram, PagePictogram } from "./ControlPictograms";
+import { CategoriesPictogram, OopsPictogram, PagePictogram } from "./ControlPictograms";
 import { CategoryPicture } from "./CategoryPicture";
 
 import { vocabulary, coreIds, homeIdsFor, destinations, categoryWords, grammarClass, tones } from "../data/coreVocabulary";
@@ -477,7 +477,7 @@ function BoardSurface({
       </div>
 
 
-      <div role="group" className="aac-tools" aria-label="Navegar na prancha">
+      <div role="group" className="aac-tools aac-navigation" aria-label="Navegar na prancha">
         {(!isChildMode || searchOpen) && <>
         <div className="relative min-w-28 grow basis-0 sm:max-w-80">
           <Search size={18} aria-hidden="true"
@@ -488,16 +488,16 @@ function BoardSurface({
             onChange={(event) => updatePage({ query: event.target.value, page: 0 })} />
         </div>
         </>}
-        {isChildMode && <button type="button" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);updatePage({query:"",page:0})}}><Search/>Buscar</button>}
-        <button type="button" aria-label="Prancha inicial" aria-current={view==="home"&&!activeQuery?"page":undefined} onClick={()=>setNavigation([INITIAL_PAGE])}><House/>Início</button>
-        {<button ref={categoriesButton} type="button" onClick={openCategories}><LayoutGrid/>Categorias</button>}
+        {isChildMode && <button type="button" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);updatePage({query:"",page:0})}}><Search aria-hidden="true"/><span>Buscar</span></button>}
+        <button type="button" aria-label="Prancha inicial" aria-current={view==="home"&&!activeQuery?"page":undefined} onClick={()=>setNavigation([INITIAL_PAGE])}><House aria-hidden="true"/><span>Início</span></button>
+        {<button ref={categoriesButton} type="button" onClick={openCategories}><CategoriesPictogram className="aac-navigation-picture"/><span>Categorias</span></button>}
         {!showingGroups && <>
-          <button type="button" onClick={()=>open("essential")}><Sparkles/>Essencial</button>
-          <button type="button" onClick={()=>open("favorites")}><Star/>Favoritos</button>
-          {settings.quickPhrasesEnabled && <button type="button" onClick={()=>open("quick")}><MessageCircle/>Frases rápidas</button>}
+          <button type="button" onClick={()=>open("essential")}><Sparkles aria-hidden="true"/><span>Essencial</span></button>
+          <button type="button" onClick={()=>open("favorites")}><Star aria-hidden="true"/><span>Favoritos</span></button>
+          {settings.quickPhrasesEnabled && <button type="button" onClick={()=>open("quick")}><MessageCircle aria-hidden="true"/><span>Frases rápidas</span></button>}
         </>}
-        <button type="button" onClick={()=>open("keyboard")}><Keyboard/>Teclado</button>
-        {settings.contextMode!=="off" && !!pendingContext.length && <button type="button" onClick={()=>suggest(pendingContext)}>Sugestões</button>}
+        <button type="button" onClick={()=>open("keyboard")}><Keyboard aria-hidden="true"/><span>Teclado</span></button>
+        {settings.contextMode!=="off" && !!pendingContext.length && <button type="button" onClick={()=>suggest(pendingContext)}><Sparkles aria-hidden="true"/><span>Sugestões</span></button>}
         <a className="aac-more" aria-label={isChildMode?"Mais opções":"Mais opções, incluindo Libras e Modo Comunicação"} href={"#"+categoryMenuId+"-tools"}>Mais opções</a>
       </div>
       {modeling && <div className="aac-tools aac-model"><strong role="status">Modelagem · A frase original está guardada.</strong>
