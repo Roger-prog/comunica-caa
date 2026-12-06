@@ -511,7 +511,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(dock).toHaveClass("kid-dock");
     for (const name of ["Voltar a página", "Ops, remover último"]) {
       const button = controls.getByRole("button", { name });
-      expect(button.querySelector("svg")).not.toBeNull();
+      expect(button.querySelector("svg, img")).not.toBeNull();
       expect(button.textContent?.trim()).not.toBe("");
     }
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));

@@ -1,6 +1,7 @@
 import { getArasaacImageUrl } from "../lib/arasaacPaths";
 import generatedCatalog from "./board-catalog.generated.json";
 import legacyPictograms from "./legacy-pictograms.json";
+import mascotPictograms from "./mascot-pictograms.generated.json";
 
 export interface Pictogram {
   id: string;
@@ -11,11 +12,11 @@ export interface Pictogram {
   categories?: readonly string[];
   sourceCategories?: readonly string[];
   spokenText?: string;
-  source?: "arasaac" | "text" | "custom";
+  source?: "arasaac" | "mascot" | "text" | "custom";
   arasaacId?: number;
   imageUrl?: string;
   imagePath?: string;
-  reviewStatus?: "verified" | "pending";
+  reviewStatus?: "verified" | "illustrated" | "pending";
   relatedTerms?: readonly string[];
   privateSpeech?: boolean;
   hidden?: boolean;
@@ -27,6 +28,7 @@ export const CATEGORIES = [...new Set(PICTOGRAMS.map((item) => item.category))];
 
 const colors = ["#eaf3fb", "#fff0e5", "#efebf9", "#fff3d8", "#eaf4ed", "#fbecef"];
 const originalById = new Map(legacyPictograms.map((item) => [item.id, item]));
+const mascotById = new Map(mascotPictograms.map(item => [item.id, item.imageUrl]));
 
 export const CATALOG_CATEGORIES = [
   ...new Set(generatedCatalog.flatMap((item) => item.categories)),
@@ -87,19 +89,20 @@ const everydayTerms = new Map([["querer", "quero"], ["precisar", "preciso"], ["t
 export const CATALOG_PICTOGRAMS: Pictogram[] = generatedCatalog.map((item) => {
   const original = originalById.get(item.id);
   const arasaacId = "arasaacId" in item ? item.arasaacId : undefined;
+  const mascotImage = mascotById.get(item.id);
   const colorIndex = CATALOG_CATEGORIES.indexOf(item.category) % colors.length;
   return {
     id: item.id,
     label: item.label,
-    symbol: "", // The visible label is the accessible fallback while awaiting review.
+    symbol: "", // Labels remain separate from artwork and speech.
     category: item.category,
     categories: item.categories,
     sourceCategories: item.sourceCategories,
     spokenText: item.speechText,
-    source: arasaacId ? "arasaac" : "text",
-    reviewStatus: arasaacId ? "verified" : "pending",
+    source: arasaacId ? "arasaac" : mascotImage ? "mascot" : "text",
+    reviewStatus: arasaacId ? "verified" : mascotImage ? "illustrated" : "pending",
     arasaacId,
-    imageUrl: arasaacId ? getArasaacImageUrl(arasaacId) : undefined,
+    imageUrl: arasaacId ? getArasaacImageUrl(arasaacId) : mascotImage,
     relatedTerms: everydayTerms.has(item.id) ? [...(item.relatedTerms ?? []), everydayTerms.get(item.id)!] : item.relatedTerms,
     color: original?.color ?? colors[colorIndex],
     privateSpeech: item.id !== "agora" && item.id !== "sempre"

@@ -35,6 +35,12 @@ const categoryIcons = new Map([
   ["intensidade", Gauge],
   ["verbos-ajudantes", HandHelping],
 ]);
+const mascotImages = new Map([
+  ["comunicacao-durante-a-consulta", "/mascotes/falar.webp"],
+  ["conectores", "/mascotes/conectores.svg"],
+  ["intensidade", "/mascotes/dor-moderada.webp"],
+  ["verbos-ajudantes", "/mascotes/ajuda.webp"],
+]);
 
 export function CategoryPicture({ categoryId, override }: { categoryId: string; override?: number }) {
   const id = override ?? images.get(categoryId);
@@ -42,6 +48,7 @@ export function CategoryPicture({ categoryId, override }: { categoryId: string; 
   const fallback = <Icon className="size-10" />;
 
   return <span aria-hidden="true" className="flex size-16 max-w-full shrink-0 items-center justify-center overflow-hidden rounded-xl">
-    {id ? <ArasaacImage id={id} alt="" className="size-full object-contain" fallback={fallback} /> : fallback}
+    {id ? <ArasaacImage id={id} alt="" className="size-full object-contain" fallback={fallback} /> :
+      <img src={mascotImages.get(categoryId) ?? "/mascotes/categorias.svg"} alt="" loading="lazy" decoding="async" className="size-full object-contain" />}
   </span>;
 }

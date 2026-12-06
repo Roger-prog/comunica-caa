@@ -45,8 +45,8 @@ describe("catálogo da prancha", () => {
     expect(DEFAULT_HOME_SYMBOL_IDS).toHaveLength(12);
     expect(DEFAULT_HOME_SYMBOL_IDS.every((id) => current.has(id))).toBe(true);
     expect(current.get("agua")?.imageUrl).toBe("/api/arasaac-image?id=2248");
-    expect(current.get("quarto-ordinal")).toMatchObject({ source: "text", reviewStatus: "pending" });
-    expect(current.get("quarto-ordinal")?.imageUrl).toBeUndefined();
+    expect(current.get("quarto-ordinal")).toMatchObject({ source: "mascot", reviewStatus: "illustrated" });
+    expect(current.get("quarto-ordinal")?.imageUrl).toBe("/mascotes/quarto-ordinal.svg");
   });
 
   it("encontra palavras dos diferentes grupos, reconhece sinônimos e separa fala clínica", () => {
