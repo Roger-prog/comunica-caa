@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { handleCommunicationMode } from "./api/communication-mode.ts";
 import mappings from "./src/data/arasaac-mappings.json";
+import { MASCOT_PUBLIC_ASSETS } from "./src/data/mascotAssets";
 
 function offlineShell(): Plugin {
   return {
@@ -9,12 +10,14 @@ function offlineShell(): Plugin {
     enforce: "post",
     apply: "build",
     generateBundle(_, bundle) {
-      const files = ["/conversa.svg", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png",
+      const files = ["/conversa.svg", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png", ...MASCOT_PUBLIC_ASSETS,
         ...Object.keys(bundle).filter(name => /\.(js|css|woff2?|mp3|svg|png)$/.test(name)).map(name => "/" + name)];
       const worker = readFileSync("scripts/offline-worker.js", "utf8");
       const config = "const FILES=" + JSON.stringify(files) + ",PICTURES=" + JSON.stringify(Object.values(mappings)) + ";";
       const html = bundle["index.html"];
-      const version = createHash("sha256").update(config + worker + (html?.type === "asset" ? html.source : "")).digest("hex");
+      const versionHash = createHash("sha256").update(config + worker + (html?.type === "asset" ? html.source : ""));
+      for (const file of MASCOT_PUBLIC_ASSETS) versionHash.update(file).update(readFileSync("public" + file));
+      const version = versionHash.digest("hex");
       this.emitFile({type:"asset", fileName:"sw.js", source:config + "const VERSION=" + JSON.stringify(version) + ";\n" + worker});
     },
   };

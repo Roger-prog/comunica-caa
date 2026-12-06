@@ -15,6 +15,7 @@ Arquivos
 - src/data/mascot-pictograms.generated.json: vínculo explícito entre cada um dos 239 cartões e sua figura.
 - scripts/build-mascot-pictograms.mjs: composição reproduzível dos diagramas; não é executada pelo aplicativo nem pelo build normal.
 - A página /creditos distingue as figuras próprias dos pictogramas ARASAAC e oferece acesso à galeria.
+- O build inclui as imagens públicas dos mascotes na preparação offline já existente. Uma alteração no conteúdo dos arquivos também atualiza a versão do cache, sem forçar o recarregamento de uma conversa ativa.
 
 Regeneração dos diagramas (somente desenvolvimento)
 Use Node 24 e sharp. Indique COMUNICA_SHARP_PATH para o módulo sharp caso ele esteja no ambiente de ferramentas, COMUNICA_MASCOT_SOURCE para a pasta dos PNGs originais e COMUNICA_IDEAS_ATLAS para o quadro de ideias em grade 4 × 4. Execute node scripts/build-mascot-pictograms.mjs. A ferramenta preserva os originais; os arquivos PNG de criação não são publicados pelo site. O aplicativo usa somente os arquivos otimizados já versionados.
