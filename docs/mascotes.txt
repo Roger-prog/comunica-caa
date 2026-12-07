@@ -1,0 +1,31 @@
+Pictogramas dos mascotes do Comunica
+
+Cobertura
+O catálogo padrão tem 418 cartões: 179 mantêm os pictogramas ARASAAC existentes e os outros 239 recebem figuras locais dos mascotes. As imagens personalizadas e as substituições escolhidas por responsáveis/profissionais continuam tendo prioridade. Identificadores, categorias, legendas, textos falados e dados salvos não foram alterados.
+
+Direção visual
+Foram usados os mascotes e o quadro de ideias fornecidos pela equipe: pássaro amarelo com asas azuis, gato azul/amarelo, detalhes laranja e textura de lápis. Há 22 ilustrações geradas com a ferramenta integrada image_gen, 4 ilustrações originais fornecidas e 4 cenas extraídas do quadro de ideias. Os diagramas de apoio combinam essas figuras com objetos, setas, comparações, relógios e quantidades desenhados em SVG.
+
+São 47 cartões com ilustrações raster e 192 com diagramas de apoio. Variações do mesmo conceito compartilham um arquivo, sem eliminar nenhum cartão. As expressões de dor leve, moderada, forte e muito forte são diferentes. Os desenhos de dor são ilustrações de vocabulário, não uma escala clínica validada.
+
+Termos gramaticais e abstratos usam pistas visuais que podem ser ensinadas no contexto da comunicação; uma figura não torna todas as palavras imediatamente compreensíveis. As legendas e a fala em português do Brasil foram preservadas. A personalização já disponível na prancha permite adequar as figuras a cada criança.
+
+Arquivos
+- public/mascotes: arquivos locais WebP/SVG, manifest.json e galeria.html.
+- src/data/mascot-pictograms.generated.json: vínculo explícito entre cada um dos 239 cartões e sua figura.
+- scripts/build-mascot-pictograms.mjs: composição reproduzível dos diagramas; não é executada pelo aplicativo nem pelo build normal.
+- A página /creditos distingue as figuras próprias dos pictogramas ARASAAC e oferece acesso à galeria.
+- O build inclui as imagens públicas dos mascotes na preparação offline já existente. Uma alteração no conteúdo dos arquivos também atualiza a versão do cache, sem forçar o recarregamento de uma conversa ativa.
+
+Regeneração dos diagramas (somente desenvolvimento)
+Use Node 24 e sharp. Indique COMUNICA_SHARP_PATH para o módulo sharp caso ele esteja no ambiente de ferramentas, COMUNICA_MASCOT_SOURCE para a pasta dos PNGs originais e COMUNICA_IDEAS_ATLAS para o quadro de ideias em grade 4 × 4. Execute node scripts/build-mascot-pictograms.mjs. A ferramenta preserva os originais; os arquivos PNG de criação não são publicados pelo site. O aplicativo usa somente os arquivos otimizados já versionados.
+
+Validação
+Os testes conferem cobertura completa, existência de todos os arquivos, ausência de imagens externas dentro dos SVGs, distinção dos níveis de dor, preservação de fala/legendas e prioridade das substituições personalizadas. O catálogo inteiro de 239 imagens locais também foi carregado na galeria do navegador sem falhas. Busca, seleção e Ops foram conferidos na prancha de demonstração.
+
+Referência de projeto
+ASHA — Augmentative and Alternative Communication: representação de objetos, ações, conceitos e emoções; relevância dos símbolos para cada usuário e personalização dos recursos visuais.
+https://www.asha.org/practice-portal/professional-issues/augmentative-and-alternative-communication/
+
+Créditos
+Mascotes e referências fornecidos pela equipe do Comunica. Novas variações criadas com a ferramenta integrada image_gen e composições locais de apoio. Os pictogramas ARASAAC mantêm sua atribuição e licença existentes; estas figuras próprias não foram apresentadas como recursos ARASAAC.

@@ -31,7 +31,9 @@ function validateConfiguration(): ConfigurationFailure | null {
     };
   }
   try {
-    if (new URL(url).protocol !== "https:") {
+    const localLab = import.meta.env.MODE === "isolated-lab" &&
+      url === "http://127.0.0.1:4186" && location.origin === url;
+    if (!localLab && new URL(url).protocol !== "https:") {
       return {
         code: "invalid_url",
         message: "A conexão com o Supabase deve usar um endereço HTTPS válido.",

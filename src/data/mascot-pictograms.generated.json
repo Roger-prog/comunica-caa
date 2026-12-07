@@ -1,0 +1,1914 @@
+[
+  {
+    "id": "pausa",
+    "label": "Pausa",
+    "category": "Necessidades",
+    "imageUrl": "/mascotes/pausa.webp",
+    "concept": "pausa",
+    "presentation": "illustration"
+  },
+  {
+    "id": "dor",
+    "label": "Dor",
+    "category": "Sentimentos",
+    "imageUrl": "/mascotes/dor-moderada.webp",
+    "concept": "dor-moderada",
+    "presentation": "illustration"
+  },
+  {
+    "id": "carinho",
+    "label": "Carinho",
+    "category": "Sentimentos",
+    "imageUrl": "/mascotes/carinho.webp",
+    "concept": "carinho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "de-nada",
+    "label": "De nada",
+    "category": "Palavras Sociais",
+    "imageUrl": "/mascotes/boas-vindas.webp",
+    "concept": "boas-vindas",
+    "presentation": "illustration"
+  },
+  {
+    "id": "oi",
+    "label": "Oi",
+    "category": "Palavras Sociais",
+    "imageUrl": "/mascotes/boas-vindas.webp",
+    "concept": "boas-vindas",
+    "presentation": "illustration"
+  },
+  {
+    "id": "ei",
+    "label": "Ei",
+    "category": "Palavras Sociais",
+    "imageUrl": "/mascotes/boas-vindas.webp",
+    "concept": "boas-vindas",
+    "presentation": "illustration"
+  },
+  {
+    "id": "mim",
+    "label": "Mim",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "me",
+    "label": "Me",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "meu",
+    "label": "Meu",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/meu.svg",
+    "concept": "meu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "minha",
+    "label": "Minha",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/meu.svg",
+    "concept": "meu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "voce-mesmo",
+    "label": "Você mesmo",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/voce-mesmo.svg",
+    "concept": "other",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "isso",
+    "label": "Isso",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/isso.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "a-si-mesmo",
+    "label": "A si mesmo",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ele-mesmo",
+    "label": "Ele mesmo",
+    "category": "Pronomes",
+    "imageUrl": "/mascotes/voce-mesmo.svg",
+    "concept": "other",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "por-que",
+    "label": "Por quê",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/mascotes/pergunta.webp",
+    "concept": "pergunta",
+    "presentation": "illustration"
+  },
+  {
+    "id": "ser",
+    "label": "Ser",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "estar",
+    "label": "Estar",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estar.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sou",
+    "label": "Sou",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "estao",
+    "label": "Estão",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estao.svg",
+    "concept": "plural",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "e-verbo",
+    "label": "É",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/mim.svg",
+    "concept": "eu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "esta",
+    "label": "Está",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estar.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sao",
+    "label": "São",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estao.svg",
+    "concept": "plural",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "estavam",
+    "label": "Estavam",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estavam.svg",
+    "concept": "past",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "era",
+    "label": "Era",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estavam.svg",
+    "concept": "past",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "estava",
+    "label": "Estava",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estavam.svg",
+    "concept": "past",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "eram",
+    "label": "Eram",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estavam.svg",
+    "concept": "past",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "vai",
+    "label": "Vai",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/vai.svg",
+    "concept": "away",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "foi",
+    "label": "Foi",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/vai.svg",
+    "concept": "away",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ter",
+    "label": "Ter",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/meu.svg",
+    "concept": "meu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ter-que",
+    "label": "Ter que",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/ter-que.svg",
+    "concept": "task",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "devera",
+    "label": "Deverá",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/ter-que.svg",
+    "concept": "task",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "fez",
+    "label": "Fez",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/trabalho.webp",
+    "concept": "trabalho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "estou",
+    "label": "Estou",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/mascotes/estar.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ver",
+    "label": "Ver",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/ver.webp",
+    "concept": "ver",
+    "presentation": "illustration"
+  },
+  {
+    "id": "achar",
+    "label": "Achar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/achar.webp",
+    "concept": "achar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "colocar",
+    "label": "Colocar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/colocar.webp",
+    "concept": "colocar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "por",
+    "label": "Pôr",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/colocar.webp",
+    "concept": "colocar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "pegar",
+    "label": "Pegar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/pegar.webp",
+    "concept": "pegar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "conseguir",
+    "label": "Conseguir",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/conseguir.webp",
+    "concept": "conseguir",
+    "presentation": "illustration"
+  },
+  {
+    "id": "ajudar",
+    "label": "Ajudar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/ajuda.webp",
+    "concept": "ajuda",
+    "presentation": "illustration"
+  },
+  {
+    "id": "quer",
+    "label": "Quer",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/precisar.webp",
+    "concept": "precisar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "precisar",
+    "label": "Precisar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/precisar.webp",
+    "concept": "precisar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "dizer",
+    "label": "Dizer",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/falar.webp",
+    "concept": "falar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "contar",
+    "label": "Contar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/falar.webp",
+    "concept": "falar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "gostar",
+    "label": "Gostar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/carinho.webp",
+    "concept": "carinho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "sentir",
+    "label": "Sentir",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/carinho.webp",
+    "concept": "carinho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "trabalho",
+    "label": "Trabalho",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/trabalho.webp",
+    "concept": "trabalho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "jogar",
+    "label": "Jogar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/jogar.webp",
+    "concept": "jogar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "virar",
+    "label": "Virar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/virar.webp",
+    "concept": "virar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "assistir",
+    "label": "Assistir",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/ver.webp",
+    "concept": "ver",
+    "presentation": "illustration"
+  },
+  {
+    "id": "saber",
+    "label": "Saber",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/saber.svg",
+    "concept": "saber",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "conhecer",
+    "label": "Conhecer",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/saber.svg",
+    "concept": "saber",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "pulou",
+    "label": "Pulou",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/pulou.svg",
+    "concept": "jump",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "combinar",
+    "label": "Combinar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/combinar.svg",
+    "concept": "combinar",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ficar-em-pe",
+    "label": "Ficar em pé",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/passaro.webp",
+    "concept": "passaro",
+    "presentation": "illustration"
+  },
+  {
+    "id": "cabe",
+    "label": "Cabe",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/cabe.svg",
+    "concept": "encaixar",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "encaixa",
+    "label": "Encaixa",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/cabe.svg",
+    "concept": "encaixar",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "foi-embora",
+    "label": "Foi embora",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/vai.svg",
+    "concept": "away",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sumiu",
+    "label": "Sumiu",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/sumiu.svg",
+    "concept": "sumiu",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sobrou",
+    "label": "Sobrou",
+    "category": "Verbos de Ação",
+    "imageUrl": "/mascotes/sobrou.svg",
+    "concept": "leftover",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "vovo-vovo",
+    "label": "Vovó/Vovô",
+    "category": "Pessoas e Famílias",
+    "imageUrl": "/mascotes/avos.webp",
+    "concept": "avos",
+    "presentation": "illustration"
+  },
+  {
+    "id": "irmao-irma",
+    "label": "Irmão/Irmã",
+    "category": "Pessoas e Famílias",
+    "imageUrl": "/mascotes/irmaos.webp",
+    "concept": "irmaos",
+    "presentation": "illustration"
+  },
+  {
+    "id": "guarda-roupa",
+    "label": "Guarda-roupa",
+    "category": "Objetos",
+    "imageUrl": "/mascotes/guarda-roupa.svg",
+    "concept": "guarda-roupa",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "bonito",
+    "label": "Bonito",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/bonito.svg",
+    "concept": "good",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "bom",
+    "label": "Bom",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/bonito.svg",
+    "concept": "good",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ruim",
+    "label": "Ruim",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/ruim.svg",
+    "concept": "ruim",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "mau",
+    "label": "Mau",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/ruim.svg",
+    "concept": "ruim",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "melhor",
+    "label": "Melhor",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/conseguir.webp",
+    "concept": "conseguir",
+    "presentation": "illustration"
+  },
+  {
+    "id": "o-melhor",
+    "label": "O melhor",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/conseguir.webp",
+    "concept": "conseguir",
+    "presentation": "illustration"
+  },
+  {
+    "id": "novo",
+    "label": "Novo",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/novo.svg",
+    "concept": "new",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "velho",
+    "label": "Velho",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/velho.svg",
+    "concept": "old",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "duro",
+    "label": "Duro",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/duro.svg",
+    "concept": "hard",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "profundo",
+    "label": "Profundo",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/profundo.svg",
+    "concept": "deep",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "raso",
+    "label": "Raso",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/raso.svg",
+    "concept": "shallow",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "estreito",
+    "label": "Estreito",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/estreito.svg",
+    "concept": "narrow",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "longo",
+    "label": "Longo",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/longo.svg",
+    "concept": "long",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "comprido",
+    "label": "Comprido",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/longo.svg",
+    "concept": "long",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "torto",
+    "label": "Torto",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/torto.svg",
+    "concept": "bent",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "solto",
+    "label": "Solto",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/solto.svg",
+    "concept": "loose",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "frouxo",
+    "label": "Frouxo",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/solto.svg",
+    "concept": "loose",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "apertado",
+    "label": "Apertado",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/apertado.svg",
+    "concept": "tight",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "aberto",
+    "label": "Aberto",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/aberto.svg",
+    "concept": "open",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "fechado",
+    "label": "Fechado",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/fechado.svg",
+    "concept": "closed",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "coberto",
+    "label": "Coberto",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/coberto.svg",
+    "concept": "covered",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "terminado",
+    "label": "Terminado",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "pronto",
+    "label": "Pronto",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "certo",
+    "label": "Certo",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "inteiro",
+    "label": "Inteiro",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/inteiro.svg",
+    "concept": "whole",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "medio",
+    "label": "Médio",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/medio.svg",
+    "concept": "medium",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "faltando",
+    "label": "Faltando",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/faltando.svg",
+    "concept": "missing",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "desligado",
+    "label": "Desligado",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/desligado.svg",
+    "concept": "off",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ligado",
+    "label": "Ligado",
+    "category": "Descrição",
+    "imageUrl": "/mascotes/ligado.svg",
+    "concept": "on",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "mesmo",
+    "label": "Mesmo",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/mesmo.svg",
+    "concept": "same",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "parecido",
+    "label": "Parecido",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/mesmo.svg",
+    "concept": "same",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "desigual",
+    "label": "Desigual",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/desigual.svg",
+    "concept": "different",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "oposto",
+    "label": "Oposto",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/desigual.svg",
+    "concept": "different",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "separado",
+    "label": "Separado",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/separado.svg",
+    "concept": "apart",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "afastado",
+    "label": "Afastado",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/separado.svg",
+    "concept": "apart",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "unido",
+    "label": "Unido",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/unido.svg",
+    "concept": "together",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "diagonal",
+    "label": "Diagonal",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/diagonal.svg",
+    "concept": "diagonal",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "do-avesso",
+    "label": "Do avesso",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/do-avesso.svg",
+    "concept": "insideout",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "de-cabeca-para-baixo",
+    "label": "De cabeça para baixo",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/de-cabeca-para-baixo.svg",
+    "concept": "upsidedown",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "de-lado",
+    "label": "De lado",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/de-lado.svg",
+    "concept": "sideways",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "par",
+    "label": "Par",
+    "category": "Igual, diferentes e junto",
+    "imageUrl": "/mascotes/unido.svg",
+    "concept": "together",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "embaixo",
+    "label": "Embaixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "entre",
+    "label": "Entre",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/entre.svg",
+    "concept": "between",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "em-volta",
+    "label": "Em volta",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/em-volta.svg",
+    "concept": "around",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "frente",
+    "label": "Frente",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/frente.svg",
+    "concept": "forward",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ao-lado-de",
+    "label": "Ao lado de",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/ao-lado-de.svg",
+    "concept": "beside",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para-baixo",
+    "label": "Para baixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/para-baixo.svg",
+    "concept": "down",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ao-redor",
+    "label": "Ao redor",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/em-volta.svg",
+    "concept": "around",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "em-direcao-a",
+    "label": "Em direção a",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/frente.svg",
+    "concept": "forward",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "atraves",
+    "label": "Através",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/atraves.svg",
+    "concept": "through",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "do-outro-lado",
+    "label": "Do outro lado",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/do-outro-lado.svg",
+    "concept": "otherside",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para-cima",
+    "label": "Para cima",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/para-cima.svg",
+    "concept": "up",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para-dentro",
+    "label": "Para dentro",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/para-dentro.svg",
+    "concept": "inward",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para-frente",
+    "label": "Para frente",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/frente.svg",
+    "concept": "forward",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para-tras",
+    "label": "Para trás",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/para-tras.svg",
+    "concept": "backward",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "centro",
+    "label": "Centro",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/centro.svg",
+    "concept": "middle",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sobre",
+    "label": "Sobre",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/sobre.svg",
+    "concept": "above",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "por-cima",
+    "label": "Por cima",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/sobre.svg",
+    "concept": "above",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "no-andar-de-baixo",
+    "label": "No andar de baixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "topo",
+    "label": "Topo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/sobre.svg",
+    "concept": "above",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "fundo",
+    "label": "Fundo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/fundo.svg",
+    "concept": "bottom",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "meio",
+    "label": "Meio",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/centro.svg",
+    "concept": "middle",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "embora",
+    "label": "Embora",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/vai.svg",
+    "concept": "away",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "lado",
+    "label": "Lado",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/ao-lado-de.svg",
+    "concept": "beside",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "lado-de-fora",
+    "label": "Lado de fora",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/lado-de-fora.svg",
+    "concept": "outside",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "la-embaixo",
+    "label": "Lá embaixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "espaco",
+    "label": "Espaço",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/espaco.svg",
+    "concept": "space",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "aqui",
+    "label": "Aqui",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/isso.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ali",
+    "label": "Ali",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/ali.svg",
+    "concept": "there",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "la",
+    "label": "Lá",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/ali.svg",
+    "concept": "there",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "de-volta",
+    "label": "De volta",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/de-volta.svg",
+    "concept": "return",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "canto",
+    "label": "Canto",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/canto.svg",
+    "concept": "corner",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "abaixo",
+    "label": "Abaixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "parte-de-baixo",
+    "label": "Parte de baixo",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "embaixo-de",
+    "label": "Embaixo de",
+    "category": "Lugar e posição",
+    "imageUrl": "/mascotes/embaixo.svg",
+    "concept": "below",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "de",
+    "label": "De",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/de.svg",
+    "concept": "from",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "em",
+    "label": "Em",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/em.svg",
+    "concept": "inside",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "enquanto",
+    "label": "Enquanto",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/enquanto.svg",
+    "concept": "meanwhile",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "entao",
+    "label": "Então",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/entao.svg",
+    "concept": "sequence",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "com",
+    "label": "Com",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/unido.svg",
+    "concept": "together",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sem",
+    "label": "Sem",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/sem.svg",
+    "concept": "none",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "porque",
+    "label": "Porque",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/entao.svg",
+    "concept": "sequence",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "mas",
+    "label": "Mas",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/desigual.svg",
+    "concept": "different",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ou",
+    "label": "Ou",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/ou.svg",
+    "concept": "or",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "para",
+    "label": "Para",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/para.svg",
+    "concept": "give",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "tao",
+    "label": "Tão",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/longo.svg",
+    "concept": "long",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "a",
+    "label": "A",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/a.svg",
+    "concept": "one",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "e",
+    "label": "E",
+    "category": "Conectores",
+    "imageUrl": "/mascotes/unido.svg",
+    "concept": "together",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "o",
+    "label": "O",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/a.svg",
+    "concept": "one",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "os",
+    "label": "Os",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os.svg",
+    "concept": "all",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "isto",
+    "label": "Isto",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/isso.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "outro",
+    "label": "Outro",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/outro.svg",
+    "concept": "other",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "uma",
+    "label": "Uma",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/a.svg",
+    "concept": "one",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "este",
+    "label": "Este",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/isso.svg",
+    "concept": "here",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "alguns",
+    "label": "Alguns",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alguns.svg",
+    "concept": "many",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "muito",
+    "label": "Muito",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alguns.svg",
+    "concept": "many",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "aquilo",
+    "label": "Aquilo",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/ali.svg",
+    "concept": "there",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "algum",
+    "label": "Algum",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alguns.svg",
+    "concept": "many",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "cada",
+    "label": "Cada",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/cada.svg",
+    "concept": "each",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "varios",
+    "label": "Vários",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alguns.svg",
+    "concept": "many",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "todos",
+    "label": "Todos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os.svg",
+    "concept": "all",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "todo",
+    "label": "Todo",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os.svg",
+    "concept": "all",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "o-menos",
+    "label": "O menos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/o-menos.svg",
+    "concept": "less",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "nenhum-dos-dois",
+    "label": "Nenhum dos dois",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/sem.svg",
+    "concept": "none",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "menos",
+    "label": "Menos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/o-menos.svg",
+    "concept": "less",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "nenhum",
+    "label": "Nenhum",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/sem.svg",
+    "concept": "none",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "o-mais",
+    "label": "O mais",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/o-mais.svg",
+    "concept": "most",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "muitos",
+    "label": "Muitos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alguns.svg",
+    "concept": "many",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "poucos",
+    "label": "Poucos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/poucos.svg",
+    "concept": "few",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "pouco",
+    "label": "Pouco",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/poucos.svg",
+    "concept": "few",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "justo",
+    "label": "Justo",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/justo.svg",
+    "concept": "enough",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "suficiente",
+    "label": "suficiente",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/justo.svg",
+    "concept": "enough",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "os-dois",
+    "label": "Os dois",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os-dois.svg",
+    "concept": "both",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "a-maioria",
+    "label": "A maioria",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/a-maioria.svg",
+    "concept": "majority",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "parte",
+    "label": "Parte",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/parte.svg",
+    "concept": "half",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "so",
+    "label": "Só",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/so.svg",
+    "concept": "only",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "chega",
+    "label": "Chega",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/justo.svg",
+    "concept": "enough",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "apenas",
+    "label": "Apenas",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/so.svg",
+    "concept": "only",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "um-pouco",
+    "label": "Um pouco",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/poucos.svg",
+    "concept": "few",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "somente",
+    "label": "Somente",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/so.svg",
+    "concept": "only",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "alem-disso",
+    "label": "Além disso",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/alem-disso.svg",
+    "concept": "add",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "metade",
+    "label": "Metade",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/parte.svg",
+    "concept": "half",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "aquele",
+    "label": "Aquele",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/ali.svg",
+    "concept": "there",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ambos",
+    "label": "Ambos",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os-dois.svg",
+    "concept": "both",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "as",
+    "label": "As",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os.svg",
+    "concept": "all",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "tudo",
+    "label": "Tudo",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/mascotes/os.svg",
+    "concept": "all",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "duas-vezes",
+    "label": "Duas vezes",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/duas-vezes.svg",
+    "concept": "twice",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "vez",
+    "label": "Vez",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/vez.svg",
+    "concept": "once",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "quarto-ordinal",
+    "label": "Quarto",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/quarto-ordinal.svg",
+    "concept": "fourth",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "proximo",
+    "label": "Próximo",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/proximo.svg",
+    "concept": "next",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ordem",
+    "label": "Ordem",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/ordem.svg",
+    "concept": "order",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "pedido",
+    "label": "Pedido",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/ter-que.svg",
+    "concept": "task",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "comeco",
+    "label": "Começo",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/comeco.svg",
+    "concept": "start",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "inicio",
+    "label": "Início",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/comeco.svg",
+    "concept": "start",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "nivel",
+    "label": "Nível",
+    "category": "Números, ordem e fases",
+    "imageUrl": "/mascotes/nivel.svg",
+    "concept": "level",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ja",
+    "label": "Já",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ainda",
+    "label": "Ainda",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/ainda.svg",
+    "concept": "during",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ainda-nao",
+    "label": "Ainda não",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/ainda-nao.svg",
+    "concept": "notyet",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "sempre",
+    "label": "Sempre",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/sempre.svg",
+    "concept": "always",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "nunca",
+    "label": "Nunca",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/sem.svg",
+    "concept": "none",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "cedo",
+    "label": "Cedo",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/cedo.svg",
+    "concept": "early",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "atraso",
+    "label": "Atraso",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/atraso.svg",
+    "concept": "late",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "apos",
+    "label": "Após",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/apos.svg",
+    "concept": "after",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "outra-vez",
+    "label": "Outra vez",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/outra-vez.svg",
+    "concept": "repetir",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "quase",
+    "label": "Quase",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/ainda-nao.svg",
+    "concept": "notyet",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "tambem",
+    "label": "Também",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/alem-disso.svg",
+    "concept": "add",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "realmente",
+    "label": "Realmente",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "de-verdade",
+    "label": "De verdade",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "exatamente",
+    "label": "Exatamente",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/terminado.svg",
+    "concept": "done",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "exceto",
+    "label": "Exceto",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/exceto.svg",
+    "concept": "except",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "ate",
+    "label": "Até",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/apos.svg",
+    "concept": "after",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "talvez",
+    "label": "Talvez",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/pergunta.webp",
+    "concept": "pergunta",
+    "presentation": "illustration"
+  },
+  {
+    "id": "bem",
+    "label": "Bem",
+    "category": "Tempo e modo",
+    "imageUrl": "/mascotes/carinho.webp",
+    "concept": "carinho",
+    "presentation": "illustration"
+  },
+  {
+    "id": "falta-de-ar",
+    "label": "Falta de ar",
+    "category": "Sintomas",
+    "imageUrl": "/mascotes/falta-de-ar.webp",
+    "concept": "falta-de-ar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "tontura",
+    "label": "Tontura",
+    "category": "Sintomas",
+    "imageUrl": "/mascotes/tontura.webp",
+    "concept": "tontura",
+    "presentation": "illustration"
+  },
+  {
+    "id": "coceira",
+    "label": "Coceira",
+    "category": "Sintomas",
+    "imageUrl": "/mascotes/coceira.webp",
+    "concept": "coceira",
+    "presentation": "illustration"
+  },
+  {
+    "id": "nenhuma-dor",
+    "label": "Nenhuma dor",
+    "category": "Intensidade",
+    "imageUrl": "/mascotes/nenhuma-dor.svg",
+    "concept": "none",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "dor-leve",
+    "label": "Dor leve",
+    "category": "Intensidade",
+    "imageUrl": "/mascotes/dor-leve.webp",
+    "concept": "dor-leve",
+    "presentation": "illustration"
+  },
+  {
+    "id": "dor-moderada",
+    "label": "Dor moderada",
+    "category": "Intensidade",
+    "imageUrl": "/mascotes/dor-moderada.webp",
+    "concept": "dor-moderada",
+    "presentation": "illustration"
+  },
+  {
+    "id": "dor-forte",
+    "label": "Dor forte",
+    "category": "Intensidade",
+    "imageUrl": "/mascotes/dor-forte.webp",
+    "concept": "dor-forte",
+    "presentation": "illustration"
+  },
+  {
+    "id": "dor-muito-forte",
+    "label": "Dor muito forte",
+    "category": "Intensidade",
+    "imageUrl": "/mascotes/dor-muito-forte.webp",
+    "concept": "dor-muito-forte",
+    "presentation": "illustration"
+  },
+  {
+    "id": "ha-alguns-dias",
+    "label": "Há alguns dias",
+    "category": "Tempo dos sintomas",
+    "imageUrl": "/mascotes/ha-alguns-dias.svg",
+    "concept": "days",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "as-vezes",
+    "label": "Às vezes",
+    "category": "Tempo dos sintomas",
+    "imageUrl": "/mascotes/as-vezes.svg",
+    "concept": "sometimes",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "comecou-agora",
+    "label": "Começou agora",
+    "category": "Tempo dos sintomas",
+    "imageUrl": "/mascotes/comecou-agora.svg",
+    "concept": "now",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "esta-melhorando",
+    "label": "Está melhorando",
+    "category": "Tempo dos sintomas",
+    "imageUrl": "/mascotes/esta-melhorando.svg",
+    "concept": "better",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "esta-piorando",
+    "label": "Está piorando",
+    "category": "Tempo dos sintomas",
+    "imageUrl": "/mascotes/esta-piorando.svg",
+    "concept": "worse",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "exame",
+    "label": "Exame",
+    "category": "Atendimento",
+    "imageUrl": "/mascotes/exame.webp",
+    "concept": "exame",
+    "presentation": "illustration"
+  },
+  {
+    "id": "alergia",
+    "label": "Alergia",
+    "category": "Atendimento",
+    "imageUrl": "/mascotes/alergia.webp",
+    "concept": "alergia",
+    "presentation": "illustration"
+  },
+  {
+    "id": "nao-entendi",
+    "label": "Não entendi",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/pergunta.webp",
+    "concept": "pergunta",
+    "presentation": "illustration"
+  },
+  {
+    "id": "pode-repetir",
+    "label": "Pode repetir?",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/outra-vez.svg",
+    "concept": "repetir",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "fale-mais-devagar",
+    "label": "Fale mais devagar",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/fale-mais-devagar.svg",
+    "concept": "devagar",
+    "presentation": "teaching-diagram"
+  },
+  {
+    "id": "preciso-de-ajuda",
+    "label": "Preciso de ajuda",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/ajuda.webp",
+    "concept": "ajuda",
+    "presentation": "illustration"
+  },
+  {
+    "id": "quero-perguntar",
+    "label": "Quero perguntar",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/pergunta.webp",
+    "concept": "pergunta",
+    "presentation": "illustration"
+  },
+  {
+    "id": "quero-responder",
+    "label": "Quero responder",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/falar.webp",
+    "concept": "falar",
+    "presentation": "illustration"
+  },
+  {
+    "id": "estou-com-medo",
+    "label": "Estou com medo",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/medo.webp",
+    "concept": "medo",
+    "presentation": "illustration"
+  },
+  {
+    "id": "preciso-de-uma-pausa",
+    "label": "Preciso de uma pausa",
+    "category": "Comunicação durante a consulta",
+    "imageUrl": "/mascotes/pausa.webp",
+    "concept": "pausa",
+    "presentation": "illustration"
+  }
+]

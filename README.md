@@ -174,3 +174,11 @@ Para homologar, abra o guia pelo login, pela página Sobre e pela prancha. Selec
 A aplicação já separa o espaço autenticado, relatórios e processamento de voz em módulos. A imagem do cartão agora pode ser reutilizada pelo React quando suas propriedades permanecem iguais. O pacote do espaço de trabalho ainda merece análise em dispositivos modestos.
 
 A retomada depende de uma primeira abertura online e da conservação do armazenamento pelo navegador. Veja HOMOLOGACAO.md.
+
+### Laboratório local do Comunica CAA 2
+
+Execute `npm ci` e `npm run lab` com Node 24. O comando gera um build separado em `node_modules/.cache/comunica-lab/dist`, inicia o banco PostgreSQL local com as migrações do projeto e mostra o endereço `http://127.0.0.1:4186/laboratorio`. Use as contas fictícias exibidas nessa página para testar a prancha e o Modo Comunicação. Os códigos de recuperação aparecem na caixa de entrada local; nenhum e-mail é enviado e nenhuma conta é criada no Supabase real.
+
+O banco de testes persiste em `node_modules/.cache/comunica-lab/db` até esse diretório ser removido. Use somente informações fictícias. Encerre o servidor com Ctrl+C. O build normal em `dist`, os arquivos `.env` e as contas do site permanecem independentes. O laboratório escuta apenas neste computador e não pode ser publicado na Vercel ou Netlify.
+
+Esse ambiente exercita autenticação local de teste, SQL, RLS, senha do modo, recuperação e revogação de dispositivos. Google, cadastro, recuperação da senha de login, uploads privados e entrega real de e-mail precisam ser validados em homologação conectada aos serviços correspondentes. Apenas a busca de imagens públicas já previstas no aplicativo pode acessar o ARASAAC. `npm run check` inclui os testes integrados do laboratório; os pictogramas dos mascotes continuam disponíveis no build local e no site.

@@ -52,6 +52,29 @@ afterEach(() => {
 });
 
 describe("Supabase client: public environment configuration and demo isolation", () => {
+  it("allows the isolated laboratory only on its own loopback origin", async () => {
+    vi.stubEnv("MODE", "isolated-lab");
+    vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:4186");
+    vi.stubGlobal("location", { origin: "http://127.0.0.1:4186" });
+    const { supabase, configurationError } = await import("./supabase");
+    expect(configurationError).toBeNull();
+    expect(supabase).toBe(client.instance);
+  });
+
+  it.each([
+    ["production", "http://127.0.0.1:4186", "http://127.0.0.1:4186"],
+    ["isolated-lab", "http://127.0.0.1:4186", "https://comunica.example.test"],
+    ["isolated-lab", "http://127.0.0.1:4187", "http://127.0.0.1:4187"],
+    ["isolated-lab", "http://example.test", "http://example.test"],
+  ])("rejects insecure Supabase access outside the local laboratory (%s, %s, %s)", async (mode, url, origin) => {
+    vi.stubEnv("MODE", mode);
+    vi.stubEnv("VITE_SUPABASE_URL", url);
+    vi.stubGlobal("location", { origin });
+    const { supabase } = await import("./supabase");
+    expect(supabase).toBeNull();
+    expect(client.createClient).not.toHaveBeenCalled();
+  });
+
   it("blocks a password request for a switched session before the network transport", async () => {
     vi.stubEnv("MODE", "production");
     const network = vi.fn();

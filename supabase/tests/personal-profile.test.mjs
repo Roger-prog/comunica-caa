@@ -11,7 +11,7 @@ test('private account data is isolated, bounded, validated and removed with its 
     grant usage on schema auth to authenticated;
     create table public.caa_profiles(id uuid primary key);
     insert into public.caa_profiles values('${a}'),('${b}');`);
-  const migration = await readFile(new URL('../migrations/024_private_account_profile.sql', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../migrations/025_private_account_profile.sql', import.meta.url), 'utf8');
   await db.exec(migration);
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${a}',false)`);
   await db.query('insert into public.caa_personal_profiles(user_id,full_name,photo_data) values($1,$2,$3)', [a,'Maria Silva','data:image/png;base64,iVBORw0KGgo=']);

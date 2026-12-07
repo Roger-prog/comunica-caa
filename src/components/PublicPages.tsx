@@ -115,6 +115,11 @@ export function CreditsPage() {
           <a className="button-secondary" href="https://arasaac.org/terms-of-use">Termos do ARASAAC</a>
           <a className="button-secondary" href="https://creativecommons.org/licenses/by-nc-sa/4.0/">Licença CC BY-NC-SA</a>
         </div>
+        <section className="mt-8 border-t border-stone-200 pt-6" aria-labelledby="mascot-credits">
+          <h2 id="mascot-credits" className="text-xl font-semibold">Pictogramas dos mascotes</h2>
+          <p className="mt-3 leading-7 text-stone-700">Ilustrações próprias do Comunica, criadas a partir dos mascotes fornecidos pela equipe. As novas figuras completam os cartões que estavam sem imagem e mantêm as legendas em português do Brasil.</p>
+          <a className="button-secondary mt-4" href="/mascotes/galeria.html">Ver os pictogramas dos mascotes</a>
+        </section>
         <section className="mt-8 border-t border-stone-200 pt-6" aria-labelledby="local-voice-credits">
           <h2 id="local-voice-credits" className="text-xl font-semibold">Vozes neurais locais</h2>
           <p className="mt-3 leading-7 text-stone-700">As vozes Faber e Edresson usam modelos do projeto Piper.</p>

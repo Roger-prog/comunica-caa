@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { seal, openVault } from "./vault";
 import { merge } from "./sync";
+import { MASCOT_PUBLIC_ASSETS } from "../data/mascotAssets";
 
 it("binds the ciphertext to the installation, rejects tampering and wrong secrets", async () => {
   vi.stubGlobal("crypto", webcrypto);
@@ -61,4 +62,32 @@ it("does not intercept tokens, private APIs or arbitrary images", () => {
     });
     expect(respondWith).not.toHaveBeenCalled();
   }
+});
+
+it("prepara todas as figuras dos mascotes e atende uma delas sem rede", async () => {
+  const handlers: Record<string, Function> = {};
+  const origin = "https://example.org";
+  const addAll = vi.fn(async (_requests: Request[]) => {});
+  const offlineImage = new Response("cached-public-pictogram");
+  const match = vi.fn(async () => offlineImage);
+  const network = vi.fn(async () => { throw new Error("offline"); });
+  runInNewContext(readFileSync("scripts/offline-worker.js", "utf8"), {
+    URL, FILES: MASCOT_PUBLIC_ASSETS, VERSION: "mascots-test", PICTURES: [],
+    Request: class extends Request {
+      constructor(value: string, options: RequestInit) { super(new URL(value, origin), options); }
+    },
+    caches: { open: async () => ({addAll}), match }, fetch: network,
+    self: {location: {origin}, addEventListener: (name: string, fn: Function) => {handlers[name] = fn;}},
+  });
+  let prepared: Promise<unknown> | undefined;
+  handlers.install({waitUntil: (promise: Promise<unknown>) => {prepared = promise;}});
+  await prepared;
+  const cachedPaths = addAll.mock.calls[0][0].map(request => new URL(request.url).pathname);
+  expect(cachedPaths).toEqual(MASCOT_PUBLIC_ASSETS);
+  expect(cachedPaths).toContain("/mascotes/ops.webp");
+  expect(cachedPaths.every(path => path.startsWith("/mascotes/"))).toBe(true);
+  let response: Promise<Response> | undefined;
+  handlers.fetch({request: new Request(origin + "/mascotes/pausa.webp"), respondWith: (promise: Promise<Response>) => {response = promise;}});
+  expect(await response).toBe(offlineImage);
+  expect(network).not.toHaveBeenCalled();
 });

@@ -47,11 +47,12 @@ async function matches(password: string, hash: string) {
   );
 }
 async function send(
+  transport: typeof fetch,
   url: string,
   headers: Record<string, string>,
   body?: object,
 ) {
-  return fetch(url, {
+  return transport(url, {
     method: body ? "POST" : "GET",
     headers: { ...headers, "Content-Type": "application/json" },
     body: body && JSON.stringify(body),
@@ -64,12 +65,14 @@ async function send(
 // Only setup and reset need to rule out the existing login password. Never persist
 // this isolated provider session or use global sign-out on the caller's account.
 async function rejectLoginPassword(
+  transport: typeof fetch,
   base: string,
   apikey: string,
   email: string,
   password: string,
 ) {
   const result = await send(
+    transport,
     base + "/auth/v1/token?grant_type=password",
     { apikey },
     { email, password },
@@ -78,6 +81,7 @@ async function rejectLoginPassword(
   if (result.ok) {
     if (data.access_token)
       await send(
+        transport,
         base + "/auth/v1/logout?scope=local",
         { apikey, Authorization: "Bearer " + data.access_token },
         {},
@@ -100,7 +104,10 @@ export async function modeAction(
   input: Input,
   ip: string,
   env: NodeJS.ProcessEnv,
+  transport: typeof fetch = fetch,
 ) {
+  const request = (url: string, headers: Record<string, string>, body?: object) =>
+    send(transport, url, headers, body);
   const action = field(input, "action");
   const url = new URL(required(env.VITE_SUPABASE_URL));
   if (url.protocol !== "https:") throw new Failure("unavailable");
@@ -111,7 +118,7 @@ export async function modeAction(
   const key = required(
     env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY,
   );
-  const auth = await send(base + "/auth/v1/user", {
+  const auth = await request(base + "/auth/v1/user", {
     apikey,
     Authorization: "Bearer " + token,
   });
@@ -142,7 +149,7 @@ export async function modeAction(
   async function rpc(op: string, params: Input = {}) {
     const headers: Record<string, string> = { apikey: key };
     if (!key.startsWith("sb_secret_")) headers.Authorization = "Bearer " + key;
-    const result = await send(base + "/rest/v1/rpc/caa_mode_service", headers, {
+    const result = await request(base + "/rest/v1/rpc/caa_mode_service", headers, {
       u: user.id,
       s: claims.session_id,
       p: { action: op, email, ...params },
@@ -171,7 +178,7 @@ export async function modeAction(
     const challenge = randomBytes(24).toString("hex");
     await rpc(action, { origin, challenge, digest: digest(challenge, code) });
     try {
-      const mail = await send(
+      const mail = await request(
         "https://api.resend.com/emails",
         { Authorization: "Bearer " + apiKey },
         {
@@ -216,7 +223,7 @@ export async function modeAction(
     if (password.length < 8 || input.confirmation !== password)
       throw new Failure("invalid");
     if (prepared.hasLogin !== false)
-      await rejectLoginPassword(base, apikey, email, password);
+      await rejectLoginPassword(transport, base, apikey, email, password);
     return state(rpc(action, { hash: await encode(password), grant }));
   }
   if (!(await matches(password, prepared.hash))) throw new Failure("password");
@@ -227,6 +234,7 @@ export async function handleCommunicationMode(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
   env = process.env,
+  transport: typeof fetch = fetch,
 ) {
   res.setHeader("Cache-Control", "private, no-store");
   res.setHeader("Content-Type", "application/json");
@@ -262,7 +270,7 @@ export async function handleCommunicationMode(
           .split(",")[0]
           .trim()
       : req.socket.remoteAddress || "unknown";
-    res.end(JSON.stringify(await modeAction(token, input as Input, ip, env)));
+    res.end(JSON.stringify(await modeAction(token, input as Input, ip, env, transport)));
   } catch (error) {
     const reason = error instanceof Failure ? error.message : "unavailable";
     res.statusCode =

@@ -76,6 +76,9 @@ function localBoardApi(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode, command }) => {
+  if (mode === "isolated-lab" && (process.env.VERCEL || process.env.NETLIFY)) {
+    throw Error("O laboratório só pode ser gerado no computador local.");
+  }
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   if (command === "build" && (process.env.VERCEL || process.env.VERCEL_ENV || process.env.NETLIFY)) {
     requireDeploymentSupabase(env);
@@ -83,8 +86,11 @@ export default defineConfig(({ mode, command }) => {
   if(process.env.VERCEL_ENV==="preview"){
     const origin=new URL(env.VITE_SUPABASE_URL||"https://missing.invalid").origin;
     const digest=createHash("sha256").update(origin).digest("hex");
-    if(origin.endsWith(".invalid") || digest==="28cb0840f183d0318313501a1177669f1aba19d7e6513dc6597a30cd3b24d4e4"){
-      throw Error("Configure um Supabase de homologação isolado no ambiente Preview.");
+    if(origin.endsWith(".invalid")){
+      throw Error("Configure um Supabase de homologação isolado no ambiente Preview. VITE_SUPABASE_URL está ausente ou inválida.");
+    }
+    if(digest==="28cb0840f183d0318313501a1177669f1aba19d7e6513dc6597a30cd3b24d4e4"){
+      throw Error("Configure um Supabase de homologação isolado no ambiente Preview. VITE_SUPABASE_URL aponta para o projeto de produção.");
     }
   }
   requirePublicSupabaseKeys(env);
