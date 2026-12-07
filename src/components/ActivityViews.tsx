@@ -4,6 +4,7 @@ import type { Pictogram } from "../data/pictograms";
 import {
   activityDateTime,
   activityInPeriod,
+  busiestHours,
   dailyActivity,
   eventTypeLabel,
   filterActivity,
@@ -85,6 +86,55 @@ export function DailyActivityChart({
             </tbody>
           </table>
         </div>
+      </details>
+    </section>
+  );
+}
+
+/** Counts symbol selections per hour, for every word or for a chosen one. */
+export function HourlyActivityChart({ hours, words }: Pick<ActivitySummary, "hours" | "words">) {
+  const [selected, setSelected] = useState("");
+  const word = words.find((item) => item.id === selected);
+  const counts = Array<number>(24).fill(0);
+  for (const [hour, count] of word?.hours ?? hours) counts[hour] = count;
+  const peak = Math.max(...counts);
+  const uses = (count: number) => `${count} ${count === 1 ? "seleção" : "seleções"}`;
+  if (!hours.length) return null;
+  return (
+    <section className="surface p-4 sm:p-6" aria-labelledby="hourly-activity">
+      <h2 id="hourly-activity" className="text-lg font-semibold">Uso por horário</h2>
+      <p className="mt-1 text-sm text-stone-600">Seleções de símbolos somadas em todos os dias do período. Horário de Brasília.</p>
+      <label className="my-4 grid max-w-sm gap-2 text-sm font-medium">
+        Palavra
+        <select className="input-field" value={word ? selected : ""} onChange={(event) => setSelected(event.target.value)}>
+          <option value="">Todas as palavras</option>
+          {words.map((item) => <option key={item.id} value={item.id}>{item.label} ({item.count})</option>)}
+        </select>
+      </label>
+      <p role="status" className="mb-3 text-sm">
+        Horário de maior uso{word && ` de “${word.label}”`}: <strong>{busiestHours(word?.hours ?? hours)}</strong>.
+      </p>
+      <div className="flex h-32 items-end border-b border-stone-300 sm:h-40" aria-hidden="true">
+        {counts.map((count, hour) => (
+          <div key={hour} title={`${hour}h · ${uses(count)}`} className="flex h-full min-w-0 flex-1 items-end px-px hover:bg-stone-100">
+            {count > 0 && <div className="mx-auto w-full max-w-5 rounded-t bg-brand-700" style={{ height: `${Math.max(3, 100 * count / peak)}%` }} />}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-4 text-xs text-stone-600" aria-hidden="true">
+        {[0, 6, 12, 18].map((hour) => <span key={hour}>{hour}h</span>)}
+      </div>
+      <details className="mt-3">
+        <summary className="cursor-pointer py-2 text-sm font-semibold text-brand-700">Ver dados por horário</summary>
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Seleções por hora em horário de Brasília</caption>
+          <thead className="bg-stone-50"><tr><th scope="col" className="px-2 py-3">Horário</th><th scope="col" className="px-2 py-3">Seleções</th></tr></thead>
+          <tbody className="divide-y divide-stone-100">
+            {counts.map((count, hour) => count > 0 && (
+              <tr key={hour}><th scope="row" className="px-2 py-2 font-normal">{hour}h às {hour}h59</th><td className="px-2 py-2">{count}</td></tr>
+            ))}
+          </tbody>
+        </table>
       </details>
     </section>
   );
@@ -201,6 +251,7 @@ export function Evolution({
               ))}
             </div>
             {hasEvents || patientId ? <DailyActivityChart period={period} byDay={summary.byDay} /> : null}
+            <HourlyActivityChart hours={summary.hours} words={summary.words} />
             {!hasEvents && <EmptyActivity onBoard={onBoard} />}
             {summary.byCategory.length > 0 && <section className="surface space-y-3 p-5">
               <h2 className="text-lg font-semibold">Seleções por categoria</h2>

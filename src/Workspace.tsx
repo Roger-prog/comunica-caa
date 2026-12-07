@@ -156,7 +156,7 @@ export default function Workspace({
   const guardianAccess = preview ? null : realGuardianAccess;
   const patientBoard = usePatientBoard(patientId, session?.user.id, Boolean(patientId), preview);
   const boardCatalog = useMemo(() => applyPatientBoard(patientBoard.board), [patientBoard.board]);
-  const historyCatalog = useMemo(() => view === "history"
+  const historyCatalog = useMemo(() => view === "history" || view === "evolution"
     ? applyPatientBoard(patientBoard.board, true) : undefined, [patientBoard.board, view]);
   const savedSettings = patientBoard.board?.settings;
   const recordHistory = preview || !patientId || (guardianAccess?.can_edit && savedSettings?.historyRecording === true);
@@ -676,7 +676,7 @@ export default function Workspace({
               recordings={<PronunciationRecordings
                 patientId={patientId}
                 preview={preview}
-                suggestions={workspace.events.slice(0, 8).map((event) => event.rotulo)}
+                catalog={historyCatalog}
               />}
               onBoard={() => navigate("board")}
             />

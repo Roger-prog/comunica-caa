@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, expect, it, vi } from "vitest";
 import { activityInPeriod, dailyActivity, nextActivitySession, recentActivityPeriod, summarizeActivity, todayInSaoPaulo } from "../lib/activityEvents";
 import type { Comunicacao } from "../lib/database.types";
-import { Evolution, History } from "./ActivityViews";
+import { HourlyActivityChart, Evolution, History } from "./ActivityViews";
 
 const { fetchSummary, fetchHistory } = vi.hoisted(() => ({ fetchSummary: vi.fn(), fetchHistory: vi.fn() }));
 vi.mock("../lib/history", () => ({ fetchHistoryPage: fetchHistory, fetchActivitySummary: fetchSummary }));
@@ -202,5 +202,18 @@ describe("Evolution", () => {
       { day: "2026-11-02", selections: 0, messages: 0 },
       { day: "2026-11-03", selections: 0, messages: 1 },
     ]);
+  });
+
+  it("shows the hours of use for every word and for a chosen word", () => {
+    const at = (id: string, hour: number, word: string) => event(id, {
+      created_at: new Date(Date.UTC(2026, 10, 2, hour + 3, 30)).toISOString(), rotulo: word, pictograma_id: word,
+    });
+    const { hours, words } = summarizeActivity([at("a", 0, "Dormir"), at("b", 8, "Água"), at("c", 8, "Água"), at("d", 12, "Comer")]);
+    expect(hours).toEqual([[0, 1], [8, 2], [12, 1]]);
+    render(<HourlyActivityChart hours={hours} words={words} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Horário de maior uso: 8h.");
+    const dormir = words.find((word) => word.label === "Dormir")!;
+    fireEvent.change(screen.getByLabelText("Palavra"), { target: { value: dormir.id } });
+    expect(screen.getByRole("status")).toHaveTextContent("Horário de maior uso de “Dormir”: 0h.");
   });
 });

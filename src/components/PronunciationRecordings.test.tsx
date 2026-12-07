@@ -84,7 +84,8 @@ describe("voice recordings", () => {
     expect(start).toBeDisabled();
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(start).toBeDisabled();
-    expect(screen.queryByRole("textbox", { name: "Palavra ou frase para praticar" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole("textbox", { name: /Palavra ou símbolo/ }), { target: { value: "agu" } });
+    fireEvent.click(screen.getByRole("button", { name: "Água" }));
     fireEvent.click(screen.getByRole("checkbox", { name: /Autorizo gravar e salvar/ }));
     fireEvent.click(start);
     expect(getUserMedia).toHaveBeenCalledWith({ audio: true, video: false });
@@ -99,7 +100,7 @@ describe("voice recordings", () => {
     vi.mocked(listRecordings).mockResolvedValue({ items: [record], hasOlder: false });
     fireEvent.click(screen.getByRole("button", { name: "Salvar gravação" }));
     expect(await screen.findByText("Gravação salva.")).toBeInTheDocument();
-    expect(saveRecording).toHaveBeenCalledWith("patient-1", expect.objectContaining({ practice: "Gravação de pronúncia", audio: expect.any(Blob) }), true);
+    expect(saveRecording).toHaveBeenCalledWith("patient-1", expect.objectContaining({ practice: "Água", audio: expect.any(Blob) }), true);
     expect(await screen.findByText("Água")).toBeInTheDocument();
     expect(revoke).toHaveBeenCalledWith("blob:synthetic-clip");
   });

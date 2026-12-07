@@ -174,6 +174,12 @@ button.board-control {
 .evolution-hero div > span { display: block; margin-top: 0.5rem; }
 .evolution-hero img { position: relative; z-index: 2; justify-self: end; width: 180px; max-height: 170px; object-fit: contain; }
 .evolution-hero-leaf { position: absolute; width: 260px; height: 110px; right: 45px; bottom: -55px; border-radius: 62% 38% 55% 45%; background: var(--digo-lavender); opacity: 0.42; transform: rotate(-8deg); }
+@media (max-width: 600px) {
+  .evolution-hero { min-height: 0; grid-template-columns: minmax(0, 1fr) 88px; gap: 0.75rem; padding: 1.25rem; }
+  .evolution-hero h2 { font-size: 1.5rem; line-height: 1.15; overflow-wrap: break-word; }
+  .evolution-hero img { width: 88px; max-height: 110px; }
+  .evolution-hero-leaf { width: 150px; right: 0; }
+}
 .evolution-summary-card { border: 1.5px solid rgb(23 44 66 / 9%) !important; border-radius: var(--evolution-radius) !important; }
 .pronunciation-panel { border-radius: var(--evolution-radius) !important; background: linear-gradient(135deg, #fff 72%, #f3effa 72%) !important; }
 .pronunciation-settings { border-radius: 1rem !important; background: #eff7e9 !important; }

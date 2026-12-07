@@ -16,6 +16,10 @@ export const activityDateTime = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit", month: "2-digit", year: "numeric",
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
+const hourFormatter = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" });
+const hourInSaoPaulo = (date: Date) => Number(hourFormatter.formatToParts(date).find((part) => part.type === "hour")!.value);
+const countHour = (hours: Map<number, number>, hour: number) => hours.set(hour, (hours.get(hour) ?? 0) + 1);
+const hourPairs = (hours: Map<number, number>) => [...hours].sort(([a], [b]) => a - b);
 const DAY_MS = 86_400_000;
 const SESSION_IDLE_MS = 30 * 60_000;
 export type ActivitySession = { id: string; lastAt: number };
@@ -91,13 +95,14 @@ export function activityInPeriod(events: readonly Comunicacao[], period: Activit
   });
 }
 
-type SymbolCount = { id: string; label: string; custom: boolean; count: number; latest: number };
+type SymbolCount = { id: string; label: string; custom: boolean; count: number; latest: number; hours: Map<number, number> };
 type DailyActivity = ActivityAggregate["days"][number];
 export type ActivitySummary = Omit<ActivityAggregate, "days"> & { byDay: Map<string, DailyActivity> };
 
 export function summarizeActivity(events: readonly Comunicacao[]): ActivitySummary {
   const symbols = new Map<string, SymbolCount>();
   const categories = new Map<string, number>();
+  const hours = new Map<number, number>();
   const byDay = new Map<string, DailyActivity>();
   const recordedDays = new Set<string>();
   let selections = 0;
@@ -123,6 +128,8 @@ export function summarizeActivity(events: readonly Comunicacao[]): ActivitySumma
     }
     daily.selections++;
     selections++;
+    const hour = hourInSaoPaulo(new Date(event.created_at));
+    countHour(hours, hour);
     if (event.categoria) categories.set(event.categoria, (categories.get(event.categoria) ?? 0) + 1);
     if (event.pictograma_id) {
       const id = `${event.symbol_source}:${event.pictograma_id}`;
@@ -134,14 +141,15 @@ export function summarizeActivity(events: readonly Comunicacao[]): ActivitySumma
         custom: event.symbol_source === "custom",
         count: (previous?.count ?? 0) + 1,
         latest: Math.max(timestamp, previous?.latest ?? timestamp),
+        hours: countHour(previous?.hours ?? new Map(), hour),
       });
     }
   }
-  const top = [...symbols.values()].sort((a, b) =>
+  const words = [...symbols.values()].sort((a, b) =>
     b.count - a.count || a.label.localeCompare(b.label, "pt-BR") || a.id.localeCompare(b.id),
-  ).slice(0, 6);
+  ).slice(0, 100).map(({ id, label, count, custom, hours }) => ({ id, label, count, custom, hours: hourPairs(hours) }));
   const byCategory = [...categories].sort(([a, n], [b, m]) => m - n || a.localeCompare(b, "pt-BR"));
-  return { selections, messages, legacy, daysWithRecords: recordedDays.size, byCategory, categories: categories.size, symbols: symbols.size, top, byDay };
+  return { selections, messages, legacy, daysWithRecords: recordedDays.size, byCategory, categories: categories.size, symbols: symbols.size, top: words.slice(0, 6), hours: hourPairs(hours), words, byDay };
 }
 
 export function dailyActivity(period: ActivityPeriod, byDay: ReadonlyMap<string, DailyActivity>) {
@@ -151,4 +159,11 @@ export function dailyActivity(period: ActivityPeriod, byDay: ReadonlyMap<string,
     days.push(byDay.get(day) ?? { day, selections: 0, messages: 0 });
   }
   return days;
+}
+
+/** Names up to three hours that share the highest count, such as "8h e 12h". */
+export function busiestHours(hours: readonly (readonly [number, number])[]) {
+  const peak = Math.max(...hours.map(([, count]) => count));
+  return new Intl.ListFormat("pt-BR").format(
+    hours.filter(([, count]) => count === peak).slice(0, 3).map(([hour]) => `${hour}h`));
 }

@@ -16,7 +16,8 @@ export async function fetchActivitySummary(
   }).abortSignal(signal);
   if (error || !data) throw new Error("Não foi possível carregar os indicadores do período. Tente novamente.");
   const { days, ...metrics } = data;
-  return { ...metrics, byDay: new Map(days.map((day) => [day.day, day])) };
+  // A database without migration 027 does not return the hourly counts yet.
+  return { ...metrics, hours: data.hours ?? [], words: data.words ?? [], byDay: new Map(days.map((day) => [day.day, day])) };
 }
 
 export async function fetchHistoryPage(

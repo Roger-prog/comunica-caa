@@ -19,7 +19,7 @@ import { downloadPatientReport, type ReportModel } from "../lib/patientReport";
 import { ProfessionalError } from "../lib/professional";
 import { readProfessionalCache, writeProfessionalCache } from "../offline/professionalCache";
 import { BrazilianDateFields } from "./BrazilianDateFields";
-import { DailyActivityChart } from "./ActivityViews";
+import { DailyActivityChart, HourlyActivityChart } from "./ActivityViews";
 import { LinkedPatientBoardPanel } from "./PatientBoardPanel";
 import { ProfessionalActivityHistory } from "./ProfessionalActivityHistory";
 import { ProfessionalBoardSession } from "./ProfessionalBoardSession";
@@ -620,13 +620,14 @@ export function ProfessionalDashboard({
               ) : dashboard.summary && (
                 <>
                   <DailyActivityChart period={dashboard.period} byDay={dashboard.summary.byDay} />
+                  <HourlyActivityChart hours={dashboard.summary.hours} words={dashboard.summary.words} />
                   {dashboard.summary.legacy > 0 && (
                     <p className="text-xs text-stone-600">Os registros sem tipo confirmado podem ser consultados nos registros detalhados.</p>
                   )}
                 </>
               )}
               {!preview && userId && (
-                <PronunciationRecordings key={`recordings-${dashboard.selectedPatient.id}`} patientId={dashboard.selectedPatient.id}
+                <PronunciationRecordings key={`recordings-${dashboard.selectedPatient.id}`} patientId={dashboard.selectedPatient.id} catalog={historyCatalog && [...historyCatalog.values()]}
                   observationPeriod={dashboard.periodError ? null : dashboard.period} />
               )}
             </>

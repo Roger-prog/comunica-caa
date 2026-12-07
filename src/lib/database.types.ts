@@ -46,6 +46,9 @@ export type ActivityAggregate = {
   days: { day: string; selections: number; messages: number }[];
   byCategory: [string, number][];
   top: { id: string; label: string; count: number; custom: boolean }[];
+  /** Symbol selections as [hour, count], in São Paulo time. */
+  hours: [number, number][];
+  words: { id: string; label: string; count: number; custom: boolean; hours: [number, number][] }[];
 };
 export type PatientObservation = {
   id: string;

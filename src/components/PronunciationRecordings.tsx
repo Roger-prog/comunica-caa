@@ -5,7 +5,9 @@ import {
   loadRecordingAccess, saveRecordingAccess, saveRecordingNote, setRetention,
   type Recording, type RecordingAccess, type RecordingNote, type RecordingSettings,
 } from "../lib/pronunciation";
-import { PronunciationRecorder, useClipUrl } from "./PronunciationRecorder";
+import type { Pictogram } from "../data/pictograms";
+import { PictogramPicture } from "./PictogramPicture";
+import { findWordSymbol, PronunciationRecorder, useClipUrl } from "./PronunciationRecorder";
 import { ProfessionalObservations } from "./ProfessionalObservations";
 import { Mic2, ShieldCheck } from "lucide-react";
 
@@ -112,8 +114,8 @@ function RecordingReview({
 }
 
 function RecordingHistory({
-  patientId, revision, notesRevision, onNotesChanged,
-}: { patientId: string; revision: number; notesRevision: number; onNotesChanged: () => void }) {
+  patientId, revision, notesRevision, onNotesChanged, catalog,
+}: { catalog?: readonly Pictogram[]; patientId: string; revision: number; notesRevision: number; onNotesChanged: () => void }) {
   const [rows, setRows] = useState<Recording[]>([]);
   const [hasOlder, setHasOlder] = useState(false);
   const [request, setRequest] = useState<{ cursor?: Recording; revision: number }>();
@@ -179,12 +181,18 @@ function RecordingHistory({
       {!loading && !error && !rows.length && <p className="text-sm text-stone-600">Nenhuma gravação neste perfil.</p>}
       {rows.length > 0 && (
         <ul className="space-y-3">
-          {rows.map((recording) => (
-            <li className="rounded-xl border border-stone-200 p-3 sm:p-4" key={recording.id}>
-              <p className="font-semibold break-words">{recording.practice}</p>
-              <time className="text-sm text-stone-600" dateTime={recording.created_at}>
-                {activityDateTime.format(new Date(recording.created_at))}
-              </time>
+          {rows.map((recording) => {
+            const symbol = findWordSymbol(recording.practice, catalog);
+            return <li className="rounded-xl border border-stone-200 p-3 sm:p-4" key={recording.id}>
+              <div className="flex items-center gap-3">
+                {symbol && <PictogramPicture item={symbol} size="small" />}
+                <div className="min-w-0">
+                  <p className="font-semibold break-words">{recording.practice}</p>
+                  <time className="text-sm text-stone-600" dateTime={recording.created_at}>
+                    {activityDateTime.format(new Date(recording.created_at))}
+                  </time>
+                </div>
+              </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className="button-secondary" aria-expanded={playingId === recording.id}
                   onClick={() => setPlayingId((current) => current === recording.id ? "" : recording.id)}>
@@ -205,8 +213,8 @@ function RecordingHistory({
               )}
               {playingId === recording.id && <RecordingReview
                 recording={recording} notesRevision={notesRevision} onNotesChanged={onNotesChanged} />}
-            </li>
-          ))}
+            </li>;
+          })}
         </ul>
       )}
       {hasOlder && <button type="button" className="button-secondary" disabled={loading}
@@ -301,11 +309,11 @@ function RecordingPermissions({
 }
 
 export function PronunciationRecordings({
-  patientId, preview = false, mode = "evolution", observationPeriod,
+  patientId, preview = false, mode = "evolution", observationPeriod, catalog,
 }: {
   patientId?: string;
   preview?: boolean;
-  suggestions?: string[];
+  catalog?: readonly Pictogram[];
   mode?: "evolution" | "settings";
   observationPeriod?: ActivityPeriod | null;
 }) {
@@ -356,7 +364,7 @@ export function PronunciationRecordings({
               : (
                 <>
                   {settings.can_record && !manage && (
-                    <PronunciationRecorder patientId={patientId} retentionDays={settings.retention_days} onSaved={refresh} />
+                    <PronunciationRecorder patientId={patientId} retentionDays={settings.retention_days} onSaved={refresh} catalog={catalog} />
                   )}
                   {manage && settings.can_manage && settings.retention_days !== null && (
                     <RecordingPermissions patientId={patientId} retentionDays={settings.retention_days}
@@ -366,7 +374,7 @@ export function PronunciationRecordings({
                         refresh();
                       }} />
                   )}
-                  <RecordingHistory patientId={patientId} revision={revision}
+                  <RecordingHistory catalog={catalog} patientId={patientId} revision={revision}
                     notesRevision={noteRevision} onNotesChanged={refreshNotes} />
                 </>
               )}

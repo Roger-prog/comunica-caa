@@ -1,12 +1,60 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
+import { CATALOG_PICTOGRAMS, normalizeVocabularyText, type Pictogram } from "../data/pictograms";
 import { audioTypes, maxRecordingBytes, saveRecording, type RecordingDraft } from "../lib/pronunciation";
+import { PictogramPicture } from "./PictogramPicture";
 
 const maxDurationSeconds = 60;
-// The recording no longer asks the user for a practice word. Keep a meaningful label
-// for the existing database schema (which requires a non-empty practice field).
+// Choosing a word is optional, but the database requires a non-empty label.
 const recordingLabel = "Gravação de pronúncia";
 const microphoneError = "Erro no microfone. Confira se ele está conectado e habilite o acesso no navegador para tentar novamente.";
+
+const symbolsByLabel = new WeakMap<readonly Pictogram[], Map<string, Pictogram>>();
+
+/** Recordings keep only the word; its picture comes from the profile's current board. */
+export function findWordSymbol(word: string, catalog: readonly Pictogram[] = CATALOG_PICTOGRAMS) {
+  let byLabel = symbolsByLabel.get(catalog);
+  if (!byLabel) {
+    // Reversed so that the first symbol wins when labels repeat.
+    byLabel = new Map(catalog.map((item) => [normalizeVocabularyText(item.label), item] as const).reverse());
+    symbolsByLabel.set(catalog, byLabel);
+  }
+  return byLabel.get(normalizeVocabularyText(word));
+}
+
+function WordPicker({ word, onChange, catalog = CATALOG_PICTOGRAMS, disabled }: {
+  word: string; onChange: (word: string) => void; catalog?: readonly Pictogram[]; disabled: boolean;
+}) {
+  const symbol = findWordSymbol(word, catalog);
+  const query = normalizeVocabularyText(word);
+  const labels = new Set<string>();
+  const options = !query || symbol ? [] : catalog
+    .map((item) => ({ item, label: normalizeVocabularyText(item.label) }))
+    .filter(({ label }) => label.includes(query) && !labels.has(label) && labels.add(label))
+    .sort((a, b) => Number(b.label.startsWith(query)) - Number(a.label.startsWith(query)))
+    .slice(0, 6);
+  return (
+    <div className="space-y-2">
+      <div className="flex items-end gap-3">
+        <label className="grid w-full max-w-sm gap-2 text-sm font-medium">
+          Palavra ou símbolo da gravação (opcional)
+          <input className="input-field" type="text" maxLength={160} autoComplete="off" placeholder="Ex.: água"
+            value={word} disabled={disabled} onChange={(event) => onChange(event.target.value)} />
+        </label>
+        {symbol && <PictogramPicture item={symbol} size="small" />}
+      </div>
+      {options.length > 0 && (
+        <div role="group" aria-label="Símbolos encontrados" className="flex flex-wrap gap-2">
+          {options.map(({ item }) => (
+            <button type="button" key={item.id} className="button-secondary" disabled={disabled} onClick={() => onChange(item.label)}>
+              <PictogramPicture item={item} compact /> {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function useClipUrl(audio: Blob | undefined) {
   const [url, setUrl] = useState("");
@@ -23,8 +71,9 @@ export function useClipUrl(audio: Blob | undefined) {
 }
 
 export function PronunciationRecorder({
-  patientId, retentionDays, onSaved,
+  patientId, retentionDays, onSaved, catalog,
 }: {
+  catalog?: readonly Pictogram[];
   patientId?: string;
   retentionDays?: number | null;
   onSaved?: () => void;
@@ -36,6 +85,7 @@ export function PronunciationRecorder({
   const [playing, setPlaying] = useState(false);
   const [authorized, setAuthorized] = useState(false);
   const [draft, setDraft] = useState<RecordingDraft>();
+  const [word, setWord] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -135,9 +185,10 @@ export function PronunciationRecorder({
     setSaving(true);
     const token = generation.current;
     try {
-      await saveRecording(patientId, draft, authorized);
+      await saveRecording(patientId, { ...draft, practice: word.trim() || recordingLabel }, authorized);
       if (token !== generation.current) return;
       setDraft(undefined);
+      setWord("");
       setAuthorized(false);
       setPlaying(false);
       setFeedback("Gravação salva.");
@@ -162,6 +213,7 @@ export function PronunciationRecorder({
 
   return (
     <div className="space-y-3">
+      {patientId && <WordPicker word={word} onChange={setWord} catalog={catalog} disabled={saving} />}
       {patientId && (
         <label className="flex min-h-11 items-center gap-3 text-sm">
           <input type="checkbox" checked={authorized} disabled={busy}

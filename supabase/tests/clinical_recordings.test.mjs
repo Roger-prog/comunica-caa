@@ -82,7 +82,7 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     assert.deepEqual(migrated, { ...previous, crianca_id: PATIENT, created_at: previous.updated_at });
     await db.query('delete from comunica_pronunciation_private.recordings where id=$1', [CLIP]);
   });
-  for (const entry of ['017_private_media_access.sql', '018_observation_period_and_recording.sql', '019_professional_verification_status.sql', '020_professional_reporting.sql']) {
+  for (const entry of ['017_private_media_access.sql', '018_observation_period_and_recording.sql', '019_professional_verification_status.sql', '020_professional_reporting.sql', '027_activity_by_hour.sql']) {
     await db.exec(await readFile(new URL(entry, migrations), 'utf8'));
   }
 
@@ -228,6 +228,9 @@ test('private pronunciation clips and server-side history filtering', async (t) 
     assert.equal(result.daysWithRecords, 1);
     assert.deepEqual(result.days, [{ day: '2024-10-18', selections: 10002, messages: 4 }]);
     assert.deepEqual(result.top[0], { id: 'custom:agua', label: 'Água', count: 10001, custom: true });
+    assert.equal(result.hours.reduce((sum, [, count]) => sum + count, 0), 10002);
+    assert.deepEqual(result.words.find((word) => word.id === 'catalog:agua'),
+      { id: 'catalog:agua', label: 'Água', count: 1, custom: false, hours: [[12, 1]] });
     assert.deepEqual(await stats(CO_GUARDIAN), await stats(OWNER));
     const [{ stats: restricted }] = await stats(OTHER);
     assert.equal(restricted.selections + restricted.messages, 0);
