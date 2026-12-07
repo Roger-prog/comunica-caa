@@ -48,6 +48,8 @@ export function requireDeploymentSupabase(env: Record<string, string | undefined
   }
   // The key below is intentionally server-only; the frontend must not receive it.
   const serverKey = env.SUPABASE_SECRET_KEY?.trim() || env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!serverKey || (!/^sb_secret_\S+$/.test(serverKey) && supabaseTokenRole(serverKey) !== "service_role"))
+  if (serverKey && !/^sb_secret_\S+$/.test(serverKey) && supabaseTokenRole(serverKey) !== "service_role")
+    throw new Error("Publicação cancelada: SUPABASE_SECRET_KEY ou SUPABASE_SERVICE_ROLE_KEY foi recebida com formato inválido. Use a chave completa que começa com sb_secret_ (ou a service_role legada), sem aspas nem o nome da variável.");
+  if (!serverKey)
     throw new Error("Publicação cancelada: configure SUPABASE_SECRET_KEY ou SUPABASE_SERVICE_ROLE_KEY no servidor (necessária para fotos privadas e modo comunicação). Nunca use prefixo VITE_.");
 }

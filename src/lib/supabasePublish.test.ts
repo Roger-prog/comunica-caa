@@ -16,7 +16,9 @@ describe("production environment preflight", () => {
   });
   it("rejects missing frontend or backend credentials", () => {
     expect(() => requireDeploymentSupabase({ ...valid, VITE_SUPABASE_PUBLISHABLE_KEY: "" })).toThrow(/VITE_SUPABASE_PUBLISHABLE_KEY/);
-    expect(() => requireDeploymentSupabase({ ...valid, SUPABASE_SECRET_KEY: "" })).toThrow(/SUPABASE_SECRET_KEY/);
+    expect(() => requireDeploymentSupabase({ ...valid, SUPABASE_SECRET_KEY: "" })).toThrow(/configure SUPABASE_SECRET_KEY/);
+    for (const key of ["fixture", "\"sb_secret_fixture\"", "sb_publishable_fixture"])
+      expect(() => requireDeploymentSupabase({ ...valid, SUPABASE_SECRET_KEY: key })).toThrow(/formato inválido/);
   });
   it("rejects secret keys exposed in frontend configuration", () => {
     expect(() => requireDeploymentSupabase({ ...valid, VITE_SUPABASE_SECRET_KEY: "sb_secret_fixture" })).toThrow(/VITE_SUPABASE_SECRET_KEY/);
