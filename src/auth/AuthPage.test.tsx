@@ -61,7 +61,7 @@ function mount(component: ReactNode, url = "/test") {
       <Routes>
         <Route path="/test" element={component} />
         <Route path="/login" element={<p>Destino: login</p>} />
-        <Route path="/prancha" element={<p>Destino: prancha</p>} />
+        <Route path="/inicio" element={<p>Destino: início</p>} />
         <Route path="/profissional" element={<p>Destino: profissional</p>} />
         <Route path="/confirmar-email" element={<EmailConfirmation />} />
         <Route
@@ -205,6 +205,13 @@ describe("Login", () => {
 });
 
 describe("Cadastro", () => {
+  it("exibe a logomarca ampliada sem remover o formulário de cadastro", () => {
+    mount(<Cadastro />);
+    expect(screen.getByRole("img", { name: "Logotipo da Digo" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Crie sua conta" })).toBeVisible();
+    expect(screen.getByLabelText("Nome", { exact: true })).toBeVisible();
+  });
+
   it("requires an explicit account role and rejects submissions without a choice", async () => {
     mount(<Cadastro />);
     fillRegistration();
@@ -311,7 +318,7 @@ describe("Cadastro", () => {
     await submitForm("Nome");
     expect(mocks.signUp).toHaveBeenCalledOnce();
     const email = screen.getByLabelText("E-mail");
-    expect(email).toHaveAccessibleDescription(/serviço de envio do Comunica não aceita/);
+    expect(email).toHaveAccessibleDescription(/serviço de envio do Digo não aceita/);
     fireEvent.change(email, { target: { value: "novo@example.test" } });
     expect(email).not.toHaveAttribute("aria-invalid");
   });
@@ -485,7 +492,7 @@ describe("CompletarPerfil", () => {
 
 describe("AuthCallback", () => {
   it.each([
-    ["responsavel", "Destino: prancha"],
+    ["responsavel", "Destino: início"],
     ["fonoaudiologo", "Destino: profissional"],
     [null, "Destino: completar perfil"],
   ] as const)(

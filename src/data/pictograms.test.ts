@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import source from "./board-vocabulary.source.json";
 import {
   CATALOG_PICTOGRAMS, DEFAULT_HOME_SYMBOL_IDS, HEALTH_CATEGORIES,
-  PICTOGRAMS, searchPictograms,
+  PICTOGRAMS, searchPictograms, homeCatalog,
 } from "./pictograms";
 
 describe("catálogo da prancha", () => {
@@ -42,11 +42,11 @@ describe("catálogo da prancha", () => {
         label: previous.label,
       });
     }
-    expect(DEFAULT_HOME_SYMBOL_IDS).toHaveLength(12);
-    expect(DEFAULT_HOME_SYMBOL_IDS.every((id) => current.has(id))).toBe(true);
-    expect(current.get("agua")?.imageUrl).toBe("/api/arasaac-image?id=2248");
-    expect(current.get("quarto-ordinal")).toMatchObject({ source: "text", reviewStatus: "pending" });
-    expect(current.get("quarto-ordinal")?.imageUrl).toBeUndefined();
+    expect(DEFAULT_HOME_SYMBOL_IDS).toHaveLength(49);
+    expect(DEFAULT_HOME_SYMBOL_IDS.every((id) => homeCatalog(CATALOG_PICTOGRAMS).some(item => item.id === id))).toBe(true);
+    expect(current.get("agua")?.imageUrl).toBe("/pictograms/digo-new/agua.webp");
+    expect(current.get("quarto-ordinal")).toMatchObject({ source: "digo", reviewStatus: "pending" });
+    expect(current.get("quarto-ordinal")?.imageUrl).toBe("/pictograms/digo-generated/quarto-ordinal.svg");
   });
 
   it("encontra palavras dos diferentes grupos, reconhece sinônimos e separa fala clínica", () => {

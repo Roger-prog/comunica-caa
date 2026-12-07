@@ -92,7 +92,7 @@ describe("professional service: invitation boundaries", () => {
     expect(uri).not.toContain("\n");
     const parameters = new URLSearchParams(uri.slice("mailto:?".length));
     expect([...parameters.keys()]).toEqual(["subject", "body"]);
-    expect(parameters.get("subject")).toContain("Comunica");
+    expect(parameters.get("subject")).toContain("Digo");
     expect(parameters.get("body")).toContain("Código de vínculo: 000042");
     expect(parameters.get("body")).toContain("uma única vez");
     expect(uri).not.toContain(CHILD);

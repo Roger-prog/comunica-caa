@@ -1,9 +1,9 @@
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 const sections = [
-  { id: "board", label: "Prancha" },
-  { id: "connections", label: "Responsáveis e profissionais" },
-  { id: "privacy", label: "Histórico e privacidade" },
+  { id: "board", label: "Personalização da prancha" },
+  { id: "connections", label: "Perfis, corresponsáveis e profissionais" },
+  { id: "privacy", label: "Acessibilidade, histórico e privacidade" },
   { id: "account", label: "Minha conta" },
 ] as const;
 
@@ -13,15 +13,17 @@ export function SettingsSections({
   panels,
   onChange,
   accountOnly = false,
+  initialSection,
 }: {
   panels: Record<Section, ReactNode>;
   onChange: () => void;
   accountOnly?: boolean;
+  initialSection?: string | null;
 }) {
   const id = useId();
   const tabs = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
-  const [active, setActive] = useState<Section>("board");
-  const [visited, setVisited] = useState<Section[]>(["board"]);
+  const [active, setActive] = useState<Section>(() => sections.find(section => section.id === initialSection)?.id ?? "board");
+  const [visited, setVisited] = useState<Section[]>([active]);
 
   function select(section: Section) {
     if (section === active) return;

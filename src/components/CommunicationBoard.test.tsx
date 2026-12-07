@@ -2,6 +2,7 @@ import type { ComponentProps } from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CATALOG_PICTOGRAMS, NEEDS_PICTOGRAM_IDS, PICTOGRAMS } from "../data/pictograms";
+import { coreIds } from "../data/coreVocabulary";
 import { DEFAULT_BOARD_SETTINGS } from "../lib/patientBoardModel";
 import type { SpeechOptions } from "../hooks/useSpeech";
 import { CommunicationBoard } from "./CommunicationBoard";
@@ -143,7 +144,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(props.onSelect).toHaveBeenCalledWith(PICTOGRAMS[0]);
     expect(
       within(screen.getByRole("region", { name: "O que vamos comunicar?" }))
-        .getByText("Água", { exact: true }),
+        .getByText("Água", { selector: ".kid-slot-label" }),
     ).toBeInTheDocument();
 
     rerender(
@@ -348,15 +349,15 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
   it("limits the initial view, searches the complete catalog and keeps the sentence across categories", () => {
     const { props } = fixture();
     render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{ ...DEFAULT_BOARD_SETTINGS, categoryOrder: ["animais"] }} />);
-    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(12);
-    fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
+    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(44);
+    fireEvent.click(screen.getByRole("button", { name: "Falar Sim" }));
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
     fireEvent.click(screen.getByRole("button", { name: /^Animais$/ }));
     expect(screen.getByRole("button", { name: "Falar Gato" })).toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Sim", {selector:".kid-slot-label"})).toBeInTheDocument();
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar símbolo" }), { target: { value: "ONIBUS" } });
     expect(screen.getByRole("button", { name: "Falar Ônibus" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Remover Água da posição 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remover Sim da posição 1" }));
     expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
   });
 
@@ -393,7 +394,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(cardLabels()).toEqual(ordered.slice(12).map((item) => `Falar ${item.label}`));
     expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" }))
-      .getByText(ordered[0].label)).toBeInTheDocument();
+      .getByText(ordered[0].label, {selector:".kid-slot-label"})).toBeInTheDocument();
     openArea("Necessidades");
     expect(screen.getByRole("button", { name: "Próxima página" })).toBeDisabled();
     openArea("Início");
@@ -431,7 +432,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
 
     fireEvent.click(opa);
     expect(within(sentence).queryByText("Mais")).not.toBeInTheDocument();
-    expect(within(sentence).getByText("Água")).toBeInTheDocument();
+    expect(within(sentence).getByText("Água", {selector:".kid-slot-label"})).toBeInTheDocument();
     expect(props.speech.stop).toHaveBeenCalled();
     expect(opa).toBeEnabled();
     fireEvent.click(opa);
@@ -445,7 +446,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(composer).toHaveClass("kid-strip-empty");
     fireEvent.click(screen.getByRole("button", { name: "Falar Água" }));
     expect(composer).not.toHaveClass("kid-strip-empty");
-    fireEvent.click(within(composer).getByRole("button", { name: "Limpar frase" }));
+    fireEvent.click(within(composer).getByRole("button", { name: "Ops, remover último" }));
     expect(composer).toHaveClass("kid-strip-empty");
   });
 
@@ -484,7 +485,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.click(screen.getByRole("button", { name: "Falar Sim" }));
     fireEvent.click(screen.getByRole("button", { name: "Falar Não" }));
     const sentence = screen.getByRole("region", { name: "O que vamos comunicar?" });
-    expect(within(sentence).getByText("Sim")).toBeInTheDocument();
+    expect(within(sentence).getByText("Sim", {selector:".kid-slot-label"})).toBeInTheDocument();
     expect(within(sentence).getByText("Não")).toBeInTheDocument();
     expect(props.onSelect).toHaveBeenCalledTimes(2);
   });
@@ -506,12 +507,12 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(screen.queryByRole("group", { name: "Áreas da prancha" })).not.toBeInTheDocument();
     const dock = screen.getByRole("group", { name: "Controles da prancha" });
     const controls = within(dock);
-    expect(controls.getAllByRole("button")).toHaveLength(2);
+    expect(controls.getAllByRole("button")).toHaveLength(1);
     expect(controls.getAllByRole("button")[0].closest(".kid-main")).not.toBeNull();
     expect(dock).toHaveClass("kid-dock");
     for (const name of ["Voltar a página", "Ops, remover último"]) {
-      const button = controls.getByRole("button", { name });
-      expect(button.querySelector("svg")).not.toBeNull();
+      const button = screen.getByRole("button", { name });
+      expect(button.querySelector("svg, img")).not.toBeNull();
       expect(button.textContent?.trim()).not.toBe("");
     }
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
@@ -536,7 +537,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.keyDown(screen.getByRole("group", { name: "Áreas da prancha" }), { key: "Escape" });
     expect(screen.getByText("Página 2 de 2")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Voltar a página" })).toBeEnabled();
-    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água", {selector:".kid-slot-label"})).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("button", { name: "Categorias" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Voltar a página" }));
     expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
@@ -556,7 +557,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
     const actions = within(screen.getByRole("group", { name: "Controles da prancha" }));
     expect(actions.queryByRole("button", { name: "Categorias" })).not.toBeInTheDocument();
-    expect(actions.getAllByRole("button")).toHaveLength(3);
+    expect(actions.getAllByRole("button")).toHaveLength(2);
     const hint = actions.getByRole("button", { name: "Não está no meu livro, mas vou dar uma dica" });
     fireEvent.click(hint);
     expect(hint).toBeVisible();
@@ -572,7 +573,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.click(actions.getByRole("button", { name: "Voltar a página" }));
     const composer = within(screen.getByRole("region", { name: "O que vamos comunicar?" }));
     expect(composer.getByText("Não está no meu livro, mas vou dar uma dica")).toBeVisible();
-    expect(composer.getByText("Água")).toBeInTheDocument();
+    expect(composer.getByText("Água", {selector:".kid-slot-label"})).toBeInTheDocument();
     fireEvent.click(composer.getByRole("button", { name: "Ocultar frase de dica" }));
     expect(composer.queryByText("Não está no meu livro, mas vou dar uma dica")).not.toBeInTheDocument();
   });
@@ -580,7 +581,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
   it("abre cartões ilustrados na ordem do paciente e volta da categoria sem perder a frase", () => {
     const { props } = fixture();
     render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{
-      ...DEFAULT_BOARD_SETTINGS, enabledCategories: ["animais", "pessoas"],
+      ...DEFAULT_BOARD_SETTINGS, homeSymbols: coreIds.slice(0, 12), enabledCategories: ["animais", "pessoas"],
       categoryOrder: ["pessoas", "animais"], categoryImages: { animais: 7114 },
     }} />);
     expect(screen.getByRole("button", { name: "Voltar a página" })).toBeDisabled();
@@ -588,20 +589,20 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
     const categories = within(screen.getByRole("group", { name: "Categorias disponíveis" }));
     expect(categories.getAllByRole("button").map((button) => button.textContent)).toEqual(["Pessoas", "Animais"]);
-    expect(categories.getByRole("button", { name: "Pessoas" }).querySelector("img")).toHaveAttribute("src", "/api/arasaac-image?id=38351");
+    expect(categories.getByRole("button", { name: "Pessoas" }).querySelector("img")).toHaveAttribute("src", "/pictograms/digo-new/digo-pessoas.webp");
     const animals = categories.getByRole("button", { name: "Animais" });
-    expect(animals.querySelector("img")).toHaveAttribute("src", "/api/arasaac-image?id=7114");
+    expect(animals.querySelector("img")).toHaveAttribute("src", "/pictograms/7114.png");
     fireEvent.click(animals);
     fireEvent.click(screen.getByRole("button", { name: "Falar Gato" }));
     fireEvent.click(screen.getByRole("button", { name: "Ops, remover último" }));
     const composer = within(screen.getByRole("region", { name: "O que vamos comunicar?" }));
     expect(composer.queryByText("Gato")).not.toBeInTheDocument();
-    expect(composer.getByText("Água")).toBeInTheDocument();
+    expect(composer.getByText("Água", {selector:".kid-slot-label"})).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Voltar a página" }));
     expect(screen.getByRole("group", { name: "Categorias disponíveis" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Voltar a página" }));
     expect(screen.getByRole("button", { name: "Falar Água" })).toBeInTheDocument();
-    expect(composer.getByText("Água")).toBeInTheDocument();
+    expect(composer.getByText("Água", {selector:".kid-slot-label"})).toBeInTheDocument();
     expect(props.onSelect).toHaveBeenCalledTimes(2);
     expect(props.onPlayback).not.toHaveBeenCalled();
   });
@@ -609,7 +610,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
   it("pagina categorias sem alterar a ordem salva e retoma a mesma página ao voltar", () => {
     const { props } = fixture();
     render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{
-      ...DEFAULT_BOARD_SETTINGS, categoryPageSize: 2,
+      ...DEFAULT_BOARD_SETTINGS, homeSymbols: coreIds.slice(0, 12), categoryPageSize: 2,
       enabledCategories: ["animais", "pessoas", "sentimentos"],
       categoryOrder: ["pessoas"], favoriteCategories: ["sentimentos"], categoryImages: { animais: 7114 },
     }} />);
@@ -627,13 +628,13 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(pager.getByRole("status")).toHaveTextContent("Página 2 de 2");
     expect(cards.getAllByRole("button")).toHaveLength(1);
     const animals = cards.getByRole("button", { name: "Animais" });
-    expect(animals.querySelector("img")).toHaveAttribute("src", "/api/arasaac-image?id=7114");
+    expect(animals.querySelector("img")).toHaveAttribute("src", "/pictograms/7114.png");
     fireEvent.click(animals);
     expect(screen.getByRole("button", { name: "Falar Gato" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Voltar a página" }));
     expect(pager.getByRole("status")).toHaveTextContent("Página 2 de 2");
     expect(screen.getByRole("button", { name: "Animais" })).toBeVisible();
-    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água")).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Água", {selector:".kid-slot-label"})).toBeVisible();
   });
 
   it("varre com foco real, aciona apenas uma vez por tecla e deixa o toque convencional disponível", () => {
@@ -720,7 +721,7 @@ describe("CommunicationBoard: pré-carregamento e resposta ao toque", () => {
     expect(screen.queryByTitle("Intérprete VLibras")).not.toBeInTheDocument();
     rerender(<CommunicationBoard {...props} isChildMode />);
     expect(screen.queryByRole("button", { name: "Ativar Libras" })).not.toBeInTheDocument();
-    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Sim")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "O que vamos comunicar?" })).getByText("Sim", {selector:".kid-slot-label"})).toBeInTheDocument();
   });
 });
 
@@ -729,7 +730,7 @@ describe("Prancha contextual", () => {
   it("compõe sem inserir pastas, salva voluntariamente e mantém a frase durante modelagem", async () => {
     const { props } = fixture();
     const save = vi.fn().mockResolvedValue(undefined);
-    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={DEFAULT_BOARD_SETTINGS} onSavePhrase={save} />);
+    render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={{ ...DEFAULT_BOARD_SETTINGS, homeSymbols: coreIds.slice(0, 12) }} onSavePhrase={save} />);
     ["Falar Eu", "Falar Quero", "Bebidas", "Falar Água", "Ouvir frase"].forEach(tap);
     expect(props.speech.speak).toHaveBeenLastCalledWith("Eu quero água", expect.anything());
     tap("Salvar frase");
@@ -744,7 +745,7 @@ describe("Prancha contextual", () => {
   it("oferece contexto manual, teclado e preserva a frase ao remontar o perfil", () => {
     const { props } = fixture();
     const board = <CommunicationBoard {...props} continuityKey="conta/perfil" catalog={CATALOG_PICTOGRAMS}
-      settings={{ ...DEFAULT_BOARD_SETTINGS, contextMode: "manual" }} />;
+      settings={{ ...DEFAULT_BOARD_SETTINGS, homeSymbols: coreIds.slice(0, 12), contextMode: "manual" }} />;
     const first = render(board);
     tap("Falar Quero");
     tap("Sugestões");
@@ -758,5 +759,34 @@ describe("Prancha contextual", () => {
     expect(props.speech.speak).toHaveBeenLastCalledWith("Quero ç", expect.anything());
     act(() => window.dispatchEvent(new Event("comunica:forget")));
     expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
+  });
+});
+
+describe("Prancha inicial Digo", () => {
+  it("shows the 49-card default matrix, with Digo art and navigation-only folders", () => {
+    const { props } = fixture();
+    const { container } = render(<CommunicationBoard {...props} catalog={CATALOG_PICTOGRAMS} settings={DEFAULT_BOARD_SETTINGS} />);
+    const pictures = Array.from(container.querySelectorAll<HTMLImageElement>(".board-card-grid .kid-card img"));
+    expect(pictures).toHaveLength(49);
+    const art = pictures.map(img => img.getAttribute("src")!);
+    expect(new Set(art).size).toBe(49);
+    expect(art.every(src => src.startsWith("/pictograms/digo"))).toBe(true);
+    expect(container.querySelector("[data-home-matrix=true]")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Falar Eu" })).toBeVisible();
+    const composer = within(screen.getByRole("region", { name: "O que vamos comunicar?" }));
+    expect(composer.getByRole("button", { name: "Ops, remover último" })).toBeDisabled();
+    expect(composer.queryByRole("button", { name: "Limpar frase" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Prancha inicial" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Ações" }));
+    expect(screen.getByRole("heading", { name: "Ações" })).toBeVisible();
+    expect(props.speech.speak).not.toHaveBeenCalled();
+    expect(props.onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Ouvir frase" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Prancha inicial" }));
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Perguntas" }));
+    expect(screen.getByRole("heading", { name: "Perguntas" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Falar Quem" }));
+    expect(props.speech.speak).toHaveBeenLastCalledWith("Quem", expect.objectContaining({ offlineOnly: true }));
+    expect(props.onSelect).toHaveBeenCalledOnce();
   });
 });

@@ -76,7 +76,7 @@ describe("History", () => {
   it("uses ARASAAC art for known historical symbols and filters full message text by type", () => {
     const { container } = render(<History events={[event("official"), customSelection(), playedMessage()]} loading={false} onBoard={vi.fn()} />);
     const list = screen.getByRole("region", { name: "Registros de comunicação" });
-    expect(container.querySelector('img[src^="/api/arasaac-image?id="]')).toBeInTheDocument();
+    expect(container.querySelector('img[src^="/pictograms/"]')).toBeInTheDocument();
     expect(within(list).getByText(/Personalizado/)).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "message_playback" } });
     fireEvent.change(screen.getByRole("searchbox", { name: "Buscar no histórico" }), { target: { value: "beber agua" } });
@@ -102,7 +102,7 @@ describe("History", () => {
     expect(screen.getByText(/Registro anterior/)).toBeInTheDocument();
     expect(screen.getByText("Imagem escolhida")).toBeInTheDocument();
     expect(container.querySelectorAll("img")).toHaveLength(1);
-    expect(container.querySelector("img")).toHaveAttribute("src", "/api/arasaac-image?id=2372");
+    expect(container.querySelector("img")).toHaveAttribute("src", "/pictograms/2372.png");
     fireEvent.change(screen.getByRole("combobox", { name: "Tipo de evento" }), { target: { value: "symbol_selection" } });
     expect(screen.queryByText("Símbolo anterior")).not.toBeInTheDocument();
   });

@@ -1,12 +1,12 @@
 {
-  "name": "Comunica — Comunicação aumentativa e alternativa",
-  "short_name": "Comunica",
+  "name": "Digo — Comunicação aumentativa e alternativa",
+  "short_name": "Digo",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#6c48a0",
+  "background_color": "#FBF2E8",
+  "theme_color": "#172C42",
   "icons": [
     {
       "src": "/icon-192.png",

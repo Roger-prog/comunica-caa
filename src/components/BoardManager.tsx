@@ -62,7 +62,7 @@ function PatientBoardManager({ patientId, patientName, userId, data, onChange, c
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0">
         <h2 id={headingId} className="text-lg font-semibold">Personalizar prancha</h2>
-        <p className="mt-1 break-words text-sm text-stone-600">Paciente: {patientName}</p>
+        <p className="mt-1 break-words text-sm text-stone-600">{patientId.startsWith("demo") ? "Dados demonstrativos · alterações ficam neste navegador" : `Perfil: ${patientName}`}</p>
       </div>
       {data && active !== "symbols" && <button type="button" className="button-primary" disabled={data.symbols.length >= 250} onClick={() => openSymbols("create")}>
         <Plus size={18} aria-hidden="true" /> Criar símbolo

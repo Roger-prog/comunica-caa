@@ -1,0 +1,10 @@
+Pictogramas ARASAAC por Sergio Palao. Propriedade do Governo de Aragão. Licença CC BY-NC-SA 4.0.
+https://arasaac.org/terms-of-use
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Imagens originais, sem modificações.
+
+Ilustrações Digo na pasta digo/: arquivos fornecidos pela responsável pelo projeto.
+
+Ilustrações Digo em digo-controls/: pictogramas fornecidos em pictogramas_atualizados.rar, convertidos para WebP.
+Ilustrações Digo em digo-new/: novas imagens dos mascotes criadas com IA a partir das referências fornecidas.
+Ilustrações Digo em digo-generated/: pictogramas vetoriais criados para o catálogo; parte deles incorpora pictogramas ARASAAC nas composições. As composições que incorporam ARASAAC são adaptações creditadas a Sergio Palao/Governo de Aragão, licenciadas sob CC BY-NC-SA 4.0. A revisão profissional das novas imagens ainda é necessária.

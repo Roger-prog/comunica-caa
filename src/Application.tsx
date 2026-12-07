@@ -8,6 +8,7 @@ import { RedefinirSenha } from "./auth/RedefinirSenha";
 import { CompletarPerfil } from "./auth/CompletarPerfil";
 import { AuthCallback } from "./auth/AuthCallback";
 import { EmailConfirmation } from "./auth/EmailConfirmation";
+import { LandingPage } from "./components/LandingPage";
 import { AboutPage, CreditsPage, PrivacyPage } from "./components/PublicPages";
 import {
   homeForRole,
@@ -52,6 +53,7 @@ function SessionPending() {
 function HomeRedirect() {
   const { user, loading, isRecovery } = useAuth();
   if (loading) return <SessionPending />;
+  if (!user && !isRecovery) return <LandingPage />;
   return (
     <Navigate
       to={
@@ -96,6 +98,7 @@ function AppRoutes() {
       <Route path="/confirmar-email" element={<EmailConfirmation />} />
       <Route path="/completar-perfil" element={<OnboardingRoute />} />
       <Route element={<PrivateRoute />}>
+        <Route path="/inicio" element={<DashboardRoute childMode={childMode} />} />
         <Route path="/*" element={<DashboardRoute childMode={childMode} />} />
       </Route>
     </Routes>

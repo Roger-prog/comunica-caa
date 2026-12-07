@@ -1,3 +1,4 @@
+import { homeCatalog } from "../data/pictograms";
 import {changeLayout} from "../lib/patientBoardModel";
 import {LanguageSettings} from "./LanguageSettings"; import {vocabulary,homeIdsFor} from "../data/coreVocabulary";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
@@ -16,6 +17,7 @@ import { LOCAL_NEURAL_VOICES } from "../lib/localNeuralVoices";
 import { SpeechFeedback } from "./SpeechFeedback";
 import { LOCAL_SPEECH_VOICE } from "../lib/speechEngine";
 import {
+  DEFAULT_BOARD_SETTINGS,
   MAX_QUICK_PHRASES,
   MAX_SENTENCE_SYMBOLS,
   MIN_SENTENCE_SYMBOLS,
@@ -360,7 +362,8 @@ function HomeSettings({ draft, set, catalog }: {
   const previewHeading = useRef<HTMLHeadingElement>(null);
   const confirmationHeading = useId();
   const homeIds = homeIdsFor(draft);
-  const catalogById = useMemo(() => new Map(catalog.map((symbol) => [symbol.id, symbol])), [catalog]);
+  const allHomeSymbols = useMemo(() => homeCatalog(catalog), [catalog]);
+  const catalogById = useMemo(() => new Map(allHomeSymbols.map((symbol) => [symbol.id, symbol])), [allHomeSymbols]);
   const home = homeIds.flatMap((id) => {
     const symbol = catalogById.get(id);
     return symbol ? [symbol] : [];
@@ -370,8 +373,8 @@ function HomeSettings({ draft, set, catalog }: {
   const visiblePreviewPage = Math.min(previewPage, previewPageCount - 1);
   const previewStart = visiblePreviewPage * draft.pageSize;
   const matches = query.trim()
-    ? searchPictograms(catalog, query.trim())
-    : catalog.filter((item) => item.source === "custom" || homeIds.includes(item.id) || draft.favorites.includes(item.id));
+    ? searchPictograms(allHomeSymbols, query.trim())
+    : allHomeSymbols.filter((item) => item.source === "custom" || homeIds.includes(item.id) || draft.favorites.includes(item.id));
   const visibleMatches = matches.slice(0, 12);
   const gridStyle = {
     "--board-cols": draft.columns,
@@ -386,6 +389,10 @@ function HomeSettings({ draft, set, catalog }: {
   function closeReset(apply: boolean) {
     setConfirmReset(false);
     if (apply) {
+      set("columns", DEFAULT_BOARD_SETTINGS.columns);
+      set("pageSize", DEFAULT_BOARD_SETTINGS.pageSize);
+      set("cardSize", DEFAULT_BOARD_SETTINGS.cardSize);
+      set("spacing", DEFAULT_BOARD_SETTINGS.spacing);
       set("homeSymbols", null);
       setHomeOrderId("");
       setPreviewPage(0);
@@ -442,12 +449,12 @@ function HomeSettings({ draft, set, catalog }: {
         </li>)}
       </ol> : <p className="text-sm text-stone-600">Nenhum cartão no Início.</p>}
     </section>
-    <button type="button" ref={resetButton} className="button-secondary" disabled={draft.homeSymbols === null}
+    <button type="button" ref={resetButton} className="button-secondary" disabled={draft.homeSymbols === null && draft.columns === DEFAULT_BOARD_SETTINGS.columns && draft.pageSize === DEFAULT_BOARD_SETTINGS.pageSize && draft.cardSize === DEFAULT_BOARD_SETTINGS.cardSize && draft.spacing === DEFAULT_BOARD_SETTINGS.spacing}
       aria-expanded={confirmReset} onClick={() => setConfirmReset(true)}>Restaurar Início padrão</button>
     {confirmReset && <div role="group" aria-labelledby={confirmationHeading} className="rounded-2xl border border-amber-200 bg-amber-50 p-3"
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); closeReset(false); } }}>
       <p id={confirmationHeading} className="text-sm font-medium text-amber-950">
-        Restaurar os cartões e a ordem padrão do Início?
+        Restaurar os cartões e a ordem padrão do Início (grade 7 × 7)?
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" ref={cancelReset} className="button-secondary" onClick={() => closeReset(false)}>Cancelar</button>
@@ -470,7 +477,7 @@ function HomeSettings({ draft, set, catalog }: {
           </label>
           <label className="flex min-h-11 items-center gap-2">
             <input type="checkbox" className="size-5 accent-brand-600" checked={homeIds.includes(symbol.id)}
-              disabled={homeIds.length >= 36 && !homeIds.includes(symbol.id)}
+              disabled={homeIds.length >= 64 && !homeIds.includes(symbol.id)}
               aria-label={"Mostrar " + symbol.label + " no Início"} onChange={() => set("homeSymbols", toggle(homeIds, symbol.id))} />
             No Início
           </label>

@@ -64,7 +64,7 @@ type BoardLoad = {
   error: string | null;
 };
 
-export function usePatientBoard(patientId?: string | null, userId?: string | null, enabled = true) {
+export function usePatientBoard(patientId?: string | null, userId?: string | null, enabled = true, _preview = false) {
   const active = Boolean(enabled && patientId && userId && supabase);
   const context = active ? `${userId}/${patientId}` : "";
   const [request, setRequest] = useState(0);

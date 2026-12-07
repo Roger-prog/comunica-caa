@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Pictogram } from "../data/pictograms";
 import {
+  activityInPeriod,
   recentActivityPeriod,
   summarizeActivity,
   todayInSaoPaulo,
@@ -10,18 +12,26 @@ import {
 import { formatBrazilianDay, parseBrazilianDay } from "../lib/brazilianDates";
 import type { Comunicacao, Crianca } from "../lib/database.types";
 import { fetchReportObservations, verifyReportObservations } from "../lib/patientObservations";
+import { DEFAULT_BOARD_SETTINGS, normalizeBoardSettings, type CatalogOverride, type CustomSymbol } from "../lib/patientBoardModel";
 import type { PatientReportInput, ReportModel } from "../lib/patientReport";
 import {
   assertProfessionalPatientAccess,
+  createProfessionalPatient,
+  duplicateProfessionalBoard,
   fetchPatientEvents,
   fetchProfessionalActivitySummary,
   fetchReportProfessional,
   listProfessionalPatients,
   ProfessionalError,
+  recordProfessionalActivity,
   redeemInvitation,
 } from "../lib/professional";
+import { clearProfessionalCache, readProfessionalCache, writeProfessionalCache } from "../offline/professionalCache";
 
 export { todayInSaoPaulo, validateReportPeriod, type ReportPeriod };
+
+const DEMO_PRO_PATIENTS_KEY = "digo.demo.pro.patients.v1";
+const DEMO_PRO_EVENTS_KEY = "digo.demo.pro.events.v1";
 
 const demoPatients: Crianca[] = [
   {
@@ -30,6 +40,7 @@ const demoPatients: Crianca[] = [
     nome: "Ana (demonstração)",
     created_at: "2026-01-01T12:00:00Z",
     updated_at: "2026-01-01T12:00:00Z",
+    board_access: true,
   },
   {
     id: "professional-demo-bruno",
@@ -37,13 +48,38 @@ const demoPatients: Crianca[] = [
     nome: "Bruno (demonstração)",
     created_at: "2026-01-01T12:00:00Z",
     updated_at: "2026-01-01T12:00:00Z",
+    board_access: true,
   },
 ];
 
+function readDemoPatients(): Crianca[] {
+  try {
+    const raw = localStorage.getItem(DEMO_PRO_PATIENTS_KEY);
+    if (!raw) return demoPatients;
+    const parsed = JSON.parse(raw) as Crianca[];
+    if (!Array.isArray(parsed) || !parsed.length) return demoPatients;
+    return parsed.map((patient) => ({ ...patient, board_access: true }));
+  } catch {
+    return demoPatients;
+  }
+}
+
+function readDemoEventsMap(): Record<string, Comunicacao[]> {
+  try {
+    const raw = localStorage.getItem(DEMO_PRO_EVENTS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, Comunicacao[]>;
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function demoProfessionalEvents(patientId: string, period: ReportPeriod): Comunicacao[] {
   const day = todayInSaoPaulo();
-  if (day < period.from || day > period.to) return [];
-  return [
+  const base: Comunicacao[] = day >= period.from && day <= period.to && (
+    patientId === "professional-demo-ana" || patientId === "professional-demo-bruno"
+  ) ? [
     {
       id: `${patientId}-water`,
       usuario_id: "demo-guardian",
@@ -68,7 +104,66 @@ export function demoProfessionalEvents(patientId: string, period: ReportPeriod):
       arasaac_id: null,
       created_at: `${day}T10:15:00-03:00`,
     },
-  ];
+  ] : [];
+  const stored = readDemoEventsMap()[patientId] ?? [];
+  return [...activityInPeriod(stored, period), ...base];
+}
+
+function appendDemoEvent(patientId: string, event: Comunicacao) {
+  const map = readDemoEventsMap();
+  const next = { ...map, [patientId]: [event, ...(map[patientId] ?? [])] };
+  try {
+    localStorage.setItem(DEMO_PRO_EVENTS_KEY, JSON.stringify(next));
+  } catch { /* ignore quota failures in demo */ }
+}
+
+function cloneDemoBoard(sourceId: string, targetId: string) {
+  const targetBoard = localStorage.getItem(`digo-demo-board-${targetId}`);
+  const targetSymbols = localStorage.getItem(`digo-demo-custom-symbols-${targetId}`);
+  const targetOverrides = localStorage.getItem(`digo-demo-catalog-overrides-${targetId}`);
+  if (targetBoard || (targetSymbols && targetSymbols !== "[]") || (targetOverrides && targetOverrides !== "[]")) {
+    throw new ProfessionalError("A prancha de destino precisa estar vazia para receber uma cópia.");
+  }
+  const sourceSymbolsRaw = localStorage.getItem(`digo-demo-custom-symbols-${sourceId}`);
+  const sourceSymbols = sourceSymbolsRaw ? (JSON.parse(sourceSymbolsRaw) as CustomSymbol[]) : [];
+  const idMap = new Map<string, string>();
+  const clonedSymbols: CustomSymbol[] = [];
+  for (const sym of sourceSymbols) {
+    if (sym.image_path) continue;
+    const newId = crypto.randomUUID();
+    idMap.set(sym.id, newId);
+    clonedSymbols.push({ ...sym, id: newId, crianca_id: targetId, version: 1 });
+  }
+  const mapId = (id: string) => idMap.get(id) ?? id;
+  const sourceBoardRaw = localStorage.getItem(`digo-demo-board-${sourceId}`);
+  const sourceSettings = sourceBoardRaw
+    ? normalizeBoardSettings(JSON.parse(sourceBoardRaw))
+    : DEFAULT_BOARD_SETTINGS;
+  const clonedSettings = {
+    ...sourceSettings,
+    historyRecording: true,
+    favorites: sourceSettings.favorites.map(mapId),
+    hidden: sourceSettings.hidden.map(mapId),
+    activities: sourceSettings.activities.map(mapId),
+    homeSymbols: sourceSettings.homeSymbols ? sourceSettings.homeSymbols.map(mapId) : null,
+    labels: Object.fromEntries(Object.entries(sourceSettings.labels).map(([k, v]) => [mapId(k), v])),
+    speech: Object.fromEntries(Object.entries(sourceSettings.speech).map(([k, v]) => [mapId(k), v])),
+    colors: Object.fromEntries(Object.entries(sourceSettings.colors).map(([k, v]) => [mapId(k), v])),
+    symbolOrder: Object.fromEntries(Object.entries(sourceSettings.symbolOrder).map(([k, v]) => [k, v.map(mapId)])),
+    layouts: Object.fromEntries(Object.entries(sourceSettings.layouts).map(([k, v]) => [k, v ? v.map(mapId) : null])),
+  };
+  localStorage.setItem(`digo-demo-board-${targetId}`, JSON.stringify(clonedSettings));
+  if (clonedSymbols.length) {
+    localStorage.setItem(`digo-demo-custom-symbols-${targetId}`, JSON.stringify(clonedSymbols));
+  }
+  const sourceOverridesRaw = localStorage.getItem(`digo-demo-catalog-overrides-${sourceId}`);
+  if (sourceOverridesRaw) {
+    const overrides = (JSON.parse(sourceOverridesRaw) as CatalogOverride[]).map((item) => ({
+      ...item,
+      crianca_id: targetId,
+    }));
+    localStorage.setItem(`digo-demo-catalog-overrides-${targetId}`, JSON.stringify(overrides));
+  }
 }
 
 const unavailable =
@@ -97,11 +192,13 @@ export function useProfessionalDashboard(
     rows: Crianca[];
     loading: boolean;
     error: string | null;
-  }>({ owner, rows: [], loading: true, error: null });
+    offline: boolean;
+  }>({ owner, rows: [], loading: true, error: null, offline: false });
   const [summaryState, setSummaryState] = useState<{
     key: string;
     summary?: ActivitySummary;
     error?: string;
+    offline?: boolean;
   }>();
   const [redeemState, setRedeemState] = useState<{
     owner: string;
@@ -138,13 +235,15 @@ export function useProfessionalDashboard(
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
-    setPatientsState({ owner, rows: [], loading: true, error: null });
+    setPatientsState({ owner, rows: [], loading: true, error: null, offline: false });
     if (!preview && !userId) {
+      clearProfessionalCache();
       setPatientsState({
         owner,
         rows: [],
         loading: false,
         error: "Entre na sua conta para acessar os pacientes vinculados.",
+        offline: false,
       });
       return () => {
         active = false;
@@ -153,26 +252,38 @@ export function useProfessionalDashboard(
     }
     void (
       preview
-        ? Promise.resolve(demoPatients)
+        ? Promise.resolve(readDemoPatients())
         : listProfessionalPatients(controller.signal)
     )
       .then((rows) => {
         if (!active || currentOwner.current !== owner) return;
-        setPatientsState({ owner, rows, loading: false, error: null });
+        if (!preview && userId) void writeProfessionalCache(userId, "patients", rows);
+        setPatientsState({ owner, rows, loading: false, error: null, offline: false });
         setSelectedId((current) =>
           rows.some((patient) => patient.id === current)
             ? current
             : (rows[0]?.id ?? ""),
         );
       })
-      .catch((error: unknown) => {
-        if (active && currentOwner.current === owner)
-          setPatientsState({
-            owner,
-            rows: [],
-            loading: false,
-            error: sanitized(error, unavailable),
-          });
+      .catch(async (error: unknown) => {
+        if (!active || currentOwner.current !== owner) return;
+        if (!preview && userId && typeof navigator !== "undefined" && navigator.onLine === false) {
+          const cached = await readProfessionalCache<Crianca[]>(userId, "patients");
+          if (active && currentOwner.current === owner && cached?.length) {
+            setPatientsState({ owner, rows: cached, loading: false, error: null, offline: true });
+            setSelectedId((current) =>
+              cached.some((patient) => patient.id === current) ? current : (cached[0]?.id ?? ""),
+            );
+            return;
+          }
+        }
+        setPatientsState({
+          owner,
+          rows: [],
+          loading: false,
+          error: sanitized(error, unavailable),
+          offline: false,
+        });
       });
     return () => {
       active = false;
@@ -185,21 +296,30 @@ export function useProfessionalDashboard(
     const controller = new AbortController();
     let active = true;
     const patientId = selectedPatient.id;
+    const cacheKey = `summary:${patientId}:${period.from}:${period.to}`;
     void (
       preview
         ? Promise.resolve(summarizeActivity(demoProfessionalEvents(patientId, period)))
         : fetchProfessionalActivitySummary(patientId, period, controller.signal)
     )
       .then((summary) => {
-        if (active && currentContext.current === contextKey)
-          setSummaryState({ key: contextKey, summary });
+        if (!active || currentContext.current !== contextKey) return;
+        if (!preview && userId) void writeProfessionalCache(userId, cacheKey, summary);
+        setSummaryState({ key: contextKey, summary, offline: false });
       })
-      .catch((error: unknown) => {
-        if (active && currentContext.current === contextKey)
-          setSummaryState({
-            key: contextKey,
-            error: sanitized(error, eventFailure),
-          });
+      .catch(async (error: unknown) => {
+        if (!active || currentContext.current !== contextKey) return;
+        if (!preview && userId && typeof navigator !== "undefined" && navigator.onLine === false) {
+          const cached = await readProfessionalCache<ActivitySummary>(userId, cacheKey);
+          if (active && currentContext.current === contextKey && cached) {
+            setSummaryState({ key: contextKey, summary: cached, offline: true });
+            return;
+          }
+        }
+        setSummaryState({
+          key: contextKey,
+          error: sanitized(error, eventFailure),
+        });
       });
     return () => {
       active = false;
@@ -213,6 +333,7 @@ export function useProfessionalDashboard(
     periodError,
     preview,
     reloadVersion,
+    userId,
   ]);
 
   const redeem = useCallback(
@@ -270,6 +391,98 @@ export function useProfessionalDashboard(
     },
     [owner, preview, userId],
   );
+
+  const createPatient = useCallback(async (name: string): Promise<Crianca> => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length > 80) {
+      throw new ProfessionalError("Informe um nome com até 80 caracteres.");
+    }
+    let created: Crianca;
+    if (preview) {
+      const now = new Date().toISOString();
+      created = {
+        id: `professional-demo-${crypto.randomUUID()}`,
+        usuario_id: "demo-profissional",
+        nome: trimmed,
+        created_at: now,
+        updated_at: now,
+        board_access: true,
+      };
+      const next = [...readDemoPatients(), created].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      try {
+        localStorage.setItem(DEMO_PRO_PATIENTS_KEY, JSON.stringify(next));
+      } catch { /* ignore storage restrictions */ }
+      setPatientsState((state) => ({ ...state, rows: next }));
+      setSelectedId(created.id);
+      return created;
+    }
+    if (!userId) throw new ProfessionalError("Entre na sua conta para criar um paciente.");
+    created = await createProfessionalPatient(trimmed);
+    setSelectedId(created.id);
+    setReloadVersion((version) => version + 1);
+    return created;
+  }, [preview, userId]);
+
+  const duplicateBoard = useCallback(async (sourceId: string, targetId: string, expectedVersion: number) => {
+    if (preview) {
+      cloneDemoBoard(sourceId, targetId);
+      setReloadVersion((version) => version + 1);
+      return;
+    }
+    if (!userId) throw new ProfessionalError("Entre na sua conta para duplicar pranchas.");
+    await duplicateProfessionalBoard(sourceId, targetId, expectedVersion);
+    setReloadVersion((version) => version + 1);
+  }, [preview, userId]);
+
+  const recordBoardSelection = useCallback(async (patientId: string, pictogram: Pictogram, sessionId: string) => {
+    const details = {
+      event_type: "symbol_selection" as const,
+      symbol_source: (pictogram.source === "custom" ? "custom" : "catalog") as "custom" | "catalog",
+      arasaac_id: pictogram.imagePath ? null : (pictogram.arasaacId ?? null),
+      pictograma_id: pictogram.id,
+      rotulo: pictogram.label,
+      categoria: pictogram.category,
+      session_id: sessionId,
+    };
+    if (preview) {
+      appendDemoEvent(patientId, {
+        ...details,
+        id: crypto.randomUUID(),
+        usuario_id: "demo-profissional",
+        crianca_id: patientId,
+        created_at: new Date().toISOString(),
+      });
+      setReloadVersion((version) => version + 1);
+      return;
+    }
+    await recordProfessionalActivity(patientId, details);
+    setReloadVersion((version) => version + 1);
+  }, [preview]);
+
+  const recordBoardPlayback = useCallback(async (patientId: string, message: string, sessionId: string) => {
+    const details = {
+      event_type: "message_playback" as const,
+      symbol_source: null,
+      arasaac_id: null,
+      pictograma_id: null,
+      rotulo: message,
+      categoria: null,
+      session_id: sessionId,
+    };
+    if (preview) {
+      appendDemoEvent(patientId, {
+        ...details,
+        id: crypto.randomUUID(),
+        usuario_id: "demo-profissional",
+        crianca_id: patientId,
+        created_at: new Date().toISOString(),
+      });
+      setReloadVersion((version) => version + 1);
+      return;
+    }
+    await recordProfessionalActivity(patientId, details);
+    setReloadVersion((version) => version + 1);
+  }, [preview]);
 
   const reportData = useCallback(
     async (model: ReportModel, signal: AbortSignal): Promise<PatientReportInput> => {
@@ -332,6 +545,7 @@ export function useProfessionalDashboard(
     contextKey,
     loading: patientsState.owner !== owner || patientsState.loading,
     error: patientsState.owner === owner ? patientsState.error : null,
+    offlineSnapshot: patientsState.owner === owner && patientsState.offline,
     summary: summaryCurrent?.summary,
     summaryLoading: Boolean(selectedPatient && !periodError && !summaryCurrent),
     summaryError: summaryCurrent?.error,
@@ -339,6 +553,10 @@ export function useProfessionalDashboard(
     redeeming: redeemState.owner === owner && redeemState.pending,
     redeemError: redeemState.owner === owner ? redeemState.error : null,
     redeemSuccess: redeemState.owner === owner ? redeemState.success : null,
+    createPatient,
+    duplicateBoard,
+    recordBoardSelection,
+    recordBoardPlayback,
     reload,
     reportData,
     verifyReportAccess,

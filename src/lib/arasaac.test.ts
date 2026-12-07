@@ -22,11 +22,11 @@ describe("integração ARASAAC", () => {
     const fetchMock = vi.fn(async () => Response.json([{ id: 2248, labels: ["água"] }]));
     vi.stubGlobal("fetch", fetchMock);
     const [first, second] = await Promise.all([searchArasaac("Água"), searchArasaac("  AGUA ")]);
-    expect(first).toEqual([{ id: 2248, labels: ["água"], imageUrl: "/api/arasaac-image?id=2248" }]);
+    expect(first).toEqual([{ id: 2248, labels: ["água"], imageUrl: "/pictograms/2248.png" }]);
     expect(second).toEqual(first);
     expect(await searchArasaac("água")).toEqual(first);
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/arasaac-search?q=%C3%81gua",
-      expect.objectContaining({ credentials: "same-origin", referrerPolicy: "no-referrer" }));
+      expect.objectContaining({ credentials: "omit", referrerPolicy: "no-referrer" }));
   });
 
   it("encaminha só o termo canônico e filtra campos externos e resultados duplicados", async () => {

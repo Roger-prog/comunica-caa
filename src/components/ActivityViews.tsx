@@ -19,6 +19,7 @@ import {
 import type { Comunicacao } from "../lib/database.types";
 import { fetchActivitySummary, fetchHistoryPage } from "../lib/history";
 import { ActivitySymbol } from "./ActivitySymbol";
+import mascot from "../assets/digo/mascote.png";
 
 const noEvents: Comunicacao[] = [];
 const shortDay = (day: string) => day.slice(5).split("-").reverse().join("/");
@@ -140,7 +141,16 @@ export function Evolution({
   const hasEvents = summary.selections + summary.messages + summary.legacy > 0;
   const waiting = patientId ? !active : loading;
   return (
-    <div className="space-y-6">
+    <div className="evolution-page space-y-6">
+      <header className="evolution-hero">
+        <span className="evolution-hero-leaf" aria-hidden="true" />
+        <div>
+          <p>O caminho da comunicação</p>
+          <h2>Pequenos passos, novas conexões</h2>
+          <span>Acompanhe as escolhas e os progressos no seu ritmo.</span>
+        </div>
+        <img src={mascot} alt="" aria-hidden="true" />
+      </header>
       {recordings}
       <div className="flex flex-wrap items-end gap-4">
         <label className="grid gap-2 text-sm font-medium">
@@ -178,13 +188,13 @@ export function Evolution({
           <>
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-4">
               {[
-                { label: "Seleções de símbolos", value: summary.selections, Icon: Hand },
-                { label: "Mensagens reproduzidas", value: summary.messages, Icon: MessageCircle },
-                { label: "Símbolos diferentes utilizados", value: summary.symbols, Icon: Sparkles },
-                { label: "Categorias utilizadas", value: summary.categories, Icon: Activity },
-              ].map(({ label, value, Icon }) => (
-                <div className="surface p-5" key={label}>
-                  <Icon size={21} className="mb-4 text-brand-600" aria-hidden="true" />
+                { label: "Seleções de símbolos", value: summary.selections, Icon: Hand, color: "#ff6446" },
+                { label: "Mensagens reproduzidas", value: summary.messages, Icon: MessageCircle, color: "#79c8e5" },
+                { label: "Símbolos diferentes utilizados", value: summary.symbols, Icon: Sparkles, color: "#b59ad8" },
+                { label: "Categorias utilizadas", value: summary.categories, Icon: Activity, color: "#8abd83" },
+              ].map(({ label, value, Icon, color }) => (
+                <div className="surface evolution-summary-card p-5" key={label}>
+                  <Icon size={21} className="mb-4" style={{ color }} aria-hidden="true" />
                   <p className="text-3xl font-semibold tracking-tight">{value.toLocaleString("pt-BR")}</p>
                   <p className="mt-1 text-sm text-stone-600">{label}</p>
                 </div>

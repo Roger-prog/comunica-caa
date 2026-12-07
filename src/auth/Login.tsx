@@ -18,7 +18,6 @@ export function Login() {
     signInWithGoogle,
     error: sessionError,
     retrySession,
-
   } = useAuth();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -58,8 +57,10 @@ export function Login() {
   }
   return (
     <AuthLayout
-      title="Entrar no Comunica"
+      title="Entrar no Digo"
       description="Use o e-mail da sua conta ou entre com o Google."
+      showHeroLogo
+      compactHeroLogo
     >
       {configurationError && (
         <div className="mb-5">
@@ -177,6 +178,7 @@ export function Login() {
               Criar conta
             </Link>
           </p>
+
         </div>
       )}
     </AuthLayout>

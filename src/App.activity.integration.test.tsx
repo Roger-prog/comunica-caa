@@ -6,6 +6,7 @@ import { App } from "./App";
 import { AuthProvider } from "./auth/AuthProvider";
 import type { Comunicacao, Database } from "./lib/database.types";
 import { activityInPeriod, summarizeActivity } from "./lib/activityEvents";
+import { coreIds } from "./data/coreVocabulary";
 import { DEFAULT_BOARD_SETTINGS, type BoardSettingsRow, type CustomSymbol } from "./lib/patientBoardModel";
 
 const fixture = vi.hoisted(() => ({
@@ -63,10 +64,15 @@ function connect({ twoPatients = false, professionalBoardAccess = false, sharedR
   };
   const events: Comunicacao[] = [];
   const secondPatient = { ...patient, id: secondPatientId, nome: "Segundo paciente fictício" };
-  const boards = new Map<string, BoardSettingsRow>();
+  // Exercise activity and patient isolation with an existing individualized layout.
+  const existingHome = coreIds.slice(0, 12);
+  const boards = new Map<string, BoardSettingsRow>([[patientId, {
+    crianca_id: patientId, settings: { ...DEFAULT_BOARD_SETTINGS, homeSymbols: existingHome },
+    version: 0, updated_at: patient.updated_at,
+  }]]);
   if (twoPatients) boards.set(secondPatientId, {
     crianca_id: secondPatientId,
-    settings: { ...DEFAULT_BOARD_SETTINGS, voiceURI: faber, rate: 0.7 },
+    settings: { ...DEFAULT_BOARD_SETTINGS, homeSymbols: existingHome, voiceURI: faber, rate: 0.7 },
     version: 1,
     updated_at: secondPatient.updated_at,
   });
@@ -155,7 +161,7 @@ function connect({ twoPatients = false, professionalBoardAccess = false, sharedR
     if (name === "caa_custom_symbols") return json(symbol && patientMatches("crianca_id") ? [symbol] : []);
     if (name === "caa_board_settings") {
       const board = boards.get(requestedChildId);
-      return json(editable && board ? [board] : []);
+      return json((editable || (sharedReadOnly && viewer?.id === parentId)) && board ? [board] : []);
     }
     if (name === "save_caa_custom_symbol" && editable && body.p_crianca_id === patientId) {
       symbol = {
@@ -224,6 +230,9 @@ async function signIn(email: string) {
   fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: email } });
   fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "senha-apenas-do-teste" } });
   fireEvent.click(screen.getByRole("button", { name: "Entrar na minha conta" }));
+  if (email.startsWith("responsavel")) {
+    fireEvent.click(await screen.findByRole("button", { name: /Minha prancha/ }));
+  }
 }
 
 async function createTestSymbol(label: string, speechText: string) {
@@ -263,7 +272,7 @@ it("persists custom and official selections and one played message across a relo
   navigate("Ajustes");
   await createTestSymbol("Meu gato", "Ver meu gato");
 
-  navigate("Prancha");
+  navigate("Minha prancha");
   fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
   fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
   fireEvent.click(screen.getByRole("button", { name: "Favoritos" }));
@@ -302,7 +311,7 @@ it("persists custom and official selections and one played message across a relo
   expect(screen.queryByRole("button", { name: "Iniciar modo comunicação" })).not.toBeInTheDocument();
 }, 20_000);
 
-it("records a successful playback once while preserving four deliberate replays within one session", async () => {
+it("records a successful playback once while preserving four deliberate replays within a single session", async () => {
   vi.stubGlobal("BroadcastChannel", undefined);
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const events = connect();
@@ -361,16 +370,16 @@ it("can search older history, pause recording and delete only records before a s
   expect(screen.queryByRole("button", { name: "Carregar registros anteriores" })).not.toBeInTheDocument();
 
   navigate("Ajustes");
-  fireEvent.click(screen.getByRole("tab", { name: "Histórico e privacidade" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Acessibilidade, histórico e privacidade" }));
   fireEvent.click(await screen.findByRole("button", { name: "Pausar novos registros" }));
   await screen.findByRole("button", { name: "Retomar registros" });
-  navigate("Prancha");
+  navigate("Minha prancha");
   fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
   fireEvent.click(screen.getByRole("button", { name: "Ouvir frase" }));
   expect(events).toHaveLength(502);
 
   navigate("Ajustes");
-  fireEvent.click(screen.getByRole("tab", { name: "Histórico e privacidade" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Acessibilidade, histórico e privacidade" }));
   fireEvent.click(await screen.findByRole("button", { name: "Excluir registros" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
   await screen.findByText("Os registros selecionados foram excluídos.");
@@ -398,7 +407,7 @@ it("keeps each patient's saved neural voice after a preference change, switch an
   fireEvent.click(screen.getByRole("button", { name: "Salvar preferências" }));
   await screen.findByText("Preferências da prancha salvas.");
 
-  navigate("Prancha");
+  navigate("Minha prancha");
   fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
   fireEvent.click(screen.getByRole("button", { name: "Categorias" }));
   fireEvent.click(screen.getByRole("button", { name: "Meus símbolos" }));

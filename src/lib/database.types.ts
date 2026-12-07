@@ -34,6 +34,7 @@ export type Comunicacao = {
   symbol_source: CommunicationSymbolSource | null;
   arasaac_id: number | null;
   session_id?: string | null;
+  author_id?: string | null;
 };
 export type ActivityAggregate = {
   selections: number;
@@ -116,6 +117,12 @@ export type AccountOptionsRow = {
 export type Database = {
   public: {
     Tables: {
+      caa_personal_profiles: {
+        Row: { user_id: string; full_name: string; photo_data: string | null };
+        Insert: { user_id: string; full_name?: string; photo_data?: string | null };
+        Update: { full_name?: string; photo_data?: string | null };
+        Relationships: [];
+      };
       caa_profiles: {
         Row: Profile;
         Insert: never;
@@ -386,6 +393,27 @@ export type Database = {
       list_caa_symbol_image_cleanup: {
         Args: { p_crianca_id: string };
         Returns: string[];
+      };
+      create_caa_professional_patient: {
+        Args: { p_nome: string };
+        Returns: Crianca[];
+      };
+      duplicate_caa_professional_board: {
+        Args: { p_source_id: string; p_target_id: string; p_expected_version: number };
+        Returns: BoardSettingsRow[];
+      };
+      record_caa_professional_activity: {
+        Args: {
+          p_crianca_id: string;
+          p_event_type: CommunicationEventType;
+          p_pictograma_id: string | null;
+          p_rotulo: string;
+          p_categoria: string | null;
+          p_symbol_source: CommunicationSymbolSource | null;
+          p_arasaac_id: number | null;
+          p_session_id: string;
+        };
+        Returns: Comunicacao;
       };
     };
     Enums: { [_ in never]: never };

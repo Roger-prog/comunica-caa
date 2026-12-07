@@ -29,7 +29,7 @@ export class SignupEmailError extends Error {
       return new SignupEmailError("Informe um e-mail válido.");
     if (cause.code === "email_address_not_authorized")
       return new SignupEmailError(
-        "O serviço de envio do Comunica não aceita este endereço no momento.",
+        "O serviço de envio do Digo não aceita este endereço no momento.",
       );
     return null;
   }

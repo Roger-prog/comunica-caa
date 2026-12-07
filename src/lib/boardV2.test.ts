@@ -12,6 +12,20 @@ import {
   destinations,
 } from "../data/coreVocabulary";
 import { CATALOG_PICTOGRAMS } from "../data/pictograms";
+it('keeps explicit contexts when installing intention aliases', () => {
+  expect(contexts['nao-quero']).toEqual(['Ações', 'Atividades']);
+  expect(contexts['gosto-de']).toEqual(contexts.gosto);
+  expect(contexts['nao-gosto-de']).toEqual(contexts.gosto);
+});
+it.each([
+  ['Ver', 'Animais'], ['Assistir', 'Atividades'], ['Sou', 'Descritores'],
+  ['Sentir', 'Sensações físicas'], ['Tenho', 'Animais'], ['Ajudar', 'Pessoas'],
+  ['Gostar', 'Música'], ['Precisar', 'Saúde'], ['Dormir', 'Descanso'],
+])('offers semantic destinations for %s', (label, group) => {
+  const item = vocabulary(CATALOG_PICTOGRAMS, defaults).find(item => item.label === label)!;
+  expect(item).toBeDefined();
+  expect(destinations(item, defaults)).toContain(group);
+});
 it("reads beyond 250 without dropping the last entries and respects abort", async () => {
   const signal = new AbortController();
   const get = async (a: number, b: number) => ({

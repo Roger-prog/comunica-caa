@@ -7,7 +7,8 @@ type CatalogFilter = "all" | "associated" | "pending";
 
 function imageStatus(item: Pictogram, override: number | undefined) {
   if (override) return "Personalizado neste perfil";
-  return item.arasaacId ? "Pictograma do catálogo geral" : "Aguardando revisão";
+  if (item.reviewStatus === "pending") return item.imageUrl ? "Pictograma Digo · Aguardando revisão" : "Aguardando revisão";
+  return item.source === "digo" ? "Pictograma Digo" : item.arasaacId ? "Pictograma do catálogo geral" : "Aguardando revisão";
 }
 
 export function BoardCatalogManager({ patientId, patientName, data, onChange }: {
@@ -29,8 +30,8 @@ export function BoardCatalogManager({ patientId, patientName, data, onChange }: 
   const results = useMemo(() => searchPictograms(CATALOG_PICTOGRAMS, query), [query]);
   const items = results.filter((item) => {
     if (filter === "all") return true;
-    const hasImage = Boolean(item.arasaacId || overrides.has(item.id));
-    return filter === "associated" ? hasImage : !hasImage;
+    const reviewed = overrides.has(item.id) || (!!item.imageUrl && item.reviewStatus === "verified");
+    return filter === "associated" ? reviewed : !reviewed;
   });
   function itemOption(item: Pictogram) {
     return <option key={item.id} value={item.id}>{item.label} · {item.category} · {imageStatus(item, overrides.get(item.id))}</option>;
@@ -49,7 +50,7 @@ export function BoardCatalogManager({ patientId, patientName, data, onChange }: 
           setFilter(event.target.value as CatalogFilter);
         }}>
           <option value="all">Todas as palavras</option>
-          <option value="associated">Com pictograma</option>
+          <option value="associated">Com pictograma revisado</option>
           <option value="pending">Aguardando revisão</option>
         </select>
       </label>
@@ -72,7 +73,8 @@ function ImagePreview({ title, id, item, description }: {
   description: string;
 }) {
   return <div role="group" aria-label={title} className="flex min-w-0 items-center gap-3 rounded-xl border border-stone-200 p-3">
-    {id && <ArasaacImage id={id} alt={`${title} para ${item.label}`} className="h-14 w-14 flex-none object-contain" />}
+    {id ? <ArasaacImage id={id} alt={`${title} para ${item.label}`} className="h-14 w-14 flex-none object-contain" />
+      : item.imageUrl ? <img src={item.imageUrl} alt={`${title} para ${item.label}`} className="h-14 w-14 flex-none object-contain" /> : null}
     <div className="min-w-0 break-words">
       <p className="text-xs font-medium text-stone-600">{title}</p>
       <p className="font-semibold">{item.label}</p>
@@ -115,7 +117,7 @@ function CatalogSelection({ patientId, item, override, onChange }: {
 
   return <div className="space-y-3">
     <div className="grid gap-2 sm:grid-cols-2">
-      <ImagePreview title="Imagem atual" item={item} id={currentId} description={imageStatus(item, override)} />
+      <ImagePreview title="Imagem atual" item={item} id={override} description={imageStatus(item, override)} />
       {hasReplacement && <ImagePreview title="Prévia da nova imagem" item={item} id={selection} description="Aplicada ao salvar neste perfil" />}
     </div>
     <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-600">

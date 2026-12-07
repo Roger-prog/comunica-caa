@@ -3,6 +3,8 @@ import { fetchActivitySummary, fetchHistoryPage } from "./history";
 import type { ActivityFilter, ActivityPeriod } from "./activityEvents";
 import type {
   CaaInvitation,
+  CommunicationEventType,
+  CommunicationSymbolSource,
   Comunicacao,
   Crianca,
   ProfessionalMember,
@@ -83,9 +85,9 @@ export function invitationMailto(code: string, expiresAt: string): string {
   const expiration = new Date(expiresAt).toLocaleString("pt-BR", {
     timeZone: "America/Sao_Paulo",
   });
-  const subject = "Convite para acompanhamento no Comunica - CAA";
+  const subject = "Convite para acompanhamento no Digo";
   // Do not put patient names, medical information or account identifiers in email.
-  const body = `Olá!\n\nConvido você a acompanhar um perfil no Comunica - CAA.\n\nCódigo de vínculo: ${code}\nVálido até ${expiration} (horário de Brasília).\n\nEntre no Comunica, abra Profissional e informe o código de seis dígitos. O convite permite consultar o histórico e gerar relatórios, e pode ser utilizado uma única vez.\n`;
+  const body = `Olá!\n\nConvido você a acompanhar um perfil no Digo.\n\nCódigo de vínculo: ${code}\nVálido até ${expiration} (horário de Brasília).\n\nEntre no Digo, abra Profissional e informe o código de seis dígitos. O convite permite consultar o histórico e gerar relatórios, e pode ser utilizado uma única vez.\n`;
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
@@ -378,4 +380,84 @@ async function fetchScopedEvents(
   }
   await requirePatientAccess(id, readerId, scope, signal);
   return events;
+}
+
+export async function createProfessionalPatient(name: string): Promise<Crianca> {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed.length > 80) {
+    throw new ProfessionalError("Informe um nome com até 80 caracteres.");
+  }
+  const { data, error } = await client()
+    .rpc("create_caa_professional_patient", { p_nome: trimmed })
+    .single();
+  if (error || !data) {
+    throw error?.code === "42501"
+      ? new ProfessionalError("Sua conta não tem permissão para criar pacientes.")
+      : generic();
+  }
+  return { ...data, board_access: true };
+}
+
+export async function duplicateProfessionalBoard(
+  sourceId: string,
+  targetId: string,
+  expectedVersion: number,
+): Promise<void> {
+  patientId(sourceId);
+  patientId(targetId);
+  if (sourceId === targetId) {
+    throw new ProfessionalError("Escolha um paciente de origem diferente.");
+  }
+  const { error } = await client().rpc("duplicate_caa_professional_board", {
+    p_source_id: sourceId,
+    p_target_id: targetId,
+    p_expected_version: expectedVersion,
+  });
+  if (error) {
+    if (error.code === "40001") {
+      throw new ProfessionalError("A prancha de destino foi alterada. Atualize e tente novamente.");
+    }
+    if (error.code === "22023") {
+      throw new ProfessionalError("A prancha de destino precisa estar vazia para receber uma cópia.");
+    }
+    if (error.code === "42501") {
+      throw new ProfessionalError("O acesso à prancha de origem ou destino não está disponível.");
+    }
+    throw generic();
+  }
+}
+
+export async function recordProfessionalActivity(
+  id: string,
+  details: {
+    event_type: CommunicationEventType;
+    pictograma_id: string | null;
+    rotulo: string;
+    categoria: string | null;
+    symbol_source: CommunicationSymbolSource | null;
+    arasaac_id: number | null;
+    session_id: string;
+  },
+): Promise<Comunicacao> {
+  patientId(id);
+  const { data, error } = await client().rpc("record_caa_professional_activity", {
+    p_crianca_id: id,
+    p_event_type: details.event_type,
+    p_pictograma_id: details.pictograma_id,
+    p_rotulo: details.rotulo,
+    p_categoria: details.categoria,
+    p_symbol_source: details.symbol_source,
+    p_arasaac_id: details.arasaac_id,
+    p_session_id: details.session_id,
+  });
+  if (error || !data) {
+    if (error?.message?.toLowerCase().includes("disabled")) {
+      throw new ProfessionalError("O registro de histórico está pausado para este paciente.");
+    }
+    if (error?.code === "42501") {
+      throw new ProfessionalError("O vínculo ou a autorização desta prancha foi alterado.");
+    }
+    throw generic();
+  }
+  return data;
 }

@@ -164,8 +164,8 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
       screen.getByRole("searchbox", { name: "Buscar símbolo" }),
     ).toBeInTheDocument();
     expect(document.querySelector("footer")).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
-    expect(speech.speak).toHaveBeenCalledWith("Água", {
+    fireEvent.click(await screen.findByRole("button", { name: "Falar Sim" }));
+    expect(speech.speak).toHaveBeenCalledWith("Sim", {
       voiceURI: "",
       rate: 1,
       offlineOnly: true,
@@ -173,7 +173,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
     const sentence = () =>
       screen.getByRole("region", { name: "O que vamos comunicar?" });
     expect(
-      within(sentence()).getByText("Água", { exact: true }),
+      within(sentence()).getByText("Sim", { selector: ".kid-slot-label" }),
     ).toBeInTheDocument();
 
     fireEvent.click(
@@ -206,9 +206,9 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
       screen.queryByLabelText("Filtrar símbolos por categoria"),
     ).not.toBeInTheDocument();
     expect(document.querySelector("footer")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(12);
+    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(44);
     expect(
-      within(sentence()).getByText("Água", { exact: true }),
+      within(sentence()).getByText("Sim", { selector: ".kid-slot-label" }),
     ).toBeInTheDocument();
 
     fireEvent.click(
@@ -225,7 +225,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(12);
+    expect(screen.getAllByRole("button", { name: /^Falar / })).toHaveLength(44);
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -250,7 +250,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
     ).toBeInTheDocument();
     expect(document.querySelector("footer")).toBeInTheDocument();
     expect(
-      within(sentence()).getByText("Água", { exact: true }),
+      within(sentence()).getByText("Sim", { selector: ".kid-slot-label" }),
     ).toBeInTheDocument();
   });
 
@@ -274,7 +274,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
         </MemoryRouter>
       </AuthProvider>,
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Falar Água" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Falar Sim" }));
     fireEvent.click(
       screen.getByRole("button", { name: "Iniciar modo comunicação" }),
     );
@@ -304,7 +304,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
         expect(
           within(
             screen.getByRole("region", { name: "O que vamos comunicar?" }),
-          ).getByText("Água", { exact: true }),
+          ).getByText("Sim", { selector: ".kid-slot-label" }),
         ).toBeInTheDocument();
       });
     }
@@ -331,7 +331,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
     expect(
       within(
         screen.getByRole("region", { name: "O que vamos comunicar?" }),
-      ).getByText("Água", { exact: true }),
+      ).getByText("Sim", { selector: ".kid-slot-label" }),
     ).toBeInTheDocument();
   });
 });

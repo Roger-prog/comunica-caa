@@ -101,14 +101,14 @@ export async function buildPatientReport(input: PatientReportInput): Promise<jsP
   const usable = width - margin * 2;
   const bottom = height - 23;
 
-  doc.setProperties({ title: modelName, subject: "Utilização da prancha de comunicação", author: "Comunica - CAA" });
+  doc.setProperties({ title: modelName, subject: "Utilização da prancha de comunicação", author: "Digo" });
   doc.setCreationDate(generatedAt);
 
   function header() {
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
     doc.setTextColor(...brand);
-    doc.text("Comunica - CAA", margin, 21);
+    doc.text("Digo", margin, 21);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(10);
     doc.setTextColor(...muted);

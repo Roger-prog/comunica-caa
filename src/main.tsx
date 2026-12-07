@@ -7,7 +7,6 @@ import { BrowserRouter } from "react-router-dom";
 import "./styles.css";
 
 try {
-  sessionStorage.removeItem("comunica-demo-auth-v1");
   localStorage.removeItem("comunica-react-auth");
   localStorage.removeItem("comunica-preferences");
 } catch { /* Storage may be disabled. */ }

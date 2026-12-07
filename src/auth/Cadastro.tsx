@@ -144,6 +144,7 @@ export function Cadastro() {
   }
   return (
     <AuthLayout
+      showHeroLogo
       title="Crie sua conta"
       description="Escolha seu tipo de conta para acessar os recursos adequados ao seu acompanhamento."
     >

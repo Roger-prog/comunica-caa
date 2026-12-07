@@ -53,7 +53,7 @@ describe("Public information pages", () => {
 
   it("displays the configured public contact or a neutral fallback", () => {
     mount("/privacidade");
-    expect(screen.getByText("Responsável pelo serviço — " + (import.meta.env.VITE_CONTACT_NAME?.trim() || "Equipe Comunica") + ".")).toBeInTheDocument();
+    expect(screen.getByText("Responsável pelo serviço — " + (import.meta.env.VITE_CONTACT_NAME?.trim() || "Equipe Digo") + ".")).toBeInTheDocument();
     expect(screen.getByText("Contato sobre privacidade — " + (import.meta.env.VITE_CONTACT_EMAIL?.trim() || "Canal de contato ainda não informado") + ".")).toBeInTheDocument();
   });
 
@@ -63,11 +63,19 @@ describe("Public information pages", () => {
     expect(screen.getByRole("heading", { name: "Política de privacidade", level: 1 })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("link", { name: "Entrar" }));
     expect(screen.getByRole("button", { name: "Entrar na minha conta" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Sobre o Comunica" })).toHaveAttribute("href", "/sobre");
+    expect(screen.getByRole("link", { name: "Sobre o Digo" })).toHaveAttribute("href", "/sobre");
     expect(workspace).not.toHaveBeenCalled();
   });
 
-  it.each(["/", "/historico","/demonstracao/prancha","/prancha","/configuracoes"])("keeps the existing guest login guard for %s", (path) => {
+  it("shows the interactive Digo presentation to guests at the root", () => {
+    mount("/");
+    expect(screen.getByRole("heading", { name: "Toda voz merece ser ouvida." })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Criar minha conta" })).toHaveAttribute("href", "/cadastro");
+    expect(screen.getByRole("button", { name: "Adicionar Água à frase" })).toBeInTheDocument();
+    expect(workspace).not.toHaveBeenCalled();
+  });
+
+  it.each(["/historico","/demonstracao/prancha","/prancha","/configuracoes"])("keeps the existing guest login guard for %s", (path) => {
     mount(path); expect(screen.queryByText(/Experimentar sem cadastro/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Entrar na minha conta" })).toBeInTheDocument();
     expect(workspace).not.toHaveBeenCalled();

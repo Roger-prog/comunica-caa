@@ -7,13 +7,37 @@ Comunica é um sistema web de Comunicação Aumentativa e Alternativa (CAA). A a
 O frontend usa React 19, TypeScript, Vite e Tailwind CSS 4. O Supabase fornece autenticação, banco e armazenamento. As funções em `api/` atendem fotos e pictogramas.
 
 Use Node 24.15 ou superior da série 24 e npm ci. Consulte o [guia de homologação](HOMOLOGACAO.md) antes de configurar o ambiente.
+ 
+### Executar o Digo no Windows
+
+Esta versão usa exclusivamente contas reais do Supabase. Não há perfil de demonstração ou autenticação fictícia.
+
+Copie `.env.example` para `.env.local` e informe as variáveis do seu projeto Supabase. Mantenha as chaves privadas exclusivamente neste arquivo local ou nas variáveis do servidor de publicação. Não envie o arquivo `.env.local` ao Git ou dentro do ZIP.
+
+Extraia a pasta completa e dê dois cliques em **ABRIR-DIGO.cmd** (Node.js série 24 instalado). Ou, na pasta que contém `package.json`, execute:
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abra o endereço **Local** mostrado no terminal. Se a porta 5173 estiver ocupada, o Vite seleciona outra. Entre com sua conta ou faça o cadastro.
+
+A prancha padrão contém **49 cartões organizados em 7 colunas × 7 linhas**, reunindo os 32 pictogramas originalmente fornecidos e 17 novos cartões. Em telas menores a grade se adapta a 5, 3 ou 2 colunas, preservando a ordem e os alvos de toque. Os atalhos + Perguntas, + Pessoas, + Ações, + Descrição e + Tempo abrem categorias sem entrar na frase. Os sete novos pictogramas dos controles foram importados do RAR. **Ops** retira apenas o último símbolo; Limpar frase continua em Mais opções. As configurações individuais permanecem salvas; para adotar a nova grade em uma instalação antiga, use Ajustes → Personalizar prancha → Preferências → Favoritos e Início → Restaurar Início padrão, confirme e salve.
+
+O vocabulário padrão tem arte local, incluindo as ilustrações originais da marca, novas ilustrações dos mascotes e pictogramas vetoriais Digo. As composições que incluem ARASAAC mantêm a atribuição a Sergio Palao/Governo de Aragão e a licença CC BY-NC-SA 4.0. A revisão de adequação dos pictogramas propostos continua disponível no gerenciador da prancha.
+
+As categorias usam imagens locais do Digo acima do texto, em cartões responsivos, com as escolhas de imagem específicas dos pacientes preservadas.
+
+Para publicar na Vercel, mantenha as variáveis do projeto existente e execute `npm run build:publish` (valida as variáveis de publicação antes de compilar). Veja [PUBLICAR_SITE.md](PUBLICAR_SITE.md) para o roteiro de publicação e a lista de verificações.
+
 
 ## Prancha de comunicação
 
 - Prancha visual com figuras ampliadas e respostas Sim/Não. As áreas Início, Essencial, Necessidades, Saúde, Favoritos, Meus símbolos e Frases rápidas ficam reunidas em “Categorias”.
 - Controles principais com desenhos grandes e coloridos: rostinho surpreso em “Ops”, folha com seta em “Próxima página” e pasta com cartões em “Categorias”. Os desenhos estão incluídos na aplicação, e o texto serve de apoio. “Ops” desfaz somente a última escolha, e trocar de área preserva a frase montada.
 - Estilos da prancha isolados para preservar as fontes, a paleta e o modo escuro das demais telas. O alto contraste mantém os estados de seleção distinguíveis.
-- 418 entradas reunindo o vocabulário de CAA, os símbolos originais e os grupos de apoio à teleconsulta.
+- Catálogo ampliado reunindo o vocabulário de CAA, os símbolos originais e os grupos de apoio à teleconsulta.
 - Tela inicial configurável, categorias ilustradas e comandos para voltar, desfazer a última escolha e oferecer uma dica.
 - Prévia paginada da tela inicial em Ajustes, com a ordem e o tamanho de página em edição. As categorias têm paginação e ordem próprias. As favoritas podem aparecer primeiro, na ordem escolhida pelo responsável.
 - Busca que reconhece acentos, variantes de escrita e palavras relacionadas.

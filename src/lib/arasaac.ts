@@ -40,7 +40,7 @@ async function loadResults(term: string): Promise<ArasaacResult[]> {
   try {
     const query = new URLSearchParams({ q: term });
     const response = await fetch(`/api/arasaac-search?${query}`, {
-      credentials: "same-origin",
+      credentials: "omit",
       referrerPolicy: "no-referrer",
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(8500),

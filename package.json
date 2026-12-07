@@ -8,19 +8,20 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "dev:real": "vite --host 127.0.0.1",
+    "dev:real": "vite --host 127.0.0.1 --mode real",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:rls": "node --test \"supabase/tests/*.test.mjs\"",
     "check": "npm run typecheck && npm test && npm run test:rls && vite build",
-    "lint": "oxlint src api scripts vite.config.ts"
+    "lint": "oxlint src api scripts vite.config.ts",
+    "preflight:publish": "node scripts/preflight-supabase.mjs",
+    "build:publish": "npm run preflight:publish && npm run build"
   },
   "dependencies": {
     "@diffusionstudio/piper-wasm": "1.0.0",
     "@fontsource/atkinson-hyperlegible": "^5.3.0",
-    "@fontsource/fraunces": "^5.3.0",
     "@supabase/supabase-js": "2.118.0",
     "jspdf": "4.2.1",
     "jspdf-autotable": "5.0.9",
@@ -41,6 +42,7 @@
     "@vitejs/plugin-react": "6.1.2",
     "jsdom": "30.1.3",
     "oxlint": "^1.96.0",
+    "playwright-core": "^1.65.2",
     "tailwindcss": "4.3.3",
     "typescript": "7.0.2",
     "vite": "8.3.5",

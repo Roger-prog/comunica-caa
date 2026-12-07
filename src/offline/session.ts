@@ -1,5 +1,6 @@
 import type { Snapshot } from "./devices";
 import { erase } from "./vault";
+import { clearProfessionalCache } from "./professionalCache";
 
 const marker = "comunica.access.v1";
 export const signal = "comunica.privacy.v1";
@@ -22,6 +23,7 @@ export function eligible() {
 export function clearMemory() {
   activeOwner = "";
   live = undefined;
+  clearProfessionalCache();
   window.speechSynthesis?.cancel();
   window.dispatchEvent(new Event("comunica:forget"));
 }

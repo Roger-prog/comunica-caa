@@ -1,6 +1,7 @@
+import { homeIdsFor } from "../data/coreVocabulary";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
-import { CATEGORY_OPTIONS, DEFAULT_HOME_SYMBOL_IDS, getCategoryLabel } from "../data/pictograms";
+import { CATEGORY_OPTIONS, getCategoryLabel } from "../data/pictograms";
 import { deleteCustomSymbol, saveBoardSettings, saveCustomSymbol, symbolDraft,
   type CustomSymbol, type PatientBoard, type SymbolDraft } from "../lib/patientBoard";
 import { ArasaacImage, ArasaacPicker } from "./ArasaacPicker";
@@ -60,7 +61,7 @@ function SymbolForm({ data, patientId, patientName, symbol, onCancel, onSaved }:
     try {
       const latest = await saveCustomSymbol(patientId, symbol, draft);
       const id = latest.symbol.id;
-      const homeIds = data.settings.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS;
+      const homeIds = homeIdsFor(data.settings);
       let shortcutFailed = false;
       const favoriteChanged = favorite !== null && favorite !== data.settings.favorites.includes(id);
       const homeChanged = home !== null && home !== homeIds.includes(id);
@@ -160,7 +161,7 @@ function SymbolForm({ data, patientId, patientName, symbol, onCancel, onSaved }:
 
       <div className="flex flex-wrap gap-x-5">
         <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-brand-600" checked={favorite ?? (!!symbol && data.settings.favorites.includes(symbol.id))} disabled={data.settings.favorites.length >= 256 && (!symbol || !data.settings.favorites.includes(symbol.id))} onChange={(event) => setFavorite(event.target.checked)} /> Adicionar aos favoritos</label>
-        <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-brand-600" checked={home ?? (!!symbol && (data.settings.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS).includes(symbol.id))} disabled={(data.settings.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS).length >= 36 && (!symbol || !(data.settings.homeSymbols ?? DEFAULT_HOME_SYMBOL_IDS).includes(symbol.id))} onChange={(event) => setHome(event.target.checked)} /> Mostrar no Início</label>
+        <label className="flex min-h-12 items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-brand-600" checked={home ?? (!!symbol && (homeIdsFor(data.settings)).includes(symbol.id))} disabled={(homeIdsFor(data.settings)).length >= 64 && (!symbol || !(homeIdsFor(data.settings)).includes(symbol.id))} onChange={(event) => setHome(event.target.checked)} /> Mostrar no Início</label>
       </div>
     </fieldset>
 

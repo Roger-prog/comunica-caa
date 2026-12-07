@@ -14,7 +14,7 @@ import {
   Grid2X2,
   LoaderCircle,
   LogOut,
-  MessageCircle,
+  House,
   Plus,
   Settings2,
   ShieldCheck,
@@ -39,6 +39,10 @@ import { applyPatientBoard } from "./lib/boardPresentation";
 import { saveBoardSettings, usePatientBoard } from "./lib/patientBoard";
 import { SpeechFeedback } from "./components/SpeechFeedback";
 import { LOCAL_SPEECH_VOICE } from "./lib/speechEngine";
+import { DigoHome } from "./components/DigoHome";
+import digoLogo from "./assets/digo/logo.png";
+import { DemoConnections } from "./components/DemoConnections";
+import { PersonalProfile } from "./components/PersonalProfile";
 
 const ProfessionalDashboard = lazy(() =>
   import("./components/ProfessionalDashboard").then((module) => ({
@@ -46,8 +50,9 @@ const ProfessionalDashboard = lazy(() =>
   })),
 );
 
-type View = "board" | "evolution" | "history" | "settings" | "professional" | "account";
+type View = "home" | "board" | "evolution" | "history" | "settings" | "professional" | "account";
 const viewPaths: Record<View, string> = {
+  home: "/inicio",
   board: "/prancha",
   evolution: "/evolucao",
   history: "/historico",
@@ -65,8 +70,15 @@ const accountView = {
 };
 const navigation = [
   {
+    id: "home" as const,
+    label: "Início",
+    Icon: House,
+    title: "Seu espaço de comunicação",
+    description: "Do seu jeito, no seu ritmo.",
+  },
+  {
     id: "board" as const,
-    label: "Prancha",
+    label: "Minha prancha",
     Icon: Grid2X2,
     title: "Prancha de comunicação",
     description: "",
@@ -91,6 +103,13 @@ const navigation = [
     Icon: Settings2,
     title: "Do seu jeito",
     description: "Personalize a prancha e gerencie vínculos, privacidade e sua conta.",
+  },
+  {
+    id: "account" as const,
+    label: "Perfil",
+    Icon: ShieldCheck,
+    title: "Meu perfil e conta",
+    description: "Dados pessoais e segurança da conta.",
   },
   {
     id: "professional" as const,
@@ -127,25 +146,26 @@ export default function Workspace({
   );
   const view: View = isChildMode || (!online && canManageChildren) ? "board" : (requestedView ?? "board");
   const showProfessionalNavigation = view === "professional" ||
-    (view === "account" && (preview || user?.role === "fonoaudiologo"));
+    (view === "account" && !preview && user?.role === "fonoaudiologo");
   const showPatientControls = online && canManageChildren && !showProfessionalNavigation && view !== "account";
   const [preferences, setPreferences] = useState<Preferences>({ voiceURI: "", rate: 1, largeCards: false });
-  const patientId = canManageChildren && !preview ? workspace.selectedChild?.id : undefined;
+  const patientId = canManageChildren ? workspace.selectedChild?.id : undefined;
   const patientIsOwned = Boolean(patientId && workspace.selectedChild?.usuario_id === user?.id);
-  const guardianAccess = useGuardianAccess(patientId, patientIsOwned);
-  const patientBoard = usePatientBoard(patientId, session?.user.id, Boolean(patientId));
+  const realGuardianAccess = useGuardianAccess(preview ? undefined : patientId, patientIsOwned);
+  const guardianAccess = preview ? null : realGuardianAccess;
+  const patientBoard = usePatientBoard(patientId, session?.user.id, Boolean(patientId), preview);
   const boardCatalog = useMemo(() => applyPatientBoard(patientBoard.board), [patientBoard.board]);
   const historyCatalog = useMemo(() => view === "history"
     ? applyPatientBoard(patientBoard.board, true) : undefined, [patientBoard.board, view]);
   const savedSettings = patientBoard.board?.settings;
-  const recordHistory = !patientId || (guardianAccess?.can_edit && savedSettings?.historyRecording === true);
+  const recordHistory = preview || !patientId || (guardianAccess?.can_edit && savedSettings?.historyRecording === true);
   const initialBoardPending = (workspace.loading && !workspace.selectedId) ||
     Boolean(patientId && !patientBoard.board);
   const boardVoice = savedSettings?.voiceURI ?? preferences.voiceURI;
   const boardRate = savedSettings?.rate ?? preferences.rate;
   const [testPatientId, setTestPatientId] = useState<string | null>(null);
   const boardTestActive = view === "board" && testPatientId !== null && testPatientId === patientId;
-  const canActivateBoardTest = Boolean(patientId && guardianAccess?.can_edit && patientBoard.status === "ready");
+  const canActivateBoardTest = Boolean(patientId && (preview || guardianAccess?.can_edit) && patientBoard.status === "ready");
   const activityEnabled = recordHistory && !boardTestActive;
   const speech = useSpeech(undefined, `${view}/${workspace.selectedId}/${boardVoice}/${boardRate}/${boardTestActive ? "test" : "normal"}`);
   const [showChildForm, setShowChildForm] = useState(false);
@@ -186,6 +206,12 @@ export default function Workspace({
     if (isChildMode) return;
     speech.stop();
     routeTo(`${viewPaths[next]}`);
+  }
+
+  function navigateBoardView(boardView?: "quick" | "favorites") {
+    if (isChildMode) return;
+    speech.stop();
+    routeTo(boardView ? `/prancha?view=${boardView}` : "/prancha");
   }
 
   function startChildMode() {
@@ -254,35 +280,26 @@ export default function Workspace({
           >
             Pular para o conteúdo
           </a>
-          <aside className="flex flex-col border-b border-stone-200 bg-white p-2.5 sm:p-4 lg:sticky lg:top-0 lg:h-screen lg:border-r lg:border-b-0 lg:p-7">
-            <a
-              href="#main-content"
+          <aside className="flex flex-col border-b border-stone-200 bg-white p-2.5 sm:p-4 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-7">
+            <Link
+              to={view === "home" ? "/inicio" : "#main-content"}
               className={view === "board"
-                ? "mb-12 hidden items-center gap-2 lg:flex"
-                : "mb-2 flex items-center gap-2 sm:mb-4 lg:mb-12"}
+                ? "workspace-brand hidden lg:flex"
+                : "workspace-brand flex"}
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-600 text-white">
-                <MessageCircle size={25} aria-hidden="true" />
-              </span>
-              <div>
-                <span className="text-2xl font-bold tracking-tight">
-                  Comunica<span className="text-brand-600">.</span>
-                </span>
-                <span className="mt-0.5 hidden text-xs text-stone-500 lg:block">
-                  Cada expressão importa
-                </span>
-              </div>
-            </a>
+              <div className="workspace-brand-art"><img src={digoLogo} alt="Digo" width="2172" height="724" /></div>
+              <span className="workspace-brand-slogan">Do meu jeito, eu digo.</span>
+            </Link>
 
             <nav
               aria-label="Navegação principal"
               className="grid auto-cols-fr grid-flow-col gap-1 lg:flex lg:flex-col lg:gap-2"
             >
               {navigation
-                .filter(
-                  ({ id }) =>
-                    preview ||
-                    rolesForPath(viewPaths[id])?.includes(user!.role!),
+                .filter(({ id }) =>
+                  (preview && user?.role === "responsavel" && id === "professional")
+                    ? false
+                    : (preview || rolesForPath(viewPaths[id])?.includes(user!.role!)),
                 )
                 .map(({ id, label, Icon }) => (
                   <button
@@ -320,15 +337,21 @@ export default function Workspace({
                 </p>
               </div>
               <div className="border-t border-stone-100 pt-5">
-                <p
-                  className="truncate text-sm font-semibold"
-                  title={displayName}
+                <button
+                  type="button"
+                  className="workspace-profile-button"
+                  onClick={() => routeTo("/meu-perfil")}
+                  aria-label={`Abrir Meu perfil de ${displayName}`}
                 >
-                  {displayName}
-                </p>
-                <p className="mt-1 text-xs text-stone-500">
-                  {preview ? "Dados temporários nesta sessão" : "Conta pessoal"}
-                </p>
+                  <span className="workspace-profile-avatar" aria-hidden="true">
+                    {displayName.slice(0, 1).toLocaleUpperCase("pt-BR")}
+                  </span>
+                  <span className="workspace-profile-copy">
+                    <strong title={displayName}>{displayName}</strong>
+                    <small>{preview ? "Perfil demonstrativo" : (user?.role === "responsavel" ? "Responsável" : "Fonoaudiólogo / Profissional")}</small>
+                  </span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
                 <button
                   onClick={() => void exit()}
                   disabled={leaving || workspace.pendingWrites > 0}
@@ -582,6 +605,17 @@ export default function Workspace({
               )}
             </>
           )}
+          {view === "home" && (
+            <DigoHome
+              name={user?.name ?? displayName}
+              onBoard={() => navigateBoardView()}
+              onQuickPhrases={() => navigateBoardView("quick")}
+              onFavorites={() => navigateBoardView("favorites")}
+              onCustomize={() => routeTo("/ajustes?secao=board")}
+              onEvolution={() => navigate("evolution")}
+              onConnections={() => routeTo("/ajustes?secao=connections")}
+            />
+          )}
           {view === "board" && !preview && <Connectivity />}
           {view === "board" && initialBoardPending && patientBoard.status !== "error" && (
             <p role="status" className="surface p-4">Carregando as preferências da prancha…</p>
@@ -603,13 +637,14 @@ export default function Workspace({
           )}
           {view === "board" && (!initialBoardPending || patientBoard.status==="error" || !online) && <>
             <CommunicationBoard
-              onSavePhrase={online && !isChildMode && !boardTestActive && patientId && guardianAccess?.can_edit && patientBoard.board ? async text=>{
+              onSavePhrase={online && !isChildMode && !boardTestActive && patientId && (preview || guardianAccess?.can_edit) && patientBoard.board ? async text=>{
                 const current=patientBoard.board!;
                 if(!text.trim() || text.length>150 || current.settings.quickPhrases.length>=24)throw Error("limit");
                 await saveBoardSettings(patientId,{...current.settings,quickPhrases:[...current.settings.quickPhrases,{id:crypto.randomUUID(),label:text.slice(0,80),text}]},current.settingsVersion);
                 patientBoard.reload();
               }:undefined}
               continuityKey={keyFor(user?.id,patientId)+(boardTestActive?"/test":"")}
+              initialView={new URLSearchParams(location.search).get("view") === "quick" || new URLSearchParams(location.search).get("view") === "favorites" ? new URLSearchParams(location.search).get("view") as "quick" | "favorites" : undefined}
               key={`${workspace.selectedId || "unassigned"}/${boardTestActive ? "test" : "normal"}`}
               speech={speech}
               onSelect={online && activityEnabled ? workspace.record : ignoreEvent}
@@ -666,23 +701,36 @@ export default function Workspace({
               <ProfessionalDashboard userId={session?.user.id ?? null} preview={preview} />
             </Suspense>
           )}
-          {view === "account" && (user && !preview ? (
-            <ProfessionalAccountSection user={user} signOut={signOut} onRoleChanged={retrySession} />
+          {view === "account" && (user ? (
+            <>
+            <PersonalProfile
+              user={user}
+              preview={preview}
+              onSaved={retrySession}
+              onSignOut={() => void exit()}
+            />
+            {!preview && <ProfessionalAccountSection user={user} signOut={signOut} onRoleChanged={retrySession} />}
+            </>
           ) : (
             <section className="surface max-w-3xl p-6">
               <p className="text-sm text-stone-600">Entre em uma conta real para administrar seus perfis, dados profissionais e exclusão de conta.</p>
             </section>
           ))}
           {view === "settings" && (
-            <SettingsSections accountOnly={!canManageChildren} onChange={speech.stop} panels={{
+            <SettingsSections initialSection={new URLSearchParams(location.search).get("secao")} accountOnly={!canManageChildren} onChange={speech.stop} panels={{
               board: <>
+                <section className="settings-category-heading surface" aria-labelledby="settings-personalization-title">
+                  <p>Personalização</p>
+                  <h2 id="settings-personalization-title">Personalizar minha prancha</h2>
+                  <span>Edite símbolos, imagens, favoritos, frases e organização deste perfil.</span>
+                </section>
                 {!preview && user && session && <DeviceSettings key={"device-"+patientId} account={user.id} profile={patientIsOwned ? patientId : undefined} token={session.access_token} board={patientBoard.board} reload={patientBoard.reload} />}
-                {patientId && guardianAccess?.can_edit && workspace.selectedChild && session?.user.id && (
+                {patientId && (preview || guardianAccess?.can_edit) && workspace.selectedChild && (preview || session?.user.id) && (
                   <PatientBoardPanel
                     key={patientId}
                     patientId={patientId}
                     patientName={workspace.selectedChild.nome}
-                    userId={session.user.id}
+                    userId={preview ? "demo-responsavel" : session!.user.id}
                     state={patientBoard}
                     canDeleteAny={patientIsOwned}
                   />
@@ -813,6 +861,7 @@ export default function Workspace({
                   workspace.reload();
                 }} />}
                 {patientId && guardianAccess && <GuardianLinks key={patientId} patientId={patientId} access={guardianAccess} />}
+                {preview && <DemoConnections />}
               </>,
               privacy: <>
                 {patientId && patientIsOwned && patientBoard.board && (
@@ -870,7 +919,7 @@ export default function Workspace({
           )}
           {!isChildMode && online && (
             <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 pt-5 text-xs text-stone-500">
-              <span>Comunica · Cada expressão importa.</span>
+              <span>Digo · Do meu jeito, eu digo.</span>
               <Link to="/creditos" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
                 Créditos dos pictogramas
               </Link>

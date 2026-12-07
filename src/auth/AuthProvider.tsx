@@ -1,4 +1,5 @@
 import {forgetDevice} from "../offline/session";
+import { clearProfessionalCache } from "../offline/professionalCache";
 import {
   useCallback,
   useEffect,
@@ -246,6 +247,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [acceptSession]);
 
   useEffect(() => {
+    // Discard only the retired demo session marker, never actual user data.
+    try { sessionStorage.removeItem("comunica-demo-auth-v1"); } catch { /* Storage may be disabled. */ }
     mounted.current = true;
     const currentLifecycle = ++lifecycle.current;
     if (!supabase) {
@@ -509,6 +512,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    clearProfessionalCache();
     const client = requireClient();
     setAuthError(null);
     try {
@@ -525,17 +529,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [acceptSession, reportAuthFailure]);
 
-  const loading =
-    restoring ||
-    Boolean(
-      session && (profile.key !== sessionKey || profile.status === "loading"),
-    );
-  const user =
-    !loading && profile.key === sessionKey && profile.status === "ready"
-      ? profile.user
-      : null;
-  const error =
-    authError ?? (profile.key === sessionKey ? profile.error : null);
+  const loading = restoring || Boolean(
+    session && (profile.key !== sessionKey || profile.status === "loading"),
+  );
+  const user = !loading && profile.key === sessionKey && profile.status === "ready"
+    ? profile.user
+    : null;
+  const error = authError ?? (profile.key === sessionKey ? profile.error : null);
   const isRecovery = Boolean(
     session && recoveryUntil !== null && recoveryUntil > Date.now(),
   );

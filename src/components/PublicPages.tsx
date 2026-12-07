@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowRight, MessageCircle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LibrasPanel } from "./LibrasPanel";
+import logo from "../assets/digo/logo.png";
+import mascot from "../assets/digo/mascote.png";
 
 export const PUBLIC_CONTACT = {
-  responsible: import.meta.env.VITE_CONTACT_NAME?.trim() || "Equipe Comunica",
+  responsible: import.meta.env.VITE_CONTACT_NAME?.trim() || "Equipe Digo",
   email: import.meta.env.VITE_CONTACT_EMAIL?.trim() || "Canal de contato ainda não informado",
 } as const;
 
@@ -20,12 +22,9 @@ function PublicLayout({ children }: { children: ReactNode }) {
       <div className="mx-auto max-w-5xl px-5 py-7 sm:px-10 lg:py-10">
         <header className="flex flex-wrap items-center justify-between gap-5">
           <Link to="/sobre" className="inline-flex items-center gap-3 rounded-xl">
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-600 text-white">
-              <MessageCircle size={25} aria-hidden="true" />
-            </span>
-            <span className="text-xl font-bold tracking-tight">Comunica - CAA</span>
+            <img src={logo} alt="Digo" className="h-16 w-44 object-contain object-left" />
           </Link>
-          <nav aria-label="Informações do Comunica" className="flex flex-wrap gap-2">
+          <nav aria-label="Informações do Digo" className="flex flex-wrap gap-2">
             <Link to="/sobre" className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-brand-700">
               Sobre
             </Link>
@@ -40,7 +39,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
         </header>
         <main id="public-content" className="py-12 sm:py-16">{children}</main>
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 py-6 text-sm text-stone-500">
-          <span>Comunica - CAA</span>
+          <span>Digo · Do meu jeito, eu digo.</span>
           <Link to="/privacidade" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline underline-offset-4">
             Política de privacidade
           </Link>
@@ -60,7 +59,7 @@ export function AboutPage() {
           Símbolos e voz para comunicar escolhas.
         </h1>
         <p className="mt-6 max-w-3xl text-lg leading-8 text-stone-600">
-          O Comunica é um sistema web de Comunicação Aumentativa e Alternativa.
+          O Digo é um sistema web de Comunicação Aumentativa e Alternativa.
           Sua prancha reúne símbolos para expressar necessidades, sentimentos,
           atividades e outras mensagens, com composição de frases e leitura em
           voz alta.
@@ -69,10 +68,10 @@ export function AboutPage() {
           <Link to="/cadastro" className="button-primary">
             Criar conta <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link to="/login" className="button-secondary">Acessar o Comunica</Link>
+          <Link to="/login" className="button-secondary">Acessar o Digo</Link>
         </div>
         </div>
-        <img src="/conversa.svg" width="560" height="330" alt="" />
+        <img src={mascot} width="320" height="300" alt="Mascote Digo" className="mx-auto max-h-72 object-contain" />
       </section>
       <section className="mt-10 space-y-3">
         <h2 className="text-3xl">Cores que ajudam a montar frases</h2>
@@ -110,7 +109,7 @@ export function CreditsPage() {
         </p>
         <p className="mt-3 leading-8 text-stone-700">
           O uso comercial dos pictogramas exige autorização específica do titular.
-          Obras derivadas desses recursos devem preservar a atribuição e a licença.
+          Obras derivadas desses recursos devem preservar a atribuição e a licença. As composições Digo que usam imagens ARASAAC mantêm a atribuição e a licença CC BY-NC-SA 4.0. As novas ilustrações originais são propostas visuais a serem revisadas pelo responsável ou profissional.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a className="button-secondary" href="https://arasaac.org/terms-of-use">Termos do ARASAAC</a>
@@ -144,16 +143,16 @@ export function PrivacyPage() {
           Política de privacidade
         </h1>
         <p className="mt-6 leading-8 text-stone-600">
-          Esta política descreve os dados utilizados pelo Comunica para autenticar
+          Esta política descreve os dados utilizados pelo Digo para autenticar
           contas, disponibilizar a prancha de comunicação e permitir o acompanhamento
           dos perfis cadastrados.
         </p>
         <PrivacySection title="Áudio de pronúncia">
           <p>A prévia de pronúncia fica no dispositivo até ser salva ou descartada. Uma gravação salva com autorização fica vinculada ao perfil, em armazenamento privado, pelo prazo escolhido pelo responsável titular.</p>
-          <p>Profissionais com vínculo aprovado podem ouvir e registrar observações quando autorizados pelo responsável. O Comunica não envia o áudio a serviços de inteligência artificial.</p>
+          <p>Profissionais com vínculo aprovado podem ouvir e registrar observações quando autorizados pelo responsável. O Digo não envia o áudio a serviços de inteligência artificial.</p>
         </PrivacySection>
         <PrivacySection title="Libras">
-          <p>O recurso opcional VLibras carrega em uma área isolada com instruções públicas. O Comunica mantém os textos da prancha e os dados dos pacientes fora dessa área.</p>
+          <p>O recurso opcional VLibras carrega em uma área isolada com instruções públicas. O Digo mantém os textos da prancha e os dados dos pacientes fora dessa área.</p>
         </PrivacySection>
         <PrivacySection title="Responsável e contato">
           <p>Responsável pelo serviço — {PUBLIC_CONTACT.responsible}.</p>
@@ -164,7 +163,7 @@ export function PrivacyPage() {
             A autenticação utiliza o identificador da conta e o e-mail. No acesso
             com Google, o serviço de autenticação recebe informações básicas do
             perfil, incluindo nome e, quando fornecida pelo Google, foto de perfil.
-            O perfil do Comunica contém o nome e os papéis autorizados.
+            O perfil do Digo contém o nome e os papéis autorizados.
             O cadastro profissional inclui a área de atuação declarada e o
             registro profissional, quando informado.
           </p>
@@ -228,7 +227,7 @@ export function PrivacyPage() {
         <PrivacySection title="Conservação e solicitações">
           <p>
             Os dados permanecem armazenados para disponibilizar a conta, os
-            perfis e o histórico do Comunica. Nos ajustes de cada perfil, o
+            perfis e o histórico do Digo. Nos ajustes de cada perfil, o
             responsável pode pausar novos registros e excluir todo o histórico
             ou apenas registros anteriores a um período. Relatórios já baixados
             são cópias locais. Outras solicitações de acesso, correção ou

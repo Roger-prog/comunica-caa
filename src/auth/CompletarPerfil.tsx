@@ -60,7 +60,7 @@ export function CompletarPerfil() {
   return (
     <AuthLayout
       title="Complete seu perfil"
-      description="Confirme seu nome e escolha como você utilizará o Comunica."
+      description="Confirme seu nome e escolha como você utilizará o Digo."
     >
       {loading ? (
         <AuthNotice>Carregando seu perfil…</AuthNotice>

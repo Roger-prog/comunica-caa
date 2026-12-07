@@ -153,6 +153,19 @@ async function mountSignedIn(id = "alice") {
 }
 
 describe("AuthProvider: identidade e perfil canônico", () => {
+  it("ignores even an old demonstration session and requires a real account", async () => {
+    vi.stubEnv("MODE", "development");
+    vi.stubEnv("DEV", true);
+    vi.stubEnv("VITE_ENABLE_DEMO", "true");
+    sessionStorage.setItem("comunica-demo-auth-v1", "responsavel");
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.user).toBeNull();
+    expect(result.current.isMock).toBe(false);
+    expect(result.current.session).toBeNull();
+    expect(sessionStorage.getItem("comunica-demo-auth-v1")).toBeNull();
+  });
+
   it("loads identity from getUser and the role/name only from caa_profiles", async () => {
     const { result } = await mountSignedIn();
     expect(result.current.user).toEqual({

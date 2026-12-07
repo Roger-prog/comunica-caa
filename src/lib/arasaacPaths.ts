@@ -1,3 +1,5 @@
+import bundledIds from '../data/bundled-pictograms.json' with { type: "json" };
+const bundled = new Set<number>(bundledIds);
 export const ARASAAC_TERMS_URL = "https://arasaac.org/terms-of-use";
 export const ARASAAC_LICENSE_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
 export const ARASAAC_CREDITS =
@@ -11,5 +13,5 @@ export function getOfficialArasaacImageUrl(id: number): string {
 }
 
 export function getArasaacImageUrl(id: number): string {
-  return isArasaacId(id) ? `/api/arasaac-image?id=${id}` : "";
+  return !isArasaacId(id) ? "" : bundled.has(id) ? `/pictograms/${id}.png` : `/api/arasaac-image?id=${id}`;
 }

@@ -163,7 +163,7 @@ describe("App: real account roles and authentication routes", () => {
           name:
             scenario === "changed-role"
               ? "Pacientes vinculados"
-              : "Entrar no Comunica",
+              : "Entrar no Digo",
         }),
       ).toBeInTheDocument();
       expect(
@@ -200,7 +200,7 @@ describe("App: real account roles and authentication routes", () => {
   it("returns guardians to the board when they enter the professional URL", async () => {
     render(routed(auth(), "/profissional"));
     expect(
-      await screen.findByRole("heading", { name: "Prancha de comunicação" }),
+      await screen.findByRole("heading", { name: "Olá, Pessoa!" }),
     ).toBeInTheDocument();
     const navigation = within(
       screen.getByRole("navigation", { name: "Navegação principal" }),
@@ -213,6 +213,16 @@ describe("App: real account roles and authentication routes", () => {
       false,
       true,
     );
+  });
+
+  it("opens the Digo home for guardians and keeps the professional start route unchanged", async () => {
+    render(routed(auth(), "/inicio"));
+    expect(await screen.findByRole("heading", { name: "Olá, Pessoa!" })).toBeInTheDocument();
+    const home = screen.getByRole("region", { name: "Olá, Pessoa!" });
+    expect(home).toHaveTextContent("Do seu jeito, no seu ritmo.");
+    expect(within(home).getByRole("button", { name: "Abrir comunicação" })).toBeInTheDocument();
+    expect(within(home).getByRole("button", { name: /Frases rápidas/ })).toBeInTheDocument();
+    expect(within(home).getByRole("button", { name: /Meus favoritos/ })).toBeInTheDocument();
   });
 
   it("offers account roles, professional category, deletion and safe guardian guidance in the professional area", async () => {

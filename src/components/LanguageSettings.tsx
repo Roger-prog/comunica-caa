@@ -5,7 +5,7 @@ import {
   tones,
   homeIdsFor,
 } from "../data/coreVocabulary";
-import { getBoardCategoryOptions, type Pictogram } from "../data/pictograms";
+import { getBoardCategoryOptions, homeCatalog, type Pictogram } from "../data/pictograms";
 import {
   changeLayout,
   normalizeBoardSettings,
@@ -59,6 +59,7 @@ export function LanguageSettings({
               "4x6",
               "5x6",
               "6x8",
+              "7x7",
               Math.ceil(d.pageSize / d.columns) + "x" + d.columns,
             ]),
           ].map((v) => (
@@ -83,7 +84,7 @@ export function LanguageSettings({
           >
             {d.hidden.includes(home[i])
               ? ""
-              : (catalog.find((x) => x.id === home[i])?.label ?? "·")}
+              : (homeCatalog(catalog).find((x) => x.id === home[i])?.label ?? "·")}
           </span>
         ))}
       </div>
@@ -92,7 +93,7 @@ export function LanguageSettings({
         className="button-secondary"
         onClick={() => patch({ coreHome: true, homeSymbols: null })}
       >
-        Usar vocabulário essencial no início
+        Usar pictogramas Digo no início
       </button>
       <label>
         Navegação contextual

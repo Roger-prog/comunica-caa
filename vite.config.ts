@@ -1,7 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { handleCommunicationMode } from "./api/communication-mode.ts";
-import mappings from "./src/data/arasaac-mappings.json";
+import mappings from "./src/data/arasaac-mappings.json" with { type: "json" };
+import bundledPictograms from "./src/data/bundled-pictograms.json" with { type: "json" };
+import digoPictograms from "./src/data/digo-pictograms.json" with { type: "json" };
+import generatedDigoArt from "./src/data/digo-generated-art.json" with { type: "json" };
+const digoControls = ["inicio", "categorias", "essencial", "favoritos", "frases-rapidas", "teclado", "ouvir-frase"].map(name => `/pictograms/digo-controls/${name}.webp`);
 
 function offlineShell(): Plugin {
   return {
@@ -10,11 +14,16 @@ function offlineShell(): Plugin {
     apply: "build",
     generateBundle(_, bundle) {
       const files = ["/conversa.svg", "/index.html", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png",
+        ...bundledPictograms.map(id => `/pictograms/${id}.png`),
+        ...new Set([...digoPictograms.map(item => item.imageUrl), ...Object.values(generatedDigoArt), ...digoControls]),
+        "/pictograms/CREDITS.txt",
         ...Object.keys(bundle).filter(name => /\.(js|css|woff2?|mp3|svg|png)$/.test(name)).map(name => "/" + name)];
       const worker = readFileSync("scripts/offline-worker.js", "utf8");
       const config = "const FILES=" + JSON.stringify(files) + ",PICTURES=" + JSON.stringify(Object.values(mappings)) + ";";
       const html = bundle["index.html"];
-      const version = createHash("sha256").update(config + worker + (html?.type === "asset" ? html.source : "")).digest("hex");
+      const hash = createHash("sha256").update(config + worker + (html?.type === "asset" ? html.source : ""));
+      for (const url of new Set([...digoPictograms.map(item => item.imageUrl), ...Object.values(generatedDigoArt), ...digoControls])) hash.update(readFileSync("public" + url));
+      const version = hash.digest("hex");
       this.emitFile({type:"asset", fileName:"sw.js", source:config + "const VERSION=" + JSON.stringify(version) + ";\n" + worker});
     },
   };
@@ -24,7 +33,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { handleBoardPhoto } from "./api/board-photo.ts";
 import { handleArasaacImage, handleArasaacSearch } from "./src/lib/arasaacProxy.ts";
-import { requirePublicSupabaseKeys } from "./src/lib/supabaseKeys.ts";
+import { requireDeploymentSupabase, requirePublicSupabaseKeys } from "./src/lib/supabaseKeys.ts";
 
 function localBoardApi(mode: string): Plugin {
   function configure(server: { middlewares: Connect.Server }) {
@@ -66,23 +75,27 @@ function localBoardApi(mode: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
+  const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
+  if (command === "build" && (process.env.VERCEL || process.env.VERCEL_ENV || process.env.NETLIFY)) {
+    requireDeploymentSupabase(env);
+  }
   if(process.env.VERCEL_ENV==="preview"){
-    const origin=new URL(process.env.VITE_SUPABASE_URL||"https://missing.invalid").origin;
+    const origin=new URL(env.VITE_SUPABASE_URL||"https://missing.invalid").origin;
     const digest=createHash("sha256").update(origin).digest("hex");
-    if(origin.endsWith(".invalid")){
-      throw Error("Configure um Supabase de homologação isolado no ambiente Preview. VITE_SUPABASE_URL está ausente ou inválida.");
-    }
-    if(digest==="28cb0840f183d0318313501a1177669f1aba19d7e6513dc6597a30cd3b24d4e4"){
-      throw Error("Configure um Supabase de homologação isolado no ambiente Preview. VITE_SUPABASE_URL aponta para o projeto de produção.");
+    if(origin.endsWith(".invalid") || digest==="28cb0840f183d0318313501a1177669f1aba19d7e6513dc6597a30cd3b24d4e4"){
+      throw Error("Configure um Supabase de homologação isolado no ambiente Preview.");
     }
   }
-  requirePublicSupabaseKeys({ ...loadEnv(mode, process.cwd(), "VITE_SUPABASE_"), ...process.env });
+  requirePublicSupabaseKeys(env);
   return {
     plugins: [react(), tailwindcss(), localBoardApi(mode), offlineShell()],
+    // Prebundle lazy voice dependencies before the first phrase: otherwise Vite
+    // can reload the page at the first pictogram selection in a new installation.
+    optimizeDeps: { include: ["@diffusionstudio/piper-wasm/build/piper_phonemize.js", "onnxruntime-web/wasm"] },
     server: {
       port: 5173,
-      strictPort: true,
+      strictPort: false,
       proxy: {
         "/api/tts": { target: "http://127.0.0.1:8000", changeOrigin: true },
       },

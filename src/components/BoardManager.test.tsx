@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomSymbol, PatientBoard } from "../lib/patientBoardModel";
 import { DEFAULT_BOARD_SETTINGS } from "../lib/patientBoardModel";
 import { BoardManager } from "./BoardManager";
-import { DEFAULT_HOME_SYMBOL_IDS } from "../data/pictograms";
+import { DIGO_HOME_IDS } from "../data/pictograms";
+import { getArasaacImageUrl } from "../lib/arasaacPaths";
 
 const actions = vi.hoisted(() => ({
   search: vi.fn(), saveSymbol: vi.fn(), saveSettings: vi.fn(), deleteSymbol: vi.fn(), saveOverride: vi.fn(),
 }));
 
 vi.mock("../lib/arasaac", () => ({
-  getArasaacImageUrl: (id: number) => `/api/arasaac-image?id=${id}`,
+  getArasaacImageUrl: (id: number) => getArasaacImageUrl(id),
   getArasaacPublicTerms: () => ["gato"],
   searchArasaac: actions.search,
 }));
@@ -69,7 +70,7 @@ describe("Gerenciador da prancha", () => {
     }));
     expect(actions.saveSettings).toHaveBeenCalledWith("patient-1", expect.objectContaining({
       favorites: [symbol.id],
-      homeSymbols: [...DEFAULT_HOME_SYMBOL_IDS, symbol.id],
+      homeSymbols: [...DIGO_HOME_IDS, symbol.id],
     }), 0);
     expect(screen.getByText("Símbolo criado.")).toBeInTheDocument();
   });
@@ -104,13 +105,14 @@ describe("Gerenciador da prancha", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revisar catálogo" }));
     const word = screen.getByRole("combobox", { name: "Palavra a revisar" });
     fireEvent.change(screen.getByRole("combobox", { name: "Situação do pictograma" }), { target: { value: "pending" } });
-    expect(within(word).getByRole("option", { name: /A · Conectores · Aguardando revisão/ })).toBeInTheDocument();
-    expect(within(word).queryByRole("option", { name: /^Água · Necessidades/ })).not.toBeInTheDocument();
+    expect(within(word).getByRole("option", { name: /A · Conectores · Pictograma Digo · Aguardando revisão/ })).toBeInTheDocument();
+    expect(within(word).getByRole("option", { name: /^Água · Necessidades.*Aguardando revisão/ })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox", { name: "Situação do pictograma" }), { target: { value: "associated" } });
-    expect(within(word).getByRole("option", { name: /^Água · Necessidades · Pictograma do catálogo geral/ })).toBeInTheDocument();
+    expect(within(word).getByRole("option", { name: /^Gato · Animais · Pictograma do catálogo geral/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("combobox", { name: "Situação do pictograma" }), { target: { value: "all" } });
     fireEvent.change(word, { target: { value: "agua" } });
     const current = screen.getByRole("group", { name: "Imagem atual" });
-    expect(within(current).getByRole("img")).toHaveAttribute("src", "/api/arasaac-image?id=2248");
+    expect(within(current).getByRole("img")).toHaveAttribute("src", "/pictograms/digo-new/agua.webp");
     expect(screen.getByRole("button", { name: "Salvar nesta prancha" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "gato" }));
     expect(await screen.findByRole("button", { name: "Água, pictograma 123" })).toBeInTheDocument();

@@ -7,6 +7,7 @@ import {
 } from "../lib/pronunciation";
 import { PronunciationRecorder, useClipUrl } from "./PronunciationRecorder";
 import { ProfessionalObservations } from "./ProfessionalObservations";
+import { Mic2, ShieldCheck } from "lucide-react";
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
@@ -167,7 +168,7 @@ function RecordingHistory({
 
   return (
     <div className="space-y-3">
-      <h3 className="font-semibold">Histórico de gravações</h3>
+      <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} className="text-[#79c8e5]" aria-hidden="true" />Histórico de gravações</h3>
       {loading && <p role="status" className="text-sm">Carregando gravações…</p>}
       {error && (
         <p role="alert" className="text-sm text-red-800 dark:text-red-300">
@@ -250,7 +251,7 @@ function RecordingPermissions({
   }
 
   return (
-    <details className="rounded-xl border border-stone-200 p-3">
+    <details className="pronunciation-settings rounded-xl border border-stone-200 bg-white p-3">
       <summary className="cursor-pointer py-2 font-semibold">Ajustes de gravação</summary>
       <form className="my-3 space-y-3" onSubmit={(event) => {
         event.preventDefault();
@@ -333,7 +334,7 @@ export function PronunciationRecordings({
   return (
     <>
       <section className="surface space-y-5 p-5 sm:p-6" aria-labelledby={titleId}>
-        <h2 id={titleId} className="text-xl font-semibold">{manage ? "Gerenciamento de gravações" : "Escuta da pronúncia"}</h2>
+        <h2 id={titleId} className="flex items-center gap-2 text-xl font-semibold"><Mic2 size={21} className="text-[#ff6446]" aria-hidden="true" />{manage ? "Gerenciamento de gravações" : "Escuta da pronúncia"}</h2>
         {(preview || settings?.can_record) && !manage && <p className="text-sm text-stone-700">
           {preview
             ? "Grave uma palavra para escutar e analisar a pronúncia. O áudio fica neste dispositivo até você sair desta tela."

@@ -1,6 +1,10 @@
 import { getArasaacImageUrl } from "../lib/arasaacPaths";
 import generatedCatalog from "./board-catalog.generated.json";
 import legacyPictograms from "./legacy-pictograms.json";
+import digoManifest from "./digo-pictograms.json";
+import generatedDigoArt from "./digo-generated-art.json";
+
+export const digoArtFor = (id: string): string | undefined => (generatedDigoArt as Record<string, string>)[id];
 
 export interface Pictogram {
   id: string;
@@ -11,7 +15,9 @@ export interface Pictogram {
   categories?: readonly string[];
   sourceCategories?: readonly string[];
   spokenText?: string;
-  source?: "arasaac" | "text" | "custom";
+  source?: "arasaac" | "text" | "custom" | "digo";
+  /** Navigation-only cards are never spoken or saved as communication events. */
+  navigationCategory?: string;
   arasaacId?: number;
   imageUrl?: string;
   imagePath?: string;
@@ -78,13 +84,9 @@ export const NEEDS_PICTOGRAM_IDS = [
   "agua", "comer", "banheiro", "descansar", "ajuda", "dormir",
 ];
 
-export const DEFAULT_HOME_SYMBOL_IDS = [
-  ...NEEDS_PICTOGRAM_IDS, "eu", "voce", "sim", "nao", "mais", "ola",
-];
-
 const everydayTerms = new Map([["querer", "quero"], ["precisar", "preciso"], ["terminado", "acabou"]]);
 
-export const CATALOG_PICTOGRAMS: Pictogram[] = generatedCatalog.map((item) => {
+const originalCatalog: Pictogram[] = generatedCatalog.map((item) => {
   const original = originalById.get(item.id);
   const arasaacId = "arasaacId" in item ? item.arasaacId : undefined;
   const colorIndex = CATALOG_CATEGORIES.indexOf(item.category) % colors.length;
@@ -96,16 +98,58 @@ export const CATALOG_PICTOGRAMS: Pictogram[] = generatedCatalog.map((item) => {
     categories: item.categories,
     sourceCategories: item.sourceCategories,
     spokenText: item.speechText,
-    source: arasaacId ? "arasaac" : "text",
+    source: arasaacId ? "arasaac" : digoArtFor(item.id) ? "digo" : "text",
     reviewStatus: arasaacId ? "verified" : "pending",
     arasaacId,
-    imageUrl: arasaacId ? getArasaacImageUrl(arasaacId) : undefined,
+    imageUrl: digoArtFor(item.id) ?? (arasaacId ? getArasaacImageUrl(arasaacId) : undefined),
     relatedTerms: everydayTerms.has(item.id) ? [...(item.relatedTerms ?? []), everydayTerms.get(item.id)!] : item.relatedTerms,
     color: original?.color ?? colors[colorIndex],
     privateSpeech: item.id !== "agora" && item.id !== "sempre"
       && item.categories.some((category) => HEALTH_CATEGORIES.includes(category)),
   };
 });
+
+// The user's original Digo illustrations are local, independent of the ARASAAC service.
+const digoWords = digoManifest.filter((item) => !item.navigationCategory);
+const digoById = new Map(digoWords.map((item) => [item.id, item]));
+const originalIds = new Set(originalCatalog.map((item) => item.id));
+
+function digoWord(item: (typeof digoManifest)[number]): Pictogram {
+  return {
+    id: item.id, label: item.label, spokenText: item.label, category: item.category,
+    categories: item.category.startsWith("Verbos") ? [item.category, "Ações"] : [item.category],
+    source: "digo", reviewStatus: item.generated ? "pending" : "verified", symbol: "", color: "#f4effb",
+    imageUrl: item.imageUrl,
+  };
+}
+
+export const CATALOG_PICTOGRAMS: Pictogram[] = [
+  ...originalCatalog.map((item): Pictogram => {
+    const art = digoById.get(item.id);
+    if (!art) return item;
+    return {
+      ...item, imageUrl: art.imageUrl,
+      // Composite vector symbols preserve the underlying official source.
+      ...(art.imageUrl.startsWith("/pictograms/digo-generated/") && art.imageUrl.endsWith(".svg") && item.arasaacId
+        ? { source: "arasaac" as const }
+        : { arasaacId: undefined, source: "digo" as const }),
+      reviewStatus: art.generated ? "pending" : "verified",
+      categories: item.category.startsWith("Verbos")
+        ? [...new Set([...(item.categories ?? [item.category]), "Ações"])]
+        : item.categories,
+    };
+  }),
+  ...digoWords.filter((item) => !originalIds.has(item.id)).map(digoWord),
+];
+
+export const DIGO_HOME_IDS = digoManifest.map((item) => item.id);
+export const DEFAULT_HOME_SYMBOL_IDS = DIGO_HOME_IDS;
+export const DIGO_HOME_SHORTCUTS: Pictogram[] = digoManifest
+  .filter((item) => item.navigationCategory)
+  .map((item) => ({ ...digoWord(item), navigationCategory: item.navigationCategory }));
+export function homeCatalog(catalog: readonly Pictogram[]) {
+  return [...catalog, ...DIGO_HOME_SHORTCUTS];
+}
 
 export function getPictogramSpeech(pictogram: Pictogram): string {
   return pictogram.spokenText?.trim() || pictogram.label;

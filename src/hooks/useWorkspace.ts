@@ -13,6 +13,21 @@ const demoChild: Crianca = {
   updated_at: new Date().toISOString(),
 };
 const EMPTY_EVENTS: Comunicacao[] = [];
+const DEMO_STORAGE = 'digo.demo.workspace.v1';
+interface DemoWorkspace { children: Crianca[]; selectedId: string; byChild: Record<string, Comunicacao[]> }
+function readDemo(): DemoWorkspace {
+  const empty = { children: [demoChild], selectedId: demoChild.id, byChild: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(DEMO_STORAGE) ?? 'null') as DemoWorkspace | null;
+    if (!saved || !Array.isArray(saved.children) || !saved.children.length ||
+      !saved.children.every(child => child && typeof child.id === 'string' && child.id.startsWith('demo') && child.usuario_id === 'demo' && typeof child.nome === 'string') ||
+      !saved.children.some(child => child.id === saved.selectedId) || !saved.byChild || typeof saved.byChild !== 'object') return empty;
+    const byChild: Record<string, Comunicacao[]> = {};
+    for (const child of saved.children) byChild[child.id] = Array.isArray(saved.byChild[child.id])
+      ? saved.byChild[child.id].filter(event => event && event.crianca_id === child.id && event.usuario_id === 'demo' && typeof event.id === 'string' && typeof event.created_at === 'string' && typeof event.rotulo === 'string') : [];
+    return { ...saved, byChild };
+  } catch { return empty; }
+}
 type EventDetails = Pick<Comunicacao,
   "event_type" | "symbol_source" | "arasaac_id" | "pictograma_id" | "rotulo" | "categoria"
 >;
@@ -41,17 +56,24 @@ export function useWorkspace(
   enabled = true,
 ) {
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [initialDemo] = useState(() => preview ? readDemo() : null);
   const [children, setChildren] = useState<Crianca[]>(
-    preview ? [demoChild] : [],
+    initialDemo?.children ?? [],
   );
-  const [selectedId, setSelectedId] = useState(preview ? demoChild.id : "");
-  const [byChild, setByChild] = useState<Record<string, Comunicacao[]>>({});
+  const [selectedId, setSelectedId] = useState(initialDemo?.selectedId ?? "");
+  const [byChild, setByChild] = useState<Record<string, Comunicacao[]>>(initialDemo?.byChild ?? {});
   const sessions = useRef(new Map<string, ActivitySession>());
   const [loading, setLoading] = useState(!preview && enabled);
   const [error, setError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [pendingWrites, setPendingWrites] = useState(0);
   const [reloadVersion, setReloadVersion] = useState(0);
+
+  useEffect(() => {
+    if (!preview) return;
+    try { localStorage.setItem(DEMO_STORAGE, JSON.stringify({ children, selectedId, byChild })); }
+    catch { setSaveError('O navegador não permitiu salvar a demonstração. As alterações ficam disponíveis apenas nesta sessão.'); }
+  }, [preview, children, selectedId, byChild]);
 
   useEffect(() => {
     if (!enabled || preview || !supabase || !user) return;
@@ -115,7 +137,7 @@ export function useWorkspace(
       if (preview) {
         const now = new Date().toISOString();
         child = {
-          id: crypto.randomUUID(),
+          id: 'demo-' + crypto.randomUUID(),
           usuario_id: "demo",
           nome: name,
           created_at: now,

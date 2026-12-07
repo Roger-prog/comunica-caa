@@ -65,7 +65,7 @@ export function RedefinirSenha() {
   return (
     <AuthLayout
       title="Redefinir senha"
-      description="Escolha uma nova senha para sua conta do Comunica."
+      description="Escolha uma nova senha para sua conta do Digo."
     >
       {loading ? (
         <AuthNotice>Validando o link de recuperação…</AuthNotice>

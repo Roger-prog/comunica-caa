@@ -3,21 +3,28 @@ import "./access.css";
 import { useState, type ReactNode } from "react";
 import {
   Accessibility,
+  HeartHandshake,
   LoaderCircle,
-  MessageCircle,
   ShieldCheck,
+  Stethoscope,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { AccountRole } from "./authTypes";
+import logo from "../assets/digo/logo.png";
+import mascotCat from "../assets/digo/mascote-gato.png";
 
 export function AuthLayout({
   title,
   description,
   children,
+  showHeroLogo = false,
+  compactHeroLogo = false,
 }: {
   title: string;
   description: string;
   children: ReactNode;
+  showHeroLogo?: boolean;
+  compactHeroLogo?: boolean;
 }) {
   const [toolsOpen, setToolsOpen] = useState(false);
   return (
@@ -33,16 +40,11 @@ export function AuthLayout({
           <Link
             to="/login"
             className="inline-flex items-center gap-3 rounded-xl"
-            aria-label="Comunica, tela de acesso"
+            aria-label="Digo, tela de acesso"
           >
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-brand-600 text-white">
-              <MessageCircle aria-hidden="true" size={25} />
-            </span>
+            <img src={logo} alt="Digo" className="h-11 w-24 object-contain object-left" />
             <span>
-              <span className="block text-2xl font-bold tracking-tight">
-                Comunica<span className="text-brand-600">.</span>
-              </span>
-
+              <span className="block text-sm font-semibold text-stone-600">Do meu jeito, eu digo.</span>
             </span>
           </Link>
           <nav aria-label="Acesso rápido" className="flex flex-wrap items-center gap-4">
@@ -56,12 +58,23 @@ export function AuthLayout({
           {toolsOpen && <LibrasPanel />}
           <a href="#auth-form" className="underline">Ir ao formulário</a>
         </section>
-        <div className="access-layout">
-          <section aria-labelledby="welcome-title" className="access-intro">
+        <div className={showHeroLogo ? "access-layout access-layout--branded" : "access-layout"}>
+          <section aria-labelledby="welcome-title" className={showHeroLogo ? "access-intro access-intro--branded" : "access-intro"}>
+            {showHeroLogo && (
+              <div className={compactHeroLogo ? "access-hero-logo access-hero-logo--compact" : "access-hero-logo"}>
+                <img src={logo} width="2172" height="724" alt="Logotipo da Digo" />
+              </div>
+            )}
             <p className="access-kicker">Comunicação Aumentativa e Alternativa</p>
             <h1 id="welcome-title">Seu jeito de <span>se comunicar.</span></h1>
-            <p>Escolha símbolos, escreva e dê voz às suas ideias em uma prancha feita para você.</p>
-            <img src="/conversa.svg" width="560" height="330" alt="" />
+            <p>Escolha símbolos, expresse suas ideias e descubra novas formas de se conectar com o mundo.</p>
+            <p className="access-slogan">Do meu jeito, eu digo.</p>
+            <div className="access-cat-wrap">
+              <span className="access-cat-lavender" aria-hidden="true" />
+              <span className="access-cat-sky" aria-hidden="true" />
+              <span className="access-cat-yellow" aria-hidden="true" />
+              <img src={mascotCat} width="520" height="520" alt="Gatinho segurando uma prancha de comunicação do Digo" />
+            </div>
           </section>
           <section
             id="auth-form"
@@ -93,9 +106,9 @@ export function AuthLayout({
             <ShieldCheck size={15} aria-hidden="true" />
             Seu espaço de comunicação, com acesso individual.
           </span>
-          <nav aria-label="Informações do Comunica" className="flex flex-wrap justify-center gap-4">
+          <nav aria-label="Informações do Digo" className="flex flex-wrap justify-center gap-4">
             <Link to="/sobre" className="inline-flex min-h-11 items-center rounded-lg font-semibold text-brand-700 underline underline-offset-4">
-              Sobre o Comunica
+              Sobre o Digo
             </Link>
             <Link to="/privacidade" className="inline-flex min-h-11 items-center rounded-lg font-semibold text-brand-700 underline underline-offset-4">
               Política de privacidade
@@ -208,7 +221,7 @@ export function RoleFields({
       ).map(([role, label, description]) => (
         <label
           key={role}
-          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${value === role ? "border-brand-600 bg-brand-50" : "border-stone-200 bg-white"}`}
+          className={`role-option ${value === role ? "role-option-selected" : ""}`}
         >
           <input
             type="radio"
@@ -217,13 +230,14 @@ export function RoleFields({
             checked={value === role}
             onChange={() => onChange(role)}
             required
-            className="mt-1 size-4 shrink-0 accent-brand-600"
+            className="role-option-radio"
           />
-          <span>
-            <span className="block text-sm font-semibold">{label}</span>
-            <span className="mt-1 block text-xs leading-relaxed text-stone-500">
-              {description}
-            </span>
+          <span className="role-option-icon" aria-hidden="true">
+            {role === "responsavel" ? <HeartHandshake size={23} /> : <Stethoscope size={23} />}
+          </span>
+          <span className="role-option-copy">
+            <strong>{label}</strong>
+            <span>{description}</span>
           </span>
         </label>
       ))}
@@ -252,7 +266,7 @@ export function ConsentField({
       />
       <span>
         Estou ciente do armazenamento dos dados da minha conta e dos registros
-        que eu cadastrar para operar o Comunica.
+        que eu cadastrar para operar o Digo.
       </span>
     </label>
   );

@@ -6,7 +6,7 @@ const images = "comunica-public-pictures-v1";
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(shell).then(cache => cache.addAll(
-    FILES.map(path => new Request(path, {cache:"reload",credentials:"same-origin"}))
+    FILES.map(path => new Request(path, {cache:"reload",credentials:"omit"}))
   )));
 });
 // Wait for existing tabs to close. Never reload an active conversation.
@@ -34,7 +34,7 @@ self.addEventListener("fetch", event => {
     event.respondWith((async () => {
       const cached = await caches.match(path,{cacheName:images});
       if (cached) return cached;
-      const res = await fetch(path,{credentials:"same-origin",referrerPolicy:"no-referrer"});
+      const res = await fetch(path,{credentials:"omit",referrerPolicy:"no-referrer"});
       if (res.ok && !res.redirected && /^image\/(png|webp|jpeg)/.test(res.headers.get("content-type") || "")) {
         const copy = res.clone();
         await caches.open(images).then(cache => cache.put(path,copy)).catch(()=>{});

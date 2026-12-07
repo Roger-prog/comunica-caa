@@ -1,0 +1,318 @@
+[
+  {
+    "id": "o-que",
+    "label": "O quê",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo/oque.webp"
+  },
+  {
+    "id": "eu",
+    "label": "Eu",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo-new/eu.webp",
+    "generated": true
+  },
+  {
+    "id": "querer",
+    "label": "Querer",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/querer.webp"
+  },
+  {
+    "id": "contar",
+    "label": "Contar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/contar.webp"
+  },
+  {
+    "id": "ver",
+    "label": "Ver",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/ver.webp"
+  },
+  {
+    "id": "nao",
+    "label": "Não",
+    "category": "Conversar",
+    "imageUrl": "/pictograms/digo/nao.webp"
+  },
+  {
+    "id": "sim",
+    "label": "Sim",
+    "category": "Conversar",
+    "imageUrl": "/pictograms/digo/sim.webp"
+  },
+  {
+    "id": "quem",
+    "label": "Quem",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo/quem.webp"
+  },
+  {
+    "id": "voce",
+    "label": "Você",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo-new/voce.webp",
+    "generated": true
+  },
+  {
+    "id": "gostar",
+    "label": "Gostar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo-new/gostar.webp",
+    "generated": true
+  },
+  {
+    "id": "digo-levar",
+    "label": "Levar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/levar.webp"
+  },
+  {
+    "id": "dizer",
+    "label": "Dizer",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo-new/dizer.webp",
+    "generated": true
+  },
+  {
+    "id": "mais",
+    "label": "Mais",
+    "category": "Conversar",
+    "imageUrl": "/pictograms/digo/mais.webp"
+  },
+  {
+    "id": "ajuda",
+    "label": "Ajuda",
+    "category": "Necessidades",
+    "imageUrl": "/pictograms/digo/ajuda.webp"
+  },
+  {
+    "id": "onde",
+    "label": "Onde",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo/onde.webp"
+  },
+  {
+    "id": "isto",
+    "label": "Isto",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/pictograms/digo/isto.webp"
+  },
+  {
+    "id": "digo-faco",
+    "label": "Faço",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/faco.webp"
+  },
+  {
+    "id": "ir",
+    "label": "Ir",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/ir.webp"
+  },
+  {
+    "id": "digo-pensar",
+    "label": "Pensar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/pensar.webp"
+  },
+  {
+    "id": "a",
+    "label": "A",
+    "category": "Conectores",
+    "imageUrl": "/pictograms/digo-generated/a.svg",
+    "generated": true
+  },
+  {
+    "id": "agua",
+    "label": "Água",
+    "category": "Necessidades",
+    "imageUrl": "/pictograms/digo-new/agua.webp",
+    "generated": true
+  },
+  {
+    "id": "quando",
+    "label": "Quando",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo/quando.webp"
+  },
+  {
+    "id": "ele",
+    "label": "Ele",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo/ele.webp"
+  },
+  {
+    "id": "digo-seja",
+    "label": "Seja",
+    "category": "Verbos Ajudantes",
+    "imageUrl": "/pictograms/digo/seja.webp"
+  },
+  {
+    "id": "parar",
+    "label": "Parar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/parar.webp"
+  },
+  {
+    "id": "colocar",
+    "label": "Colocar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/colocar.webp"
+  },
+  {
+    "id": "e",
+    "label": "E",
+    "category": "Conectores",
+    "imageUrl": "/pictograms/digo-generated/e.svg",
+    "generated": true
+  },
+  {
+    "id": "comer",
+    "label": "Comer",
+    "category": "Necessidades",
+    "imageUrl": "/pictograms/digo-new/comer.webp",
+    "generated": true
+  },
+  {
+    "id": "por-que",
+    "label": "Por quê",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo-new/por-que.webp",
+    "generated": true
+  },
+  {
+    "id": "ela",
+    "label": "Ela",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo/ela.webp"
+  },
+  {
+    "id": "digo-criar",
+    "label": "Criar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/criar.webp"
+  },
+  {
+    "id": "pegar",
+    "label": "Pegar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/pegar.webp"
+  },
+  {
+    "id": "digo-buscar",
+    "label": "Buscar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/buscar.webp"
+  },
+  {
+    "id": "o",
+    "label": "O",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/pictograms/digo-generated/o.svg",
+    "generated": true
+  },
+  {
+    "id": "dor",
+    "label": "Dor",
+    "category": "Sentimentos",
+    "imageUrl": "/pictograms/digo/dor.webp"
+  },
+  {
+    "id": "como",
+    "label": "Como",
+    "category": "Palavras de Perguntas",
+    "imageUrl": "/pictograms/digo-new/como.webp",
+    "generated": true
+  },
+  {
+    "id": "nos",
+    "label": "Nós",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo/nos.webp"
+  },
+  {
+    "id": "core-terminar",
+    "label": "Terminar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/terminar.webp"
+  },
+  {
+    "id": "digo-dar",
+    "label": "Dar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo-new/digo-dar.webp",
+    "generated": true
+  },
+  {
+    "id": "core-falar",
+    "label": "Falar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo/falar.webp"
+  },
+  {
+    "id": "aquilo",
+    "label": "Aquilo",
+    "category": "Apontar e Quantidade",
+    "imageUrl": "/pictograms/digo/aquilo.webp"
+  },
+  {
+    "id": "banheiro",
+    "label": "Banheiro",
+    "category": "Necessidades",
+    "imageUrl": "/pictograms/digo-new/banheiro.webp",
+    "generated": true
+  },
+  {
+    "id": "digo-perguntas",
+    "label": "+ Perguntas",
+    "category": "Perguntas",
+    "imageUrl": "/pictograms/digo/mais-perguntas.webp",
+    "navigationCategory": "Perguntas"
+  },
+  {
+    "id": "digo-pessoas",
+    "label": "+ Pessoas",
+    "category": "Pessoas",
+    "imageUrl": "/pictograms/digo-new/digo-pessoas.webp",
+    "generated": true,
+    "navigationCategory": "Pessoas"
+  },
+  {
+    "id": "digo-acoes",
+    "label": "+ Ações",
+    "category": "Ações",
+    "imageUrl": "/pictograms/digo/mais-acoes.webp",
+    "navigationCategory": "Ações"
+  },
+  {
+    "id": "precisar",
+    "label": "Precisar",
+    "category": "Verbos de Ação",
+    "imageUrl": "/pictograms/digo-new/precisar.webp",
+    "generated": true
+  },
+  {
+    "id": "isso",
+    "label": "Isso",
+    "category": "Pronomes",
+    "imageUrl": "/pictograms/digo/isso.webp"
+  },
+  {
+    "id": "digo-descricao",
+    "label": "+ Descrição",
+    "category": "Descrição",
+    "imageUrl": "/pictograms/digo-generated/digo-descricao.svg",
+    "generated": true,
+    "navigationCategory": "Descrição"
+  },
+  {
+    "id": "digo-tempo",
+    "label": "+ Tempo",
+    "category": "Tempo",
+    "imageUrl": "/pictograms/digo-generated/digo-tempo.svg",
+    "generated": true,
+    "navigationCategory": "Tempo"
+  }
+]

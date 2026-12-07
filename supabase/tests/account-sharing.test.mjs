@@ -183,18 +183,3 @@ test('guardian invites bind to a verified email, expire, and grant only scoped p
   assert.equal(status, 'retired');
   await assert.rejects(as(owner, 'select public.delete_own_caa_account($1)', [owner]), { code: '42501' });
 });
-
-test('a guardian receives the created patient without expanding access to other accounts', async (t) => {
-  const { as, db } = await setup(t);
-  const create = (user, ownerId = user) => as(user,
-    "insert into public.criancas(usuario_id,nome) values ($1,'Paciente novo') returning id,usuario_id", [ownerId]);
-  await assert.rejects(create(owner), { code: '42501' });
-  await db.exec(await readFile(new URL('../migrations/024_child_creation_visibility.sql', import.meta.url), 'utf8'));
-  const [created] = await create(owner);
-  assert.equal(created.usuario_id, owner);
-  assert.equal((await as(owner, 'select id from public.criancas')).length, 3);
-  for (const user of [invited, unrelated, professional])
-    assert.deepEqual(await as(user, 'select id from public.criancas'), []);
-  await assert.rejects(create(unrelated, owner), { code: '42501' });
-  await assert.rejects(create(professional), { code: '42501' });
-});

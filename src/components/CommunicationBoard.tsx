@@ -1,14 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowLeft, ArrowRight, Keyboard, BookOpen, FolderOpen, Camera, Check, Droplets, House, LayoutGrid, LockKeyhole,
-  MessageCircle, Plus, Pointer, Search, Sparkles, Square, Star, Stethoscope, Trash2, Volume2, X,
-  type LucideIcon,
+  ArrowLeft, ArrowRight, BookOpen, FolderOpen, Check, LockKeyhole,
+  MessageCircle, Plus, Pointer, Search, Square, Star, Trash2, Volume2, X,
 } from "lucide-react";
 import {
   CATALOG_CATEGORIES,
   CATALOG_PICTOGRAMS,
   ESSENTIAL_PICTOGRAM_IDS,
   HEALTH_CATEGORIES,
+  DIGO_HOME_IDS,
+  homeCatalog,
   getBoardCategoryOptions,
   NEEDS_PICTOGRAM_IDS,
   getPictogramSpeech,
@@ -17,6 +18,7 @@ import {
   type Pictogram,
 } from "../data/pictograms";
 import { hasBundledSpeech } from "../data/bundledSpeech";
+import { composeSentence, nextWords } from "../lib/sentenceLanguage";
 import boardControlPhrases from "../data/board-control-phrases.json";
 import type { useSpeech } from "../hooks/useSpeech";
 import { useBoardScanning } from "../hooks/useBoardScanning";
@@ -24,7 +26,7 @@ import { DEFAULT_BOARD_SETTINGS, type BoardQuickPhrase, type BoardSettings } fro
 import { PictogramPicture } from "./PictogramPicture";
 import { SpeechFeedback } from "./SpeechFeedback";
 import { LibrasPanel } from "./LibrasPanel";
-import { OopsPictogram, PagePictogram } from "./ControlPictograms";
+import { DigoControlPicture, OopsPictogram, PagePictogram, type DigoControlName } from "./ControlPictograms";
 import { CategoryPicture } from "./CategoryPicture";
 
 import { vocabulary, coreIds, homeIdsFor, destinations, categoryWords, grammarClass, tones } from "../data/coreVocabulary";
@@ -48,6 +50,7 @@ interface CommunicationBoardProps {
   testMode?: boolean;
   catalog?: readonly Pictogram[];
   settings?: BoardSettings;
+  initialView?: "quick" | "favorites";
 }
 
 const VIEWS = [
@@ -65,15 +68,15 @@ const PALETTE = [
   { bg: "#12a39a", ink: "#111111" }, { bg: "#995f35", ink: "#ffffff" },
 ] as const;
 
-const VIEW_STYLE: Record<View, { bg: string; ink: string; Icon: LucideIcon }> = {
-  home: { bg: "#27408b", ink: "#ffffff", Icon: House },
-  essential: { bg: "#2fa84f", ink: "#111111", Icon: Sparkles },
-  needs: { bg: "#ef6a2f", ink: "#111111", Icon: Droplets },
-  categories: { bg: "#8b57c6", ink: "#ffffff", Icon: LayoutGrid },
-  health: { bg: "#e04d7c", ink: "#111111", Icon: Stethoscope },
-  favorites: { bg: "#f2b705", ink: "#2b2100", Icon: Star },
-  custom: { bg: "#12a39a", ink: "#111111", Icon: Camera },
-  quick: { bg: "#2f80d8", ink: "#111111", Icon: MessageCircle },
+const VIEW_STYLE: Record<View, { bg: string; ink: string; art?: DigoControlName; categoryId?: string }> = {
+  home: { bg: "#badcff", ink: "#172c42", art: "inicio" },
+  essential: { bg: "#b9e8cb", ink: "#172c42", art: "essencial" },
+  needs: { bg: "#ffd1a5", ink: "#172c42", categoryId: "necessidades" },
+  categories: { bg: "#dfccff", ink: "#172c42", art: "categorias" },
+  health: { bg: "#f8c8de", ink: "#172c42", categoryId: "saude" },
+  favorites: { bg: "#ffe39b", ink: "#172c42", art: "favoritos" },
+  custom: { bg: "#c6e9e1", ink: "#172c42", categoryId: "objetos-pessoais" },
+  quick: { bg: "#badcff", ink: "#172c42", art: "frases-rapidas" },
 };
 
 function categoryPalette(label: string) {
@@ -103,7 +106,7 @@ export function CommunicationBoard(props:CommunicationBoardProps) {
 function BoardSurface({
   onSelect, onPlayback, speech, voiceURI, rate, largeCards, isChildMode = false,
   onStartCommunication, modePending, testMode = false,
-  onUnlockRequest, continuityKey, onSavePhrase, catalog: base = CATALOG_PICTOGRAMS, settings = DEFAULT_BOARD_SETTINGS,
+  onUnlockRequest, continuityKey, onSavePhrase, initialView, catalog: base = CATALOG_PICTOGRAMS, settings = DEFAULT_BOARD_SETTINGS,
 }: CommunicationBoardProps) {
   const {navigation,setNavigation,sentence,setSentence,typed,undo,modeling,dispatch}=useBoardSession(continuityKey);
   const [editing,setEditing]=useState<number|null>(null);
@@ -126,6 +129,10 @@ function BoardSurface({
   useEffect(()=>{if(isChildMode)setSearchOpen(false)},[isChildMode]);
   const { view: selectedView, category: selectedCategory, query, page } = navigation.at(-1)!;
   const view = selectedView === "quick" && !settings.quickPhrasesEnabled ? "home" : selectedView;
+  useEffect(() => {
+    if (initialView && view === "home")
+      setNavigation([{ view: initialView, category: "", query: "", page: 0 }]);
+  }, [initialView]);
   const categoryMenuId = useId();
   const categoryHeadingId = useId();
   const composerHeadingId = useId();
@@ -151,7 +158,7 @@ function BoardSurface({
   const inCategoryArea = !activeQuery && usingCategory;
   const showingQuick = !activeQuery && view === "quick" && settings.quickPhrasesEnabled;
   const healthMenu=view==="health";
-  const homeItems=useMemo(()=>orderedByIds(catalog,homeIdsFor(settings)),[catalog,settings]);
+  const homeItems=useMemo(()=>orderedByIds(homeCatalog(catalog),homeIdsFor(settings)),[catalog,settings]);
   const categoryChoices = useMemo(() => {
     const available = (healthMenu ? HEALTH_CATEGORIES : [...new Set([...getBoardCategoryOptions(catalog).map(({ label }) => label),...Object.keys(settings.folders)])]).filter((label) =>
       (healthMenu || !HEALTH_CATEGORIES.some((health) => health === label)) &&
@@ -186,6 +193,7 @@ function BoardSurface({
   }, [activeQuery,catalog,category,settings,view,hidden,full,homeItems]);
 
   const showingGroups = inCategoryArea && !category;
+  const standardHome = full && view === "home" && !activeQuery && settings.homeSymbols === null;
   const resultCount = showingGroups ? choices.length : showingQuick ? settings.quickPhrases.length : results.length;
   const pageSize = showingGroups ? settings.categoryPageSize : settings.pageSize;
   const pageCount = Math.max(1, Math.ceil(resultCount / pageSize));
@@ -208,11 +216,13 @@ function BoardSurface({
     if (slots.current && lastSelected) slots.current.scrollTop = slots.current.scrollHeight;
   }, [sentence, lastSelected]);
 
-  const spokenWords = useMemo(() => sentence.map((item,index)=>{
-    const text=getPictogramSpeech(item);
-    return full && index && item.source!=="custom" && !settings.speech[item.id] && text===item.label && !item.id.startsWith("phrase-")
-      ? text.toLocaleLowerCase("pt-BR") : text;
-  }), [sentence,full,settings.speech]);
+  const spokenWords = useMemo(() => full ? composeSentence(sentence, settings) : sentence.map(getPictogramSpeech), [sentence,full,settings]);
+  const suggestions = useMemo(() => {
+    const items = nextWords(sentence, catalog, settings);
+    // The standard Digo home must never be populated with unrelated fallback art.
+    const digoHome = view === "home" && !activeQuery && settings.homeSymbols === null;
+    return digoHome ? items.filter((item) => DIGO_HOME_IDS.includes(item.id)) : items;
+  }, [sentence, catalog, settings, view, activeQuery]);
   const canPrepare = sentence.every((item) => !item.privateSpeech) && spokenWords.every(hasBundledSpeech);
   const { prefetch, prepareSentence } = speech;
 
@@ -228,7 +238,7 @@ function BoardSurface({
   }, []);
 
   useEffect(() => {
-    const safeWords = visible.filter((item) => !hidden.has(item.id) && !item.privateSpeech)
+    const safeWords = visible.filter((item) => !hidden.has(item.id) && !item.privateSpeech && !item.navigationCategory)
       .map(getPictogramSpeech).filter(hasBundledSpeech);
     if (safeWords.length) return prefetch(safeWords, { voiceURI, rate, offlineOnly: true });
   }, [visible, prefetch, voiceURI, rate, hidden]);
@@ -308,6 +318,10 @@ function BoardSurface({
   }
 
   function select(pictogram: Pictogram, quickPhrase = false) {
+    if (pictogram.navigationCategory) {
+      open("categories", pictogram.navigationCategory);
+      return false;
+    }
     const now=Date.now();
     if(settings.repeatDelay && now-lastTap.current.time<settings.repeatDelay && lastTap.current.id===pictogram.id)return false;
     lastTap.current={id:pictogram.id,time:now};
@@ -323,7 +337,7 @@ function BoardSurface({
     setLastSelected(pictogram.id);
     if (!quickPhrase && !testMode && !modeling) onSelect(pictogram);
     if(modeling)setHighlight(pictogram.id);
-    if(!quickPhrase && settings.contextMode==="automatic") suggest(destinations(pictogram,settings));
+    if(full && !quickPhrase && settings.contextMode==="automatic") suggest(destinations(pictogram,settings));
     return true;
   }
 
@@ -373,9 +387,11 @@ function BoardSurface({
   }
 
   const cardSize = isChildMode || largeCards ? "large" : settings.cardSize;
+  const denseHome = standardHome && settings.columns === 7 && settings.pageSize === 49 && settings.cardSize === "compact" && !largeCards;
   const boardStyle = {
     "--aac-rows":Math.ceil(settings.pageSize/settings.columns),
     "--aac-image":{small:"3rem",regular:"4.3rem",large:"6.5rem"}[settings.imageSize],
+    "--digo-image":{small:"3.5rem",regular:"6rem",large:"7.5rem"}[settings.imageSize],
     "--board-cols": settings.columns,
     "--board-mobile-cols": Math.min(settings.columns, 2),
     "--board-gap": { compact: "0.5rem", regular: "0.75rem", loose: "1.25rem" }[settings.spacing],
@@ -389,7 +405,7 @@ function BoardSurface({
   const secondaryViews = VIEWS.filter(([key]) => key !== "categories" && (key !== "quick" || settings.quickPhrasesEnabled));
 
   return (
-    <div ref={boardRef} data-aac="" data-card-size={cardSize} data-quiet={quiet} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
+    <div ref={boardRef} data-aac="" data-home-matrix={denseHome || undefined} data-card-size={cardSize} data-quiet={quiet} className={settings.contrast ? "board-contrast kid-board rounded-3xl bg-stone-200 p-2 text-black" : "kid-board"}
       style={boardStyle}>
       <div ref={boardTop} className="kid-top">
         {testMode && <p role="status" className="mb-2 rounded-xl border border-brand-100 bg-brand-50 p-3 text-sm font-semibold text-brand-700">
@@ -423,21 +439,21 @@ function BoardSurface({
             <div className="kid-strip-actions">
               <button type="button" data-scan-target="control" className="kid-play" disabled={!sentence.length || !speech.supported}
                 onClick={playSentence}>
-                <Volume2 size={34} aria-hidden="true" /> <span>Ouvir frase</span>
+                <DigoControlPicture name="ouvir-frase" /> <span>Ouvir frase</span>
               </button>
               {speech.speaking && <button type="button" data-scan-target="control" className="board-control" onClick={speech.stop}>
                 <Square size={15} aria-hidden="true" /> Parar áudio
               </button>}
               <button type="button" data-scan-target="control" className="board-control"
-                disabled={!sentence.length} onClick={clearSentence}>
-                <Trash2 size={16} aria-hidden="true" /> Limpar frase
+                disabled={!sentence.length} onClick={oops} aria-label="Ops, remover último">
+                <OopsPictogram className="digo-control-art" /> Ops
               </button>
               {!!undo.length && <button type="button" data-scan-target="control" className="board-control"
                 onClick={()=>{speech.stop();dispatch({type:"undo"});setLastSelected(null);composerHeading.current?.focus()}}>Desfazer</button>}
             </div>
           </div>
           {sentence.length>0 && <div className="aac-tools">
-            {(spokenWords.length>1||spokenWords[0]!==sentence[0].label)&&<output className="aac-message">{spokenWords.join(" ")}</output>}
+            <output className="aac-message" aria-label="Frase completa">{spokenWords.length === 1 ? <><span className="sr-only">Frase: </span>{spokenWords[0]}</> : spokenWords.join(" ")}</output>
             {onSavePhrase && !modeling && settings.quickPhrasesEnabled && <button type="button" disabled={saving} onClick={async()=>{
               const text=spokenWords.join(" ");
               if(text.length>150){setNotice("Para salvar, use até 150 caracteres.");return}
@@ -477,7 +493,7 @@ function BoardSurface({
       </div>
 
 
-      <div role="group" className="aac-tools" aria-label="Navegar na prancha">
+      <div role="group" className="aac-tools digo-board-nav" aria-label="Navegar na prancha">
         {(!isChildMode || searchOpen) && <>
         <div className="relative min-w-28 grow basis-0 sm:max-w-80">
           <Search size={18} aria-hidden="true"
@@ -489,17 +505,23 @@ function BoardSurface({
         </div>
         </>}
         {isChildMode && <button type="button" aria-expanded={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);updatePage({query:"",page:0})}}><Search/>Buscar</button>}
-        <button type="button" aria-label="Prancha inicial" aria-current={view==="home"&&!activeQuery?"page":undefined} onClick={()=>setNavigation([INITIAL_PAGE])}><House/>Início</button>
-        {<button ref={categoriesButton} type="button" onClick={openCategories}><LayoutGrid/>Categorias</button>}
+        <button type="button" aria-label="Prancha inicial" aria-current={view==="home"&&!activeQuery?"page":undefined} onClick={()=>setNavigation([INITIAL_PAGE])}><DigoControlPicture name="inicio" />Início</button>
+        {<button ref={categoriesButton} type="button" onClick={openCategories}><DigoControlPicture name="categorias" />Categorias</button>}
         {!showingGroups && <>
-          <button type="button" onClick={()=>open("essential")}><Sparkles/>Essencial</button>
-          <button type="button" onClick={()=>open("favorites")}><Star/>Favoritos</button>
-          {settings.quickPhrasesEnabled && <button type="button" onClick={()=>open("quick")}><MessageCircle/>Frases rápidas</button>}
+          <button type="button" onClick={()=>open("essential")}><DigoControlPicture name="essencial" />Essencial</button>
+          <button type="button" onClick={()=>open("favorites")}><DigoControlPicture name="favoritos" />Favoritos</button>
+          {settings.quickPhrasesEnabled && <button type="button" onClick={()=>open("quick")}><DigoControlPicture name="frases-rapidas" />Frases rápidas</button>}
         </>}
-        <button type="button" onClick={()=>open("keyboard")}><Keyboard/>Teclado</button>
+        <button type="button" onClick={()=>open("keyboard")}><DigoControlPicture name="teclado" />Teclado</button>
         {settings.contextMode!=="off" && !!pendingContext.length && <button type="button" onClick={()=>suggest(pendingContext)}>Sugestões</button>}
         <a className="aac-more" aria-label={isChildMode?"Mais opções":"Mais opções, incluindo Libras e Modo Comunicação"} href={"#"+categoryMenuId+"-tools"}>Mais opções</a>
       </div>
+      {suggestions.length > 0 && <section aria-label="Palavras sugeridas" className="aac-suggestions">
+        <h2 className="text-sm font-bold">Você pode continuar com</h2>
+        <div className="aac-suggestion-list">{suggestions.map(item => <button key={item.id} type="button" className="board-control" onClick={() => select(item)} aria-label={`Sugerir ${item.label}`}>
+          <PictogramPicture item={item} compact plain /><span>{item.label}</span>
+        </button>)}</div>
+      </section>}
       {modeling && <div className="aac-tools aac-model"><strong role="status">Modelagem · A frase original está guardada.</strong>
         {settings.activities.map(id=>{const item=catalog.find(word=>word.id===id);return item&&!hidden.has(id)?<button key={id} type="button" onClick={()=>locate(item)}>Destacar {item.label}</button>:null})}
       </div>}
@@ -546,7 +568,7 @@ function BoardSurface({
             </div>
           </div>
 
-          {!activeQuery && children.length>0 && <div className="aac-tools">{children.map(label=><button key={label} type="button" onClick={()=>open("categories",label)}><FolderOpen/>{label}</button>)}</div>}
+          {!activeQuery && children.length>0 && <div className="aac-tools">{children.map(label=><button key={label} type="button" onClick={()=>open("categories",label)}><CategoryPicture categoryId={toCategoryId(label)} override={settings.categoryImages[toCategoryId(label)]} catalog={catalog}/>{label}</button>)}</div>}
           {showingGroups ? (
             choices.length ? <div role="group" aria-label="Categorias disponíveis" className="kid-folders">
               <span id={favoriteDescriptionId} className="sr-only">Categoria favorita</span>
@@ -556,8 +578,8 @@ function BoardSurface({
                 return <button key={label} type="button" data-scan-target="card" data-category-id={categoryId} className="kid-folder"
                   aria-describedby={favorite ? favoriteDescriptionId : undefined} style={colorVars(categoryPalette(label))}
                   onClick={() => open("categories", label)}>
-                  <CategoryPicture categoryId={categoryId} override={settings.categoryImages[categoryId]} />
-                  <span>{label}</span>
+                  <CategoryPicture categoryId={categoryId} override={settings.categoryImages[categoryId]} catalog={catalog} />
+                  <span className="kid-category-label">{label}</span>
                   {favorite && <Star size={18} className="kid-folder-star" aria-hidden="true" />}
                 </button>;
               })}
@@ -582,9 +604,11 @@ function BoardSurface({
               {visible.map((item) => hidden.has(item.id) ? <span key={item.id} aria-hidden="true" className="aac-gap"/> : (
                 <div className="aac-cell" key={item.id}>
                 <button key={item.id} type="button" data-scan-target="card"
-                  aria-label={(settings.speakOnSelect ? "Falar " : "Adicionar ") + item.label + (duplicateLabels.has(item.label) ? " (" + item.category + ")" : "")}
-                  aria-pressed={lastSelected === item.id} onClick={() => select(item)}
-                  data-found={highlight===item.id} style={colorVars({bg:settings.colors[item.id]??settings.colors["class-"+grammarClass(item)]??tones[grammarClass(item)],ink:"#251c36"})}
+                  aria-label={item.navigationCategory ? "Abrir " + item.navigationCategory : (settings.speakOnSelect ? "Falar " : "Adicionar ") + item.label + (duplicateLabels.has(item.label) ? " (" + item.category + ")" : "")}
+                  aria-pressed={item.navigationCategory ? undefined : lastSelected === item.id}
+                  disabled={!!item.navigationCategory && settings.enabledCategories !== null && !settings.enabledCategories.includes(toCategoryId(item.navigationCategory))}
+                  onClick={() => select(item)}
+                  data-found={highlight===item.id} data-digo-art={item.imageUrl?.startsWith("/pictograms/digo") || undefined} style={colorVars({bg:settings.colors[item.id]??settings.colors["class-"+grammarClass(item)]??tones[grammarClass(item)],ink:"#251c36"})}
                   className={[
                     "kid-card relative flex min-w-0 flex-col items-center justify-center gap-1.5 p-2 transition duration-150 hover:shadow-md active:bg-purple-200 active:scale-95 active:duration-0 motion-reduce:active:scale-100",
                     { compact: "min-h-24", regular: "min-h-32", large: "min-h-36 sm:min-h-44" }[cardSize],
@@ -595,7 +619,7 @@ function BoardSurface({
                   <span className={["max-w-full break-words font-bold leading-snug", {
                     regular: "text-lg", large: "text-xl", extra: "text-2xl",
                   }[labelSize]].join(" ")}>{item.label}</span>
-                  {settings.contextMode!=="off" && destinations(item,settings).length>0 && <FolderOpen className="aac-link" size={18} aria-hidden="true"/>}
+                  {(item.navigationCategory || (settings.contextMode!=="off" && destinations(item,settings).length>0)) && <FolderOpen className="aac-link" size={18} aria-hidden="true"/>}
                 </button>
                 {activeQuery && <button type="button" className="board-control" aria-label={"Localizar "+item.label+" em "+item.category} onClick={()=>locate(item)}><FolderOpen size={18}/>{item.category}</button>}
                 </div>
@@ -612,10 +636,10 @@ function BoardSurface({
             <h3 className="font-bold">Outras áreas da prancha</h3>
             <div role="group" aria-label="Áreas da prancha" className="kid-area-grid">
               {secondaryViews.map(([key, label, shortLabel]) => {
-                const { Icon, ...tone } = VIEW_STYLE[key];
+                const { art, categoryId, ...tone } = VIEW_STYLE[key];
                 return <button type="button" key={key} data-scan-target="control" aria-label={label} className="kid-tab" style={colorVars(tone)} onClick={() => open(key)}>
-                  <Icon size={48} aria-hidden="true" />
-                  <span>{shortLabel ?? label}</span>
+                  {art ? <DigoControlPicture name={art} className="kid-area-picture" /> : <CategoryPicture categoryId={categoryId ?? "objetos"} catalog={catalog} />}
+                  <span className="kid-category-label">{shortLabel ?? label}</span>
                 </button>;
               })}
             </div>
@@ -629,10 +653,6 @@ function BoardSurface({
       <aside role="group" aria-label="Controles da prancha" className="kid-dock" data-back={canGoBack} data-empty={!sentence.length}>
         <button type="button" data-scan-target="control" className="kid-dock-btn kid-page" disabled={!canGoBack} onClick={goBack}>
           <PagePictogram direction="previous" className="kid-control-pictogram" /> <span className="kid-control-label">Voltar a página</span>
-        </button>
-        <button type="button" data-scan-target="control" className="kid-dock-btn kid-oops-btn" disabled={!sentence.length}
-          aria-label="Ops, remover último" onClick={oops}>
-          <OopsPictogram className="kid-control-pictogram" /> <span className="kid-control-label">Ops</span>
         </button>
         {inCategoryArea ? (
           <button type="button" data-scan-target="control" className="kid-dock-btn kid-hint-btn" disabled={!speech.supported}
@@ -649,7 +669,8 @@ function BoardSurface({
         </button>}
       </aside>
       </div>
-      <div className="aac-tools aac-secondary" tabIndex={-1} id={categoryMenuId+"-tools"}>        <button type="button" aria-pressed={modeling} onClick={()=>{speech.stop();setLastSelected(null);setHighlight("");setShowHint(false);dispatch({type:"model"});composerHeading.current?.focus()}}>
+      <div className="aac-tools aac-secondary" tabIndex={-1} id={categoryMenuId+"-tools"}>
+        <button type="button" disabled={!sentence.length} onClick={clearSentence} className="board-control"><Trash2 size={16} aria-hidden="true" /> Limpar frase</button>        <button type="button" aria-pressed={modeling} onClick={()=>{speech.stop();setLastSelected(null);setHighlight("");setShowHint(false);dispatch({type:"model"});composerHeading.current?.focus()}}>
           <BookOpen/>{modeling?"Encerrar modelagem":"Modelar"}
         </button>
         {!isChildMode && <>
@@ -660,7 +681,15 @@ function BoardSurface({
           aria-label="Iniciar modo comunicação" disabled={modePending} onClick={onStartCommunication}>
           <LockKeyhole size={17} aria-hidden="true" /> Modo comunicação
         </button>}
-        </>}{!isChildMode && <LibrasPanel />}</div>
+        </>}
+        {!isChildMode && (
+          <LibrasPanel
+            integrated
+            selectedText={sentence.at(-1)?.label ?? ""}
+            sentenceText={sentence.map((item) => getPictogramSpeech(item)).join(" ")}
+          />
+        )}
+      </div>
     </div>
   );
 }
