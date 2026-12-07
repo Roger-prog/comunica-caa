@@ -8,6 +8,8 @@ import {
   type SpeechVoice,
 } from "../lib/speechEngine";
 import { createEdgeSpeechEngine } from "../lib/edgeSpeechEngine";
+import { DEFAULT_LOCAL_NEURAL_VOICE } from "../lib/localNeuralVoices";
+import { isOnlineVoice } from "../lib/onlineVoices";
 
 export type { SpeechOptions } from "../lib/speechEngine";
 
@@ -132,7 +134,7 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
     setNotice(null);
   }, [cancelPlayback, setRecovery]);
 
-  const start = useCallback((pending: SpeechAttempt, useDevice: boolean) => {
+  const start = useCallback(function begin(pending: SpeechAttempt, useDevice: boolean) {
     cancelPlayback();
     const request = generation.current;
     const { text, options } = pending;
@@ -199,6 +201,13 @@ export function useSpeech(engine?: SpeechEngine, scopeKey?: string) {
       if (reason === "canceled" || reason === "interrupted") {
         attempt.current = null;
         setRecovery(null);
+        return;
+      }
+      if (!useDevice && isOnlineVoice(options.voiceURI)) {
+        // The message must be heard even without the online service.
+        const device = deviceEngine.getVoices().length > 0;
+        begin({ ...pending, options: { ...options, voiceURI: device ? LOCAL_SPEECH_VOICE : DEFAULT_LOCAL_NEURAL_VOICE } }, device);
+        setNotice("A voz online não está disponível agora. Esta leitura usa uma voz do dispositivo.");
         return;
       }
       if (!useDevice || options.voiceURI !== LOCAL_SPEECH_VOICE) {

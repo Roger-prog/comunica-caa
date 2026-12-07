@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { configurationError, supabase } from "../lib/supabase";
 import { useAuth } from "./AuthProvider";
 import type { AccountRole } from "./authTypes";
+import { PasswordInput } from "../components/PasswordInput";
 import { emptyProfession, ProfessionalFields } from "./ProfessionalFields";
 import {
   lookupEmailDomain,
@@ -24,7 +25,8 @@ const MIN_PASSWORD_LENGTH = 10;
 const MAX_PASSWORD_LENGTH = 128;
 const EMAIL_PATTERN =
   /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
-const VALIDATED_INPUT = "input-field mt-2 aria-invalid:border-red-600";
+const VALIDATED_PASSWORD = "input-field aria-invalid:border-red-600";
+const VALIDATED_INPUT = `${VALIDATED_PASSWORD} mt-2`;
 type ValidatedField = "email" | "password" | "confirmation";
 
 export function Cadastro() {
@@ -211,9 +213,8 @@ export function Cadastro() {
           >
             Senha
           </label>
-          <input
+          <PasswordInput
             id="register-password"
-            type="password"
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -224,7 +225,7 @@ export function Cadastro() {
             disabled={busy}
             aria-invalid={showPasswordError || undefined}
             aria-describedby="register-password-requirements"
-            className={VALIDATED_INPUT}
+            className={VALIDATED_PASSWORD}
           />
           <p
             id="register-password-requirements"
@@ -247,9 +248,9 @@ export function Cadastro() {
           >
             Confirmar senha
           </label>
-          <input
+          <PasswordInput
             id="register-confirmation"
-            type="password"
+            subject="confirmação da senha"
             autoComplete="new-password"
             required
             minLength={MIN_PASSWORD_LENGTH}
@@ -260,7 +261,7 @@ export function Cadastro() {
             disabled={busy}
             aria-invalid={showConfirmationError || undefined}
             aria-describedby={showConfirmationError ? "register-confirmation-error" : undefined}
-            className={VALIDATED_INPUT}
+            className={VALIDATED_PASSWORD}
           />
           <p
             id="register-confirmation-error"

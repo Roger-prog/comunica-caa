@@ -9,6 +9,8 @@ import { getBundledSpeechAudio } from "../data/bundledSpeech";
 import { createLocalPhraseCache } from "./localPhrasePlayer";
 import { synthesizeLocalNeural } from "./localNeuralProvider";
 import { DEFAULT_LOCAL_NEURAL_VOICE, isLocalNeuralVoice, LOCAL_NEURAL_VOICES } from "./localNeuralVoices";
+import { requestOnlineVoice } from "./onlineVoiceProvider";
+import { isOnlineVoice } from "./onlineVoices";
 import { MAX_SENTENCE_SYMBOLS } from "./patientBoardModel";
 
 const MAX_TEXT_LENGTH = 1_000;
@@ -18,6 +20,7 @@ const LOCAL_SYNTHESIS_TIMEOUT_MS = 150_000;
 const PHRASE_CHUNK_SIZE = 8;
 const MAX_AUDIO_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 30_000;
+const ONLINE_VOICE_TIMEOUT_MS = 8_000;
 const CACHE_MAX_ENTRIES = 64;
 const CACHE_MAX_BYTES = 8 * 1024 * 1024;
 const CACHE_TTL_MS = 10 * 60_000;
@@ -144,8 +147,8 @@ export function createEdgeSpeechEngine(
 
   function requestFor(text: string, options: SpeechOptions): AudioRequest | null {
     const message = text.trim();
-    const voice = voices.some((item) => item.voiceURI === options.voiceURI) ? options.voiceURI! : defaultVoice;
-    const maxLength = options.offlineOnly || endpoint === null || isLocalNeuralVoice(voice)
+    const voice = isOnlineVoice(options.voiceURI) || voices.some((item) => item.voiceURI === options.voiceURI) ? options.voiceURI! : defaultVoice;
+    const maxLength = options.offlineOnly || endpoint === null || isLocalNeuralVoice(voice) || isOnlineVoice(voice)
       ? MAX_BOARD_TEXT_LENGTH : MAX_TEXT_LENGTH;
     if (!message || Array.from(message).length > maxLength) return null;
     const rate = bounded(options.rate, 0.5, 1.5);
@@ -153,7 +156,7 @@ export function createEdgeSpeechEngine(
   }
 
   function bundled(request: AudioRequest): Blob | undefined {
-    if (isLocalNeuralVoice(request.voice)) return;
+    if (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice)) return;
     // Built-in vocabulary is already included in the application download.
     // Its base-rate recording is independent of the user's playback speed.
     const key = JSON.stringify([request.text, request.voice]);
@@ -246,7 +249,7 @@ export function createEdgeSpeechEngine(
       downloads.set(request.key, created);
       const local = isLocalNeuralVoice(request.voice) ? request.voice : null;
       created.timer = setTimeout(() => created.controller.abort(new Error("audio_timeout")),
-        local ? LOCAL_SYNTHESIS_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
+        local ? LOCAL_SYNTHESIS_TIMEOUT_MS : isOnlineVoice(request.voice) ? ONLINE_VOICE_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
       created.promise = (async () => {
         try {
           let blob: Blob;
@@ -260,6 +263,8 @@ export function createEdgeSpeechEngine(
             if (blob.type !== "audio/wav" || !blob.size || blob.size > CACHE_MAX_BYTES) {
               throw new Error("invalid_local_audio");
             }
+          } else if (isOnlineVoice(request.voice)) {
+            blob = await readAudio(await requestOnlineVoice(request.text, request.voice, created.controller.signal));
           } else {
             if (!endpoint) throw new Error("network_synthesis_disabled");
             const response = await fetch(endpoint, {
@@ -335,7 +340,7 @@ export function createEdgeSpeechEngine(
     for (const text of texts.slice(0, CACHE_MAX_ENTRIES)) {
       const request = requestFor(text, options);
       if (!request || bundled(request) || !endpoint || options.offlineOnly ||
-          isLocalNeuralVoice(request.voice) || cached(request.key)) continue;
+          isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice) || cached(request.key)) continue;
       if (activeBackground?.request.key === request.key) {
         activeBackground.owners.add(owner);
         continue;
@@ -476,14 +481,14 @@ export function createEdgeSpeechEngine(
     return playChunk(0);
   }
 
-  function playSynthesis(playback: Playback, request: AudioRequest, volume: number, next?: () => void) {
+  function playSynthesis(playback: Playback, request: AudioRequest, volume: number, next?: () => void, playbackRate = 1) {
     const fromMemory = cached(request.key);
-    if (fromMemory) return playBlob(playback, fromMemory, volume, 1, next);
+    if (fromMemory) return playBlob(playback, fromMemory, volume, playbackRate, next);
     const download = acquireDownload(request);
     playback.releaseDownload = download.release;
     return download.promise.then((received) => {
       if (!isCurrent(playback)) return;
-      try { return playBlob(playback, received, volume, 1, next); }
+      try { return playBlob(playback, received, volume, playbackRate, next); }
       catch { fail(playback, "failed"); }
     }, (error: unknown) => {
       let reason: SpeechFailure = "failed";
@@ -515,9 +520,12 @@ export function createEdgeSpeechEngine(
     function playChunk(index: number): void | Promise<void> {
       if (!isCurrent(playback)) return;
       const text = chunks[index];
-      const segment = { ...request, text, key: JSON.stringify([text, request.voice, request.rate]) };
+      // Online audio has a single speed, adjusted during playback, so it can be reused.
+      const online = isOnlineVoice(request.voice);
+      const rate = online ? 1 : request.rate;
+      const segment = { ...request, text, rate, key: JSON.stringify([text, request.voice, rate]) };
       const next = index + 1 < chunks.length ? () => { void playChunk(index + 1); } : undefined;
-      try { return playSynthesis(playback, segment, volume, next); }
+      try { return playSynthesis(playback, segment, volume, next, online ? request.rate : 1); }
       catch { fail(playback, "failed"); }
     }
     return playChunk(0);
@@ -529,7 +537,8 @@ export function createEdgeSpeechEngine(
     subscribeVoices: () => () => {},
     canPlayOffline(text, options) {
       const request = requestFor(text, options);
-      return Boolean(supported && request && (isLocalNeuralVoice(request.voice) || bundled(request) ||
+      // The online voice was chosen explicitly and falls back to an on-device voice.
+      return Boolean(supported && request && (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice) || bundled(request) ||
         (options.segments && phraseClips(options.segments, request))));
     },
     cancel,
@@ -579,7 +588,7 @@ export function createEdgeSpeechEngine(
       current = playback;
       try {
         const volume = bounded(options.volume, 0, 1);
-        if (isLocalNeuralVoice(request.voice)) return playNeural(playback, request, volume);
+        if (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice)) return playNeural(playback, request, volume);
         const recording = bundled(request);
         if (recording) {
           // Selecting a symbol also prepares its PCM for the phrase being built.

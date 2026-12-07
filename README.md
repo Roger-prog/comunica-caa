@@ -52,6 +52,7 @@ Para publicar na Vercel, mantenha as variáveis do projeto existente e execute `
 
 - Síntese neural no dispositivo com Faber e Edresson em português do Brasil, para símbolos do catálogo, símbolos personalizados e frases.
 - Gravações incluídas de Francisca e Antônio para parte do vocabulário e para as frases rápidas padrão.
+- Vozes naturais online (Francisca, Thalita e Antônio) por escolha em cada perfil, com Azure Speech e retorno automático à voz do dispositivo. Requer `AZURE_SPEECH_KEY` e `AZURE_SPEECH_REGION` no servidor.
 - Preferências de voz e velocidade por perfil.
 - Reaproveitamento dos áudios gerados durante a sessão.
 - Voz do dispositivo disponível por escolha do usuário.

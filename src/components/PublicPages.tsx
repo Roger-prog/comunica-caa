@@ -224,7 +224,12 @@ export function PrivacyPage() {
             A busca no ARASAAC envia apenas termos escolhidos do vocabulário
             público. A prancha usa gravações incluídas ou gera a voz no
             dispositivo. O primeiro uso pode baixar arquivos do modelo de voz.
-            O texto falado fica no dispositivo durante a síntese.
+            Nessas opções, o texto falado fica no dispositivo durante a síntese.
+            Quando uma voz natural online é escolhida nas preferências da
+            prancha, o texto dos símbolos e das frases é enviado ao serviço de
+            fala da Microsoft Azure e processado no Canadá para gerar o áudio. A identificação da conta
+            e do perfil não acompanha esse envio. A escolha pode ser desfeita
+            a qualquer momento nas mesmas preferências.
             Os relatórios PDF são preparados no navegador e baixados no
             dispositivo de quem os exporta.
           </p>

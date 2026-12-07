@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {Eye,EyeOff} from "lucide-react";
+import {PasswordInput} from "./PasswordInput";
 import type {useChildMode} from "../hooks/useChildMode";
 type Props={state:ReturnType<typeof useChildMode>};
 export function ChildModePinDialog({state}:Props){return state.dialogMode?<Form key={state.dialogMode} state={state}/>:null}
@@ -8,12 +8,12 @@ function Form({state}:Props){
  const [step,setStep]=useState<"password"|"code"|"reset">("password");
  const [password,pw]=useState(""),[confirmation,confirm]=useState(""),[code,setCode]=useState("");
  const [challenge,setChallenge]=useState(""),[grant,setGrant]=useState(""),[email,setEmail]=useState("");
- const [visible,show]=useState(false),[busy,setBusy]=useState(false),[error,fail]=useState(""),[seconds,tick]=useState(0);
+ const [busy,setBusy]=useState(false),[error,fail]=useState(""),[seconds,tick]=useState(0);
  const setup=state.dialogMode==="setup", creating=setup||step==="reset";
  useEffect(()=>{const el=ref.current!;el.showModal?.();return ()=>el.close?.()},[]);
  useEffect(()=>{ref.current?.querySelector("input")?.focus()},[step]);
  useEffect(()=>{if(seconds){const id=setTimeout(()=>tick(seconds-1),1000);return ()=>clearTimeout(id)}},[seconds]);
- function clear(){pw("");confirm("");setCode("");show(false)}
+ function clear(){pw("");confirm("");setCode("")}
  async function submit(send=false){
    if(busy)return;
    setBusy(true);fail("");
@@ -34,9 +34,8 @@ function Form({state}:Props){
  {step==="code"?<><p>Código enviado para {email}. Válido por dez minutos.</p><label>Código de seis dígitos<input className="input-field" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required maxLength={6} value={code} onChange={e=>setCode(e.target.value)}/></label>
  <button type="button" className="button-secondary" disabled={busy||seconds>0} onClick={()=>void submit(true)}>Reenviar código {seconds?("em "+seconds+" s"):""}</button></>:<>
  {creating&&<p>Escolha uma senha exclusiva de pelo menos oito caracteres, diferente da senha de login.</p>}
- <label>{creating?"Nova senha":"Senha do Modo Comunicação"}<input className="input-field" required maxLength={128} autoComplete={creating?"new-password":"off"} type={visible?"text":"password"} value={password} onChange={e=>pw(e.target.value)}/></label>
- {creating&&<label>Confirmar senha<input className="input-field" required maxLength={128} autoComplete="new-password" type={visible?"text":"password"} value={confirmation} onChange={e=>confirm(e.target.value)}/></label>}
- <button type="button" className="board-control" aria-pressed={visible} onClick={()=>show(!visible)}>{visible?<EyeOff/>:<Eye/>}{visible?"Ocultar senha":"Mostrar senha"}</button>
+ <div key={step}><label htmlFor="mode-password">{creating?"Nova senha":"Senha do Modo Comunicação"}</label><PasswordInput id="mode-password" required maxLength={128} autoComplete={creating?"new-password":"off"} value={password} onChange={e=>pw(e.target.value)}/></div>
+ {creating&&<div><label htmlFor="mode-confirmation">Confirmar senha</label><PasswordInput id="mode-confirmation" subject="confirmação da senha" required maxLength={128} autoComplete="new-password" value={confirmation} onChange={e=>confirm(e.target.value)}/></div>}
  {!creating&&<button type="button" disabled={busy} className="min-h-12 underline" onClick={()=>void submit(true)}>Esqueci minha senha</button>}</>}
  {error&&<p role="alert">{error}</p>}
  <button className="button-primary" disabled={busy}>{busy?"Aguarde…":step==="code"?"Verificar código":step==="reset"?"Salvar senha":setup?"Salvar e entrar":state.dialogMode==="exit"?"Sair":"Entrar"}</button>

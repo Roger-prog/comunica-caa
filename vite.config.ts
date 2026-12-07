@@ -32,6 +32,7 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { handleBoardPhoto } from "./api/board-photo.ts";
+import { handleVoice } from "./api/voice.ts";
 import { handleArasaacImage, handleArasaacSearch } from "./src/lib/arasaacProxy.ts";
 import { requireDeploymentSupabase, requirePublicSupabaseKeys } from "./src/lib/supabaseKeys.ts";
 
@@ -41,8 +42,9 @@ function localBoardApi(mode: string): Plugin {
     server.middlewares.use((request, response, next) => {
       const url = new URL(request.url ?? "/", "http://localhost");
       if (url.pathname === "/api/communication-mode") { void handleCommunicationMode(request,response,env); return; }
-      if (url.pathname === "/api/board-photo") {
-        void handleBoardPhoto(request, response, env).catch(() => {
+      if (url.pathname === "/api/board-photo" || url.pathname === "/api/voice") {
+        const handle = url.pathname === "/api/voice" ? handleVoice : handleBoardPhoto;
+        void handle(request, response, env).catch(() => {
           if (response.headersSent) return response.end();
           response.writeHead(502, { "Cache-Control": "private, no-store" });
           return response.end();
