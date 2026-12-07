@@ -156,14 +156,14 @@ export function createEdgeSpeechEngine(
   }
 
   function bundled(request: AudioRequest): Blob | undefined {
-    if (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice)) return;
+    if (isLocalNeuralVoice(request.voice)) return;
     // Built-in vocabulary is already included in the application download.
     // Its base-rate recording is independent of the user's playback speed.
     const key = JSON.stringify([request.text, request.voice]);
     const existing = recordings.get(key);
     if (existing) return existing;
     try {
-      const blob = bundledAudio(request.text, request.voice);
+      const blob = bundledAudio(request.text, request.voice.replace(/^online:/, ""));
       if (blob?.type === "audio/mpeg" && blob.size > 0 && blob.size <= MAX_AUDIO_BYTES) {
         recordings.set(key, blob);
         return blob;
@@ -174,7 +174,8 @@ export function createEdgeSpeechEngine(
   }
 
   function phraseClips(texts: readonly string[], request: AudioRequest) {
-    if (!localPhrases.supported || texts.length < 2 || texts.length > MAX_SENTENCE_SYMBOLS) return;
+    // Online voices read whole sentences, with natural intonation, instead of joined words.
+    if (isOnlineVoice(request.voice) || !localPhrases.supported || texts.length < 2 || texts.length > MAX_SENTENCE_SYMBOLS) return;
     const labels = texts.map((text) => text.trim());
     if (labels.some((text) => !text) || labels.join(" ") !== request.text) return;
     const clips: Array<{ key: string; blob: Blob }> = [];
@@ -537,7 +538,7 @@ export function createEdgeSpeechEngine(
     subscribeVoices: () => () => {},
     canPlayOffline(text, options) {
       const request = requestFor(text, options);
-      // The online voice was chosen explicitly and falls back to an on-device voice.
+      // The online voice falls back to an on-device voice.
       return Boolean(supported && request && (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice) || bundled(request) ||
         (options.segments && phraseClips(options.segments, request))));
     },
@@ -588,8 +589,16 @@ export function createEdgeSpeechEngine(
       current = playback;
       try {
         const volume = bounded(options.volume, 0, 1);
-        if (isLocalNeuralVoice(request.voice) || isOnlineVoice(request.voice)) return playNeural(playback, request, volume);
+        if (isLocalNeuralVoice(request.voice)) return playNeural(playback, request, volume);
         const recording = bundled(request);
+        if (isOnlineVoice(request.voice)) {
+          // The same voice is already recorded for common words: no request is needed.
+          if (recording) return playBlob(playback, recording, volume, request.rate);
+          // Safari only allows delayed playback on an element loaded during the tap.
+          playback.audio = new Audio();
+          playback.audio.load();
+          return playNeural(playback, request, volume);
+        }
         if (recording) {
           // Selecting a symbol also prepares its PCM for the phrase being built.
           // Playback starts immediately and never awaits this background work.

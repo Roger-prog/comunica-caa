@@ -5,6 +5,9 @@ export const ONLINE_VOICES = [
   { voiceURI: "online:pt-BR-AntonioNeural", azure: "pt-BR-AntonioNeural", name: "Antônio (masculina)" },
 ] as const;
 
+/** Used by profiles that have no saved voice. */
+export const DEFAULT_BOARD_VOICE = ONLINE_VOICES[0].voiceURI;
+
 export const ONLINE_TEXT_LIMIT = 400;
 
 export const isOnlineVoice = (voiceURI?: string) => ONLINE_VOICES.some((voice) => voice.voiceURI === voiceURI);

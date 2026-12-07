@@ -1,5 +1,6 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { normalizeBoardSettings } from "../lib/patientBoardModel";
 import { useSpeech } from "./useSpeech";
 
 const providers = vi.hoisted(() => ({ online: vi.fn(), local: vi.fn() }));
@@ -75,4 +76,19 @@ it("não envia texto à internet quando outra voz está selecionada", async () =
   act(() => result.current.speak("Oi", { voiceURI: "pt_BR-faber-medium", offlineOnly: true }));
   await waitFor(() => expect(providers.local).toHaveBeenCalled());
   expect(providers.online).not.toHaveBeenCalled();
+});
+
+it("usa a gravação incluída da mesma voz sem enviar a palavra à internet", async () => {
+  const onStart = vi.fn();
+  const { result } = renderHook(() => useSpeech());
+  act(() => result.current.speak("Água", { ...options, onStart }));
+  await waitFor(() => expect(onStart).toHaveBeenCalledTimes(1));
+  expect(providers.online).not.toHaveBeenCalled();
+  expect(audios[0].playbackRate).toBe(1.2);
+});
+
+it("usa Francisca nos perfis sem voz salva e preserva as outras escolhas", () => {
+  expect(normalizeBoardSettings({}).voiceURI).toBe("online:pt-BR-FranciscaNeural");
+  expect(normalizeBoardSettings({ voiceURI: "" }).voiceURI).toBe("online:pt-BR-FranciscaNeural");
+  expect(normalizeBoardSettings({ voiceURI: "pt_BR-faber-medium" }).voiceURI).toBe("pt_BR-faber-medium");
 });

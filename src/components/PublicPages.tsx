@@ -222,14 +222,20 @@ export function PrivacyPage() {
           </p>
           <p>
             A busca no ARASAAC envia apenas termos escolhidos do vocabulário
-            público. A prancha usa gravações incluídas ou gera a voz no
-            dispositivo. O primeiro uso pode baixar arquivos do modelo de voz.
-            Nessas opções, o texto falado fica no dispositivo durante a síntese.
-            Quando uma voz natural online é escolhida nas preferências da
-            prancha, o texto dos símbolos e das frases é enviado ao serviço de
-            fala da Microsoft Azure e processado no Canadá para gerar o áudio. A identificação da conta
-            e do perfil não acompanha esse envio. A escolha pode ser desfeita
-            a qualquer momento nas mesmas preferências.
+            público.
+          </p>
+          <p>
+            A voz padrão da prancha, Francisca, e as demais vozes naturais
+            precisam de internet. Com elas, o texto dos símbolos e das frases é
+            enviado ao serviço de fala da Microsoft Azure e processado no Canadá
+            para gerar o áudio, exceto nas palavras que já têm gravação incluída
+            no Digo. O nome da conta e o do perfil não são enviados, a menos que
+            façam parte da frase. O responsável pode escolher outra voz a
+            qualquer momento nas preferências da prancha. Com as vozes do
+            dispositivo e as gravações incluídas, o texto falado não é enviado à
+            Microsoft Azure. O primeiro uso pode baixar arquivos do modelo de voz.
+          </p>
+          <p>
             Os relatórios PDF são preparados no navegador e baixados no
             dispositivo de quem os exporta.
           </p>

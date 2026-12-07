@@ -15,7 +15,7 @@ import { applyPatientBoard } from "../lib/boardPresentation";
 import { saveBoardSettings } from "../lib/patientBoard";
 import { LOCAL_NEURAL_VOICES } from "../lib/localNeuralVoices";
 import { SpeechFeedback } from "./SpeechFeedback";
-import { isOnlineVoice, ONLINE_VOICES } from "../lib/onlineVoices";
+import { DEFAULT_BOARD_VOICE, isOnlineVoice, ONLINE_VOICES } from "../lib/onlineVoices";
 import { LOCAL_SPEECH_VOICE } from "../lib/speechEngine";
 import {
   DEFAULT_BOARD_SETTINGS,
@@ -148,10 +148,9 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
   return <div className="space-y-4">
     <div className="grid gap-3 sm:grid-cols-2">
       <Setting title="Voz da prancha">
-        <select className="input-field" value={draft.voiceURI || ""} onChange={(event) => set("voiceURI", event.target.value)}>
-          <option value="">Automática (prioriza voz local)</option>
+        <select className="input-field" value={draft.voiceURI} onChange={(event) => set("voiceURI", event.target.value)}>
           <optgroup label="Vozes naturais (precisam de internet)">
-            {ONLINE_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}</option>)}
+            {ONLINE_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}{voice.voiceURI === DEFAULT_BOARD_VOICE ? " · padrão" : ""}</option>)}
           </optgroup>
           <optgroup label="Vozes neurais no dispositivo">
             {LOCAL_NEURAL_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name}</option>)}
@@ -174,7 +173,7 @@ function VoiceSettings({ draft, set }: { draft: BoardSettings; set: ChangeSettin
     </p>
     {isOnlineVoice(draft.voiceURI) && <p role="note" className="rounded-xl border border-stone-300 bg-white p-3 text-sm">
       <strong>Privacidade:</strong> com esta voz, o texto dos símbolos e das frases é enviado à Microsoft e processado no Canadá para gerar o áudio.
-      O nome da conta e o do perfil não são enviados, a menos que façam parte da frase. Salve esta opção somente com a concordância do responsável.
+      O nome da conta e o do perfil não são enviados, a menos que façam parte da frase. Se o responsável não concordar, escolha outra voz, como Faber ou a voz local do dispositivo.
       Sem internet, a prancha usa uma voz do dispositivo.
     </p>}
     <button type="button" className="button-secondary" disabled={!speech.supported} onClick={() => {

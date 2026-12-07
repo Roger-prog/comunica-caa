@@ -28,6 +28,7 @@ import { CommunicationBoard } from "./components/CommunicationBoard";
 import { ChildModePinDialog } from "./components/ChildModePinDialog";
 import { Evolution, History } from "./components/ActivityViews";
 const PronunciationRecordings=lazy(()=>import("./components/PronunciationRecordings").then(m=>({default:m.PronunciationRecordings})));
+import { DEFAULT_BOARD_VOICE, isOnlineVoice, ONLINE_VOICES } from "./lib/onlineVoices";
 import { useSpeech } from "./hooks/useSpeech";
 import { useWorkspace } from "./hooks/useWorkspace";
 import { useChildMode } from "./hooks/useChildMode";
@@ -148,7 +149,7 @@ export default function Workspace({
   const showProfessionalNavigation = view === "professional" ||
     (view === "account" && !preview && user?.role === "fonoaudiologo");
   const showPatientControls = online && canManageChildren && !showProfessionalNavigation && view !== "account";
-  const [preferences, setPreferences] = useState<Preferences>({ voiceURI: "", rate: 1, largeCards: false });
+  const [preferences, setPreferences] = useState<Preferences>({ voiceURI: DEFAULT_BOARD_VOICE, rate: 1, largeCards: false });
   const patientId = canManageChildren ? workspace.selectedChild?.id : undefined;
   const patientIsOwned = Boolean(patientId && workspace.selectedChild?.usuario_id === user?.id);
   const realGuardianAccess = useGuardianAccess(preview ? undefined : patientId, patientIsOwned);
@@ -161,7 +162,9 @@ export default function Workspace({
   const recordHistory = preview || !patientId || (guardianAccess?.can_edit && savedSettings?.historyRecording === true);
   const initialBoardPending = (workspace.loading && !workspace.selectedId) ||
     Boolean(patientId && !patientBoard.board);
-  const boardVoice = savedSettings?.voiceURI ?? preferences.voiceURI;
+  const chosenVoice = savedSettings?.voiceURI ?? preferences.voiceURI;
+  // The demonstration has no account, so it speaks with the device.
+  const boardVoice = preview && isOnlineVoice(chosenVoice) ? "" : chosenVoice;
   const boardRate = savedSettings?.rate ?? preferences.rate;
   const [testPatientId, setTestPatientId] = useState<string | null>(null);
   const boardTestActive = view === "board" && testPatientId !== null && testPatientId === patientId;
@@ -751,7 +754,7 @@ export default function Workspace({
                         Voz e leitura
                       </h2>
                       <p className="mb-6 text-sm leading-6 text-stone-500">
-                        Escolha uma voz em português do Brasil para a prancha.
+                        Escolha uma voz em português do Brasil para a prancha. Com as vozes que precisam de internet, o texto falado é enviado à Microsoft e processado no Canadá.
                       </p>
                       <label
                         htmlFor="voice"
@@ -762,7 +765,7 @@ export default function Workspace({
                       <select
                         id="voice"
                         className="input-field"
-                        value={preferences.voiceURI || ""}
+                        value={preferences.voiceURI}
                         onChange={(event) =>
                           setPreferences({
                             ...preferences,
@@ -770,7 +773,7 @@ export default function Workspace({
                           })
                         }
                       >
-                        <option value="">Automática (prioriza voz local)</option>
+                        {ONLINE_VOICES.map((voice) => <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · precisa de internet</option>)}
                         <option value={LOCAL_SPEECH_VOICE}>Voz local do dispositivo (pt-BR)</option>
                         {speech.voices.map((voice) => (
                           <option key={voice.voiceURI} value={voice.voiceURI}>

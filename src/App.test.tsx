@@ -166,7 +166,7 @@ vi.stubGlobal("fetch",async (_url:string,init:RequestInit)=>{
     expect(document.querySelector("footer")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Falar Sim" }));
     expect(speech.speak).toHaveBeenCalledWith("Sim", {
-      voiceURI: "",
+      voiceURI: "online:pt-BR-FranciscaNeural",
       rate: 1,
       offlineOnly: true,
     });
