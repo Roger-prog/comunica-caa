@@ -5,11 +5,11 @@ import { AccountSecurity } from "./AccountSecurity";
 import { PhotoEditor } from "./PhotoEditor";
 import { loadPersonalDetails, profilePhotoData, saveDisplayName, savePersonalDetails } from "../lib/personalProfile";
 
-type Props = { user: AuthUser; preview?: boolean; onSignOut: () => void; onSaved?: () => void | Promise<void> };
+type Props = { user: AuthUser; preview?: boolean; onSaved?: () => void | Promise<void> };
 export function PersonalProfile(props: Props) {
   return <ProfileForm key={`${props.preview ? "demo" : "real"}:${props.user.id}`} {...props} />;
 }
-function ProfileForm({ user, preview = false, onSignOut, onSaved }: Props) {
+function ProfileForm({ user, preview = false, onSaved }: Props) {
   const [photo, setPhoto] = useState(() => preview ? (localStorage.getItem("digo-demo-profile-photo") ?? "") : "");
   const [name, setName] = useState(() => preview ? (localStorage.getItem("digo-demo-profile-name") ?? user.name) : user.name);
   const [fullName, setFullName] = useState(() => preview ? (localStorage.getItem("digo-demo-profile-full-name") ?? "") : "");
@@ -95,6 +95,7 @@ function ProfileForm({ user, preview = false, onSignOut, onSaved }: Props) {
         {photo && <button type="button" className="button-secondary" disabled={busy || photoBusy || photoReading} onClick={() => { setPhoto(""); detailsDirty.current = true; }}>Remover foto</button>}
         <button type="button" className="button-primary" disabled={busy || photoBusy || photoReading || !name.trim()} onClick={() => void save()}>{busy ? "Salvando…" : "Salvar alterações"}</button>
       </section>
+      <div className="personal-profile-column">
       <section className="surface personal-profile-card" aria-labelledby="personal-security-title">
         <h2 id="personal-security-title"><ShieldCheck size={20} aria-hidden="true" /> Segurança e privacidade</h2>
         <AccountSecurity key={user.id} user={user} preview={preview} />
@@ -105,9 +106,9 @@ function ProfileForm({ user, preview = false, onSignOut, onSaved }: Props) {
         <h2 id="personal-network-title"><Users size={20} aria-hidden="true" /> Rede de apoio</h2>
         <a className="personal-profile-link" href={professional ? (preview ? "/demonstracao/profissional" : "/profissional") : `${settingsPath}?secao=connections`}><Users size={20} aria-hidden="true" /><span><strong>{professional ? "Pacientes vinculados" : "Corresponsáveis e profissionais"}</strong><small>{professional ? "Abrir o acompanhamento de pacientes" : "Gerenciar vínculos e permissões"}</small></span><ChevronRight size={18} aria-hidden="true" /></a>
       </section>
+      </div>
     </div>
     {notice && <p className="personal-profile-notice" role={preview ? undefined : "status"} aria-live="polite">{notice}</p>}
     {error && <p className="personal-profile-notice" role="alert">{error}</p>}
-    <button type="button" className="personal-profile-signout" disabled={busy} onClick={onSignOut}>Sair da conta</button>
   </div>;
 }

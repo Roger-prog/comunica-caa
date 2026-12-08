@@ -105,7 +105,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
 
   return <div className="mt-4 space-y-6">
     {supabase && !options && !notice && <p role="status" className="text-sm text-stone-600">Carregando dados do perfil…</p>}
-    {options && user.role && <>
+    {options && user.role && <div className="grid gap-6 lg:grid-cols-2 lg:gap-x-14">
       <section className="space-y-3" aria-labelledby="account-role-heading">
         <h3 id="account-role-heading" className="font-semibold">Tipo de perfil</h3>
         <label className="grid gap-2 text-sm font-medium">
@@ -118,7 +118,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
         {!options.roles.includes("responsavel") && <button type="button" className="button-secondary"
           disabled={busy} onClick={() => void requestRole("responsavel")}>Habilitar perfil de responsável</button>}
       </section>
-      <section className="space-y-3 border-t border-stone-200 pt-5" aria-labelledby="account-professional-heading">
+      <section className="space-y-3 border-t border-stone-200 pt-5 lg:border-t-0 lg:pt-0" aria-labelledby="account-professional-heading">
         <h3 id="account-professional-heading" className="font-semibold">Dados profissionais</h3>
         <dl className="rounded-xl bg-brand-50 p-4 text-sm">
           <dt className="text-stone-600">Situação da validação</dt>
@@ -157,7 +157,7 @@ export function AccountOptions({ user, signOut, onRoleChanged }: {
           </form>}
         </>}
       </section>
-    </>}
+    </div>}
     {notice && <p role="status">{notice}</p>}
     <AccountDeletion user={user} signOut={signOut} />
   </div>;

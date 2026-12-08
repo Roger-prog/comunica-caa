@@ -709,7 +709,6 @@ export default function Workspace({
               user={user}
               preview={preview}
               onSaved={retrySession}
-              onSignOut={() => void exit()}
             />
             {!preview && <ProfessionalAccountSection user={user} signOut={signOut} onRoleChanged={retrySession} />}
             </>

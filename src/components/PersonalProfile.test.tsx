@@ -7,7 +7,7 @@ beforeEach(() => localStorage.clear());
 
 describe("PersonalProfile", () => {
   it("mostra dados pessoais e salva nome no modo demonstração", () => {
-    render(<PersonalProfile preview user={{ id: "demo", name: "Maria Digo", email: "responsavel@digo.demo", role: "responsavel", emailConfirmed: true }} onSignOut={vi.fn()} />);
+    render(<PersonalProfile preview user={{ id: "demo", name: "Maria Digo", email: "responsavel@digo.demo", role: "responsavel", emailConfirmed: true }} />);
     const name = screen.getByRole("textbox", { name: "Nome de exibição" });
     fireEvent.change(name, { target: { value: "Maria Teste" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
@@ -16,7 +16,7 @@ describe("PersonalProfile", () => {
   });
 
   it("separa rede de apoio da conta pessoal", () => {
-    render(<PersonalProfile preview user={{ id: "demo", name: "Maria Digo", email: "responsavel@digo.demo", role: "responsavel", emailConfirmed: true }} onSignOut={vi.fn()} />);
+    render(<PersonalProfile preview user={{ id: "demo", name: "Maria Digo", email: "responsavel@digo.demo", role: "responsavel", emailConfirmed: true }} />);
     expect(screen.getByRole("heading", { name: "Informações pessoais" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Segurança e privacidade" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Corresponsáveis e profissionais/ })).toHaveAttribute("href", "/demonstracao/ajustes?secao=connections");

@@ -17,7 +17,7 @@ beforeEach(() => {
 describe("PersonalProfile persistence", () => {
   it("persists the authenticated display name and refreshes the session", async () => {
     const onSaved = vi.fn();
-    render(<PersonalProfile user={user} onSignOut={vi.fn()} {...{ onSaved }} />);
+    render(<PersonalProfile user={user} {...{ onSaved }} />);
     fireEvent.change(screen.getByRole("textbox", { name: "Nome de exibição" }), { target: { value: "Maria Teste" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ nome: "Maria Teste" }));
@@ -26,7 +26,7 @@ describe("PersonalProfile persistence", () => {
   });
   it("never announces success after a rejected database write", async () => {
     mocks.update.mockReturnValue({ eq: () => ({ select: () => ({ single: async () => ({ data: null, error: { message: "sensitive server diagnostic" } }) }) }) });
-    render(<PersonalProfile user={user} onSignOut={vi.fn()} />);
+    render(<PersonalProfile user={user} />);
     fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Não foi possível salvar/);
     expect(screen.queryByText(/sensitive server diagnostic/)).not.toBeInTheDocument();

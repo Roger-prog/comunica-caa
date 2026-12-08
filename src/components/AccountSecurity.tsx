@@ -18,7 +18,7 @@ export function AccountSecurity({ user, preview = false }: { user: AuthUser; pre
     catch { setError("Não foi possível concluir esta ação. Verifique sua conexão e entre novamente se a sessão expirou."); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <div className="space-y-3">
+  return <div className="grid gap-3">
     <p>{preview ? "Conta demonstrativa: ações de segurança indisponíveis." : user.emailConfirmed ? "E-mail verificado" : "E-mail ainda não verificado"}</p>
     <button className="button-secondary" type="button" disabled={preview || busy} aria-expanded={open} onClick={() => setOpen(!open)}>Alterar senha</button>
     {open && <form className="space-y-3" onSubmit={event => {

@@ -6,18 +6,16 @@ export function ProfessionalAccountSection({ user, signOut, onRoleChanged }: {
   signOut: () => Promise<void>;
   onRoleChanged: () => Promise<void>;
 }) {
-  return <div className="max-w-3xl space-y-6">
-    <section className="surface p-5 sm:p-6" aria-labelledby="professional-account-heading">
+  return <div className="mt-4 space-y-4">
+    <section className="surface p-5" aria-labelledby="professional-account-heading">
       <h2 id="professional-account-heading" className="text-xl font-semibold">Gerenciar meu perfil</h2>
       <p className="mt-2 text-sm leading-6 text-stone-600">
         Escolha entre Responsável e Profissional quando os dois perfis estiverem habilitados.
         Informe sua área de atuação, solicite a validação profissional ou gerencie a exclusão da conta.
       </p>
-      <p className="mt-4 font-semibold">{user.name}</p>
-      <p className="break-all text-sm text-stone-500">{user.email}</p>
       <AccountOptions user={user} signOut={signOut} onRoleChanged={onRoleChanged} />
     </section>
-    {user.role === "fonoaudiologo" && <section className="surface p-5 sm:p-6" aria-labelledby="co-guardians-info-heading">
+    {user.role === "fonoaudiologo" && <section className="surface p-5" aria-labelledby="co-guardians-info-heading">
       <h2 id="co-guardians-info-heading" className="text-lg font-semibold">Vários responsáveis por criança</h2>
       <p className="mt-2 text-sm leading-6 text-stone-600">
         Uma criança pode ter um responsável titular e vários corresponsáveis, cada um com sua conta.
