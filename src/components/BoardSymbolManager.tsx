@@ -1,7 +1,7 @@
 import { homeIdsFor } from "../data/coreVocabulary";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Eye, EyeOff, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
-import { CATEGORY_OPTIONS, getCategoryLabel } from "../data/pictograms";
+import { SYMBOL_CATEGORY_OPTIONS, getCategoryLabel } from "../data/pictograms";
 import { deleteCustomSymbol, saveBoardSettings, saveCustomSymbol, symbolDraft,
   type CustomSymbol, type PatientBoard, type SymbolDraft } from "../lib/patientBoard";
 import { ArasaacImage, ArasaacPicker } from "./ArasaacPicker";
@@ -33,7 +33,7 @@ function SymbolForm({ data, patientId, patientName, symbol, onCancel, onSaved }:
   onCancel: () => void;
   onSaved: (message: string, warning: boolean) => void;
 }) {
-  const [draft, setDraft] = useState(() => symbolDraft(symbol, CATEGORY_OPTIONS[0]?.id ?? ""));
+  const [draft, setDraft] = useState(() => symbolDraft(symbol, SYMBOL_CATEGORY_OPTIONS[0]?.id ?? ""));
   const [pending, setPending] = useState(false);
   const [photoPending, setPhotoPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +46,7 @@ function SymbolForm({ data, patientId, patientName, symbol, onCancel, onSaved }:
   const labelId = useId();
   const speechId = useId();
   const categoryId = useId();
-  const availableCategories = CATEGORY_OPTIONS.filter(({ id }) => !draft.categories.includes(id));
+  const availableCategories = SYMBOL_CATEGORY_OPTIONS.filter(({ id }) => !draft.categories.includes(id));
 
   function set<K extends keyof SymbolDraft>(key: K, value: SymbolDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));

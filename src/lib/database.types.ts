@@ -401,6 +401,10 @@ export type Database = {
         Args: { p_nome: string };
         Returns: Crianca[];
       };
+      delete_caa_professional_patient: {
+        Args: { p_crianca_id: string; p_expected_name: string };
+        Returns: undefined;
+      };
       duplicate_caa_professional_board: {
         Args: { p_source_id: string; p_target_id: string; p_expected_version: number };
         Returns: BoardSettingsRow[];

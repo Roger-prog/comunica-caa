@@ -56,7 +56,7 @@ function validateProfileInput(nome: string, consent: boolean, role: unknown) {
   if (!nome.trim() || nome.trim().length > 80)
     throw new Error("Informe seu nome, com até 80 caracteres.");
   if (!isAccountRole(role))
-    throw new Error("Escolha o tipo de conta: Responsável ou Fonoaudiólogo.");
+    throw new Error("Escolha o tipo de conta: Responsável ou Profissional.");
   if (!consent)
     throw new Error(
       "Confirme o aviso de armazenamento de dados para criar sua conta.",

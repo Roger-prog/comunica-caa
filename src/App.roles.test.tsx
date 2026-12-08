@@ -283,7 +283,7 @@ describe("App: real account roles and authentication routes", () => {
       screen.getByRole("radio", { name: /Responsável/ }),
     ).not.toBeChecked();
     expect(
-      screen.getByRole("radio", { name: /Fonoaudiólogo/ }),
+      screen.getByRole("radio", { name: /^Profissional/ }),
     ).not.toBeChecked();
     expect(fixtures.workspace).not.toHaveBeenCalled();
   });

@@ -44,6 +44,7 @@ export function ProfessionalDashboard({
   const [editingBoardId, setEditingBoardId] = useState<string | null>(null);
   const [testBoardId, setTestBoardId] = useState<string | null>(null);
   const [sessionBoardId, setSessionBoardId] = useState<string | null>(null);
+  const [deleteState, setDeleteState] = useState<{ id: string; pending: boolean; error: string | null } | null>(null);
   const [cloneSourceId, setCloneSourceId] = useState("");
   const [cloning, setCloning] = useState(false);
   const [cloneStatus, setCloneStatus] = useState<{ message: string; error: boolean } | null>(null);
@@ -148,6 +149,21 @@ export function ProfessionalDashboard({
       );
     } finally {
       setCreatingPatient(false);
+    }
+  }
+
+  async function deletePatient(patient: (typeof dashboard.patients)[number]) {
+    if (deleteState?.pending) return;
+    setDeleteState({ id: patient.id, pending: true, error: null });
+    try {
+      await dashboard.deletePatient(patient);
+      setDeleteState(null);
+    } catch (error) {
+      setDeleteState({
+        id: patient.id,
+        pending: false,
+        error: error instanceof ProfessionalError ? error.message : "Não foi possível excluir o paciente. Tente novamente.",
+      });
     }
   }
 
@@ -425,6 +441,24 @@ export function ProfessionalDashboard({
                         ? "Prancha autorizada"
                         : "Somente histórico"}
                   </p>
+                  {dashboard.selectedPatient?.id === patient.id && !dashboard.offlineSnapshot
+                    && (patient.usuario_id === userId || patient.usuario_id === "demo-profissional") && (
+                    deleteState?.id === patient.id ? (
+                      <div role="group" aria-label={`Excluir ${patient.nome}`} className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-3 text-sm">
+                        <p>Excluir <strong className="break-words">{patient.nome}</strong>? A prancha, o histórico, as gravações e as observações serão apagados e não poderão ser recuperados.</p>
+                        {deleteState.error && <p role="alert" className="text-red-800">{deleteState.error}</p>}
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" className="button-secondary" disabled={deleteState.pending} onClick={() => setDeleteState(null)}>Cancelar</button>
+                          <button type="button" className="button-secondary text-red-800" disabled={deleteState.pending} onClick={() => void deletePatient(patient)}>
+                            {deleteState.pending ? "Excluindo…" : "Excluir definitivamente"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button type="button" className="min-h-11 px-4 text-sm font-semibold text-red-800 underline underline-offset-4"
+                        onClick={() => setDeleteState({ id: patient.id, pending: false, error: null })}>Excluir paciente</button>
+                    )
+                  )}
                 </li>
               ))}
             </ul>
@@ -627,7 +661,7 @@ export function ProfessionalDashboard({
                 </>
               )}
               {!preview && userId && (
-                <PronunciationRecordings key={`recordings-${dashboard.selectedPatient.id}`} patientId={dashboard.selectedPatient.id} catalog={historyCatalog && [...historyCatalog.values()]}
+                <PronunciationRecordings key={`recordings-${dashboard.selectedPatient.id}`} patientId={dashboard.selectedPatient.id} ownPatient={dashboard.selectedPatient.usuario_id === userId} catalog={historyCatalog && [...historyCatalog.values()]}
                   observationPeriod={dashboard.periodError ? null : dashboard.period} />
               )}
             </>

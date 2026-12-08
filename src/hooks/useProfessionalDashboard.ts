@@ -17,6 +17,7 @@ import type { PatientReportInput, ReportModel } from "../lib/patientReport";
 import {
   assertProfessionalPatientAccess,
   createProfessionalPatient,
+  deleteProfessionalPatient,
   duplicateProfessionalBoard,
   fetchPatientEvents,
   fetchProfessionalActivitySummary,
@@ -187,6 +188,8 @@ export function useProfessionalDashboard(
   const period = useMemo(() => ({ from: parseBrazilianDay(dates.from), to: parseBrazilianDay(dates.to) }), [dates]);
   const [selectedId, setSelectedId] = useState("");
   const [reloadVersion, setReloadVersion] = useState(0);
+  // New activity refreshes the indicators only; reloading the patients would close the open board.
+  const [activityVersion, setActivityVersion] = useState(0);
   const [patientsState, setPatientsState] = useState<{
     owner: string;
     rows: Crianca[];
@@ -228,6 +231,7 @@ export function useProfessionalDashboard(
     period.from,
     period.to,
     reloadVersion,
+    activityVersion,
   ]);
   const currentContext = useRef(contextKey);
   currentContext.current = contextKey;
@@ -423,6 +427,19 @@ export function useProfessionalDashboard(
     return created;
   }, [preview, userId]);
 
+  const deletePatient = useCallback(async (patient: Crianca) => {
+    if (preview) {
+      const next = readDemoPatients().filter((item) => item.id !== patient.id);
+      try {
+        localStorage.setItem(DEMO_PRO_PATIENTS_KEY, JSON.stringify(next));
+      } catch { /* ignore storage restrictions */ }
+    } else {
+      if (!userId) throw new ProfessionalError("Entre na sua conta para excluir pacientes.");
+      await deleteProfessionalPatient(patient.id, patient.nome);
+    }
+    setReloadVersion((version) => version + 1);
+  }, [preview, userId]);
+
   const duplicateBoard = useCallback(async (sourceId: string, targetId: string, expectedVersion: number) => {
     if (preview) {
       cloneDemoBoard(sourceId, targetId);
@@ -452,11 +469,11 @@ export function useProfessionalDashboard(
         crianca_id: patientId,
         created_at: new Date().toISOString(),
       });
-      setReloadVersion((version) => version + 1);
+      setActivityVersion((version) => version + 1);
       return;
     }
     await recordProfessionalActivity(patientId, details);
-    setReloadVersion((version) => version + 1);
+    setActivityVersion((version) => version + 1);
   }, [preview]);
 
   const recordBoardPlayback = useCallback(async (patientId: string, message: string, sessionId: string) => {
@@ -477,11 +494,11 @@ export function useProfessionalDashboard(
         crianca_id: patientId,
         created_at: new Date().toISOString(),
       });
-      setReloadVersion((version) => version + 1);
+      setActivityVersion((version) => version + 1);
       return;
     }
     await recordProfessionalActivity(patientId, details);
-    setReloadVersion((version) => version + 1);
+    setActivityVersion((version) => version + 1);
   }, [preview]);
 
   const reportData = useCallback(
@@ -554,6 +571,7 @@ export function useProfessionalDashboard(
     redeemError: redeemState.owner === owner ? redeemState.error : null,
     redeemSuccess: redeemState.owner === owner ? redeemState.success : null,
     createPatient,
+    deletePatient,
     duplicateBoard,
     recordBoardSelection,
     recordBoardPlayback,

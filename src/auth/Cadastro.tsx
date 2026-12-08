@@ -105,7 +105,7 @@ export function Cadastro() {
     setEmailServerError(null);
     setCheckedFields({ email: true, password: true, confirmation: true });
     if (!role) {
-      setError("Escolha o tipo de conta: Responsável ou Fonoaudiólogo.");
+      setError("Escolha o tipo de conta: Responsável ou Profissional.");
       return;
     }
     if (!nome.trim() || !consent) {

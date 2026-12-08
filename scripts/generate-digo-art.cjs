@@ -11,6 +11,10 @@ const icons = require("lucide-react");
 const root = path.join(__dirname,"..");
 const catalog = require("../src/data/board-catalog.generated.json");
 const home = require("../src/data/digo-pictograms.json");
+// Essential words outside the catalog use official ARASAAC pictograms instead of a shared icon.
+const coreArasaac = require("./pictogram-sources/core-arasaac.json");
+// Scenes drawn for each concept; preferred over a generic icon that several words would share.
+const scenes = new Map(require("../src/data/mascot-pictograms.generated.json").map(item=>[item.id,item.imageUrl]));
 const directory = path.join(root,"public/pictograms/digo-generated");
 fs.mkdirSync(directory,{recursive:true});
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));
@@ -121,8 +125,9 @@ function vector(item) {
  const iconName=semantic.get(key)||categoryIcon[item.category]||"Shapes";
  let drawing="";
  const number=numberNames.indexOf(concept);
- if(item.arasaacId && fs.existsSync(path.join(root,"public/pictograms",item.arasaacId+".png"))) {
-   const original=fs.readFileSync(path.join(root,"public/pictograms",item.arasaacId+".png")).toString("base64");
+ const source=item.arasaacId && [coreArasaac[id]?path.join(__dirname,"pictogram-sources"):path.join(root,"public/pictograms")].map(dir=>path.join(dir,item.arasaacId+".png")).find(file=>fs.existsSync(file));
+ if(source) {
+   const original=fs.readFileSync(source).toString("base64");
    drawing='<image x="15" y="6" width="111" height="111" preserveAspectRatio="xMidYMid meet" href="data:image/png;base64,'+original+'"/>';
  } else if(number>=0 || ordinal[id] || ["a","e","o","as","os","e-verbo"].includes(id)){
    drawing='<text x="81" y="92" font-size="74" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" fill="'+purple+'">'+esc(number>=0?number:ordinal[id]||item.label)+'</text>';
@@ -155,7 +160,7 @@ const portions=[code.slice(code.indexOf("const grammar ="),code.indexOf("export 
 for(const portion of portions) for(const match of portion.matchAll(/"([^"\n]*\|[^"\n]*)"/g)) for(const label of match[1].split("|")){
  if(knownLabels.has(label)||label==="O quê")continue;
  const id="core-"+slug(label);
- if(!words.has(id))words.set(id,{id,label,category:"Vocabulário essencial"});
+ if(!words.has(id))words.set(id,{id,label,category:"Vocabulário essencial",arasaacId:coreArasaac[id]});
 }
 const manifest={};
 for(const item of words.values()){
@@ -163,7 +168,13 @@ for(const item of words.values()){
  if(existing)continue;
  if(!/^[a-z0-9-]+$/.test(item.id))throw Error("invalid id "+item.id);
  const url="/pictograms/digo-generated/"+item.id+".svg";
- fs.writeFileSync(path.join(root,"public"+url),vector(item));
+ const svg=vector(item), file=path.join(root,"public"+url);
+ if(scenes.has(item.id) && svg.includes('class="lucide ')){
+  fs.rmSync(file,{force:true});
+  manifest[item.id]=scenes.get(item.id);
+  continue;
+ }
+ fs.writeFileSync(file,svg);
  manifest[item.id]=url;
 }
 fs.writeFileSync(path.join(root,"src/data/digo-generated-art.json"),JSON.stringify(manifest,null,2)+"\n");

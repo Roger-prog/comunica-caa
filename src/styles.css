@@ -106,6 +106,9 @@ h1, h2, h3 {
   background: var(--digo-white);
   color: var(--digo-navy);
 }
+/* Room for the icon inside the field; the shorthand above would win over the utilities. */
+.input-field:is(.pl-9, .pl-10, .pl-11) { padding-left: 2.75rem; }
+.input-field.pr-14 { padding-right: 3.5rem; }
 .input-field:focus { border-color: var(--digo-navy); box-shadow: 0 0 0 4px rgb(121 200 229 / 28%); }
 
 .board-card-grid {
@@ -351,7 +354,11 @@ html:has(.access-tools label:first-of-type input:checked) { font-size: 125%; }
 .workspace-dashboard > div > header, .workspace-board > div > header { border-color: rgb(23 44 66 / 12%) !important; background: rgb(251 242 232 / 92%) !important; backdrop-filter: blur(10px); }
 .workspace-dashboard .surface, .workspace-board .surface { border: 1.5px solid rgb(23 44 66 / 10%) !important; border-radius: 1.25rem !important; box-shadow: 0 8px 24px rgb(23 44 66 / 6%) !important; }
 .workspace-dashboard .input-field, .workspace-board .input-field { border-radius: 0.75rem !important; }
-.workspace-dashboard h1, .workspace-dashboard h2, .workspace-dashboard h3 { font-family: var(--digo-font-display); }
+.workspace-dashboard h1, .workspace-dashboard h2, .workspace-dashboard h3 { font-family: var(--digo-font-display); font-weight: 700; }
+@media (max-width: 639px) {
+  .workspace-dashboard > aside nav button, .workspace-board > aside nav button { border-radius: 1rem !important; }
+  :is(.workspace-dashboard, .workspace-board) > aside nav button > span { font-size: 0.7rem; }
+}
 
 @media (max-width: 600px) {
   .digo-home-hero { min-height: 205px; grid-template-columns: minmax(0, 1fr) 116px; padding: 1.25rem 1rem 0.85rem; }
@@ -406,6 +413,7 @@ html:has(.access-tools label:first-of-type input:checked) { font-size: 125%; }
 .personal-profile-grid { margin-top: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .personal-profile-card { display: grid; gap: 0.85rem; padding: 1.25rem; }
 .personal-profile-card h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.25rem; font-size: 1.1rem; }
+.personal-profile-card, .personal-profile-email, .personal-profile-email > span { min-width: 0; overflow-wrap: anywhere; }
 .personal-profile-email { display: grid; gap: 0.45rem; }
 .personal-profile-email > span { min-height: 48px; display: flex; align-items: center; gap: 0.5rem; border: 1.5px solid rgb(23 44 66 / 12%); border-radius: 0.75rem; background: #fbf8f2; padding: 0.75rem; }
 .personal-profile-link { min-height: 64px; display: grid; grid-template-columns: 24px minmax(0, 1fr) 18px; align-items: center; gap: 0.65rem; border: 1.5px solid rgb(23 44 66 / 12%); border-radius: 0.85rem; background: #fff; color: var(--digo-navy); padding: 0.75rem; text-align: left; text-decoration: none; }
@@ -416,7 +424,7 @@ html:has(.access-tools label:first-of-type input:checked) { font-size: 125%; }
 @media (max-width: 680px) {
   .personal-profile-hero { min-height: 160px; align-items: flex-start; }
   .personal-profile-photo { width: 84px; height: 84px; }
-  .personal-profile-grid { grid-template-columns: 1fr; }
+  .personal-profile-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 .workspace-profile-button { width: 100%; min-height: 68px; display: grid; grid-template-columns: 48px minmax(0, 1fr) 18px; align-items: center; gap: 0.65rem; border: 1.5px solid rgb(23 44 66 / 10%); border-radius: 1rem; background: #fff; color: var(--digo-navy); padding: 0.55rem; text-align: left; }
@@ -444,4 +452,7 @@ html:has(.access-tools label:first-of-type input:checked) { font-size: 125%; }
   .workspace-board .workspace-brand-art { width: 100%; }
   .workspace-board .workspace-brand-slogan { display: none; }
   .workspace-board .workspace-brand { margin-bottom: .65rem; }
+  .workspace-board .workspace-profile-button { grid-template-columns: 48px; justify-content: center; }
+  .workspace-board .workspace-profile-button > :not(.workspace-profile-avatar) { display: none; }
+  .workspace-board > aside nav button { border-radius: 1.25rem !important; }
 }

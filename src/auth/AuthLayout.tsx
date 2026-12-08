@@ -214,7 +214,7 @@ export function RoleFields({
           ],
           [
             "fonoaudiologo",
-            "Fonoaudiólogo / Profissional",
+            "Profissional",
             "Acompanha pacientes vinculados por convite e gera relatórios.",
           ],
         ] as const

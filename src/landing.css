@@ -156,10 +156,11 @@
   .landing-illustration { width: min(100%, 760px); margin-inline: auto; }
 }
 @media (max-width: 680px) {
-  .landing-header { min-height: 78px; grid-template-columns: minmax(100px, 1fr) minmax(0, 1fr); padding-inline: 1rem; gap: 0.5rem; }
-  .landing-logo-link { width: min(100%, 10rem); }
+  .landing-header { min-height: 78px; grid-template-columns: minmax(80px, 1fr) auto; padding-inline: 1rem; gap: 0.5rem; }
+  .landing-logo-link { width: min(100%, 8rem); }
   .landing-actions-header { min-width: 0; justify-self: end; }
-  .landing-actions-header .landing-outline { display: none; }
+  .landing-actions-header { gap: 0.4rem; }
+  .landing-actions-header .landing-outline { min-height: 44px; padding-inline: 0.75rem; font-size: 0.82rem; }
   .landing-actions-header .landing-primary { min-height: 44px; max-width: 150px; padding-inline: 0.8rem; font-size: 0.82rem; }
   .landing-nav { grid-column: 1 / -1; width: 100%; justify-content: space-around; gap: 0.35rem; overflow: hidden; }
   .landing-nav a { min-width: 0; font-size: 0.78rem; }

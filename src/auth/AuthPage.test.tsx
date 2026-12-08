@@ -230,7 +230,7 @@ describe("Cadastro", () => {
   it("passes the selected role and opens the confirmation page without a form notice", async () => {
     mount(<Cadastro />);
     fillRegistration();
-    fireEvent.click(screen.getByRole("radio", { name: /Fonoaudiólogo/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Profissional/ }));
     await submitForm("Nome");
     expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith(
       "Perfil fictício",
@@ -249,7 +249,7 @@ describe("Cadastro", () => {
   it("submits a declared category at signup without requiring a council number for a teacher", async () => {
     mount(<Cadastro />);
     fillRegistration();
-    fireEvent.click(screen.getByRole("radio", { name: /Fonoaudiólogo/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /^Profissional/ }));
     fireEvent.change(screen.getByLabelText("Categoria profissional"), { target: { value: "Professor" } });
     expect(screen.getByLabelText("Registro profissional (se houver)")).not.toBeRequired();
     await submitForm("Nome");

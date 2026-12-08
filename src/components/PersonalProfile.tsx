@@ -72,6 +72,7 @@ function ProfileForm({ user, preview = false, onSignOut, onSaved }: Props) {
     } finally { pending.current = false; if (alive.current) setBusy(false); }
   }
   const settingsPath = preview ? "/demonstracao/ajustes" : "/ajustes";
+  const professional = user.role === "fonoaudiologo";
   return <div className="personal-profile">
     <section className="personal-profile-hero surface">
       <div className="personal-profile-photo-wrap">
@@ -102,7 +103,7 @@ function ProfileForm({ user, preview = false, onSignOut, onSaved }: Props) {
       </section>
       <section className="surface personal-profile-card" aria-labelledby="personal-network-title">
         <h2 id="personal-network-title"><Users size={20} aria-hidden="true" /> Rede de apoio</h2>
-        <a className="personal-profile-link" href={`${settingsPath}?secao=connections`}><Users size={20} aria-hidden="true" /><span><strong>Corresponsáveis e profissionais</strong><small>Gerenciar vínculos e permissões</small></span><ChevronRight size={18} aria-hidden="true" /></a>
+        <a className="personal-profile-link" href={professional ? (preview ? "/demonstracao/profissional" : "/profissional") : `${settingsPath}?secao=connections`}><Users size={20} aria-hidden="true" /><span><strong>{professional ? "Pacientes vinculados" : "Corresponsáveis e profissionais"}</strong><small>{professional ? "Abrir o acompanhamento de pacientes" : "Gerenciar vínculos e permissões"}</small></span><ChevronRight size={18} aria-hidden="true" /></a>
       </section>
     </div>
     {notice && <p className="personal-profile-notice" role={preview ? undefined : "status"} aria-live="polite">{notice}</p>}

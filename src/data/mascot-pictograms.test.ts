@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import sourceCatalog from "./board-catalog.generated.json";
 import illustrations from "./mascot-pictograms.generated.json";
 import { CATALOG_PICTOGRAMS, getPictogramSpeech } from "./pictograms";
+import { vocabulary } from "./coreVocabulary";
 import { applyPatientBoard } from "../lib/boardPresentation";
 import { DEFAULT_BOARD_SETTINGS } from "../lib/patientBoardModel";
 
@@ -42,6 +43,18 @@ describe("pictogramas dos mascotes", () => {
     expect(new Set(["nenhuma-dor", "dor-leve", "dor-moderada", "dor-forte", "dor-muito-forte"].map(image)).size).toBe(5);
     expect(image("embaixo")).not.toBe(image("sobre"));
     expect(image("ainda-nao")).not.toBe(image("ja"));
+  });
+
+  it("não repete a figura na prancha entre palavras de sentido diferente", () => {
+    const board = new Map(vocabulary(CATALOG_PICTOGRAMS, DEFAULT_BOARD_SETTINGS).map(item => [item.id, item.imageUrl]));
+    for (const ids of [
+      ["nenhuma-dor", "dor-leve", "dor-moderada", "dor-forte", "dor-muito-forte"],
+      ["ligado", "desligado"], ["esta-melhorando", "esta-piorando", "tontura", "coceira"],
+    ]) expect(new Set(ids.map(id => board.get(id))).size, ids.join()).toBe(ids.length);
+    const icons = ["arroz", "feijao", "macarrao", "carne", "frango", "leite", "queijo", "iogurte", "calca", "vestido"]
+      .map(id => readFileSync(resolve("public", "." + board.get("core-" + id)), "utf8").match(/href="data:image[^"]+/)?.[0]);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(icons.length);
   });
 
   it("preserva a prioridade da imagem escolhida pelo responsável ou profissional", () => {

@@ -28,7 +28,7 @@ const representatives: Record<string, string> = {
 };
 const homeArt = new Map(manifest.map(item => [item.id, item.imageUrl]));
 const defaultArt = "/pictograms/digo-controls/categorias.webp";
-const localArt = (item?: Pictogram) => item?.imageUrl?.startsWith("/pictograms/") ? item.imageUrl : undefined;
+const localArt = (item?: Pictogram) => /^\/(pictograms|mascotes)\//.test(item?.imageUrl ?? "") ? item!.imageUrl : undefined;
 
 export function categoryArtUrl(categoryId: string, catalog: readonly Pictogram[] = CATALOG_PICTOGRAMS) {
   const id = representatives[categoryId];

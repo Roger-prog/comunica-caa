@@ -81,6 +81,19 @@ test('professional patient boards: isolation, cloning and attributed activity', 
  const [event] = (await db.query('select * from comunicacoes where crianca_id=$1',[target.id])).rows;
  assert.equal(event.usuario_id,PRO); assert.equal(event.author_id,PRO); assert.equal(event.session_id,'dddddddd-dddd-4ddd-8ddd-dddddddddddd');
  await assert.rejects(activity(source.id,symbol.id),/disabled/i);
+ const remove = (patient,name,user=PRO) => as(user,'select public.delete_caa_professional_patient($1,$2)',[patient,name]);
+ const [extra] = await create('Paciente C');
+ await assert.rejects(remove(extra.id,'Paciente C',OTHER),/permission|denied/i);
+ await assert.rejects(remove(extra.id,'Outro nome'),/confirm/i);
+ await db.query('insert into caa_guardian_members(crianca_id,guardian_id) values($1,$2)',[extra.id,OTHER]);
+ await assert.rejects(remove(extra.id,'Paciente C'),/shared/i);
+ await db.query('delete from caa_guardian_members where crianca_id=$1',[extra.id]);
+ const [owned] = (await db.query("insert into criancas(usuario_id,nome) values($1,'Filho') returning *",[PRO])).rows;
+ await assert.rejects(remove(owned.id,'Filho'),/permission|denied/i);
+ const [{ count: before }] = (await db.query('select count(*)::int from criancas')).rows;
+ await remove(extra.id,'Paciente C');
+ assert.equal((await db.query('select count(*)::int from criancas')).rows[0].count, before - 1);
+ assert.equal((await db.query('select from criancas where id=$1',[extra.id])).rows.length,0);
  // Even the creating professional must retain an explicitly active board link.
  await db.query('update caa_members set approved_at=null where crianca_id=$1',[target.id]);
  await assert.rejects(activity(),/permission|denied/i);

@@ -22,6 +22,8 @@ const service = vi.hoisted(() => ({
   fetchReportProfessional: vi.fn(),
   assertProfessionalPatientAccess: vi.fn(),
   redeemInvitation: vi.fn(),
+  recordProfessionalActivity: vi.fn(),
+  deleteProfessionalPatient: vi.fn(),
 }));
 const download = vi.hoisted(() => vi.fn());
 const loadBoard = vi.hoisted(() => vi.fn());
@@ -194,6 +196,37 @@ describe("ProfessionalDashboard", () => {
     await loaded();
     expect(await screen.findByText("Minha garrafa")).toBeInTheDocument();
     expect(screen.queryByTestId("scoped-photo")).not.toBeInTheDocument();
+  });
+
+  it("keeps the patient board open while selections are recorded", async () => {
+    service.listProfessionalPatients.mockResolvedValue([{ ...patients[0], board_access: true }]);
+    service.recordProfessionalActivity.mockResolvedValue(undefined);
+    loadBoard.mockReturnValue({
+      status: "ready", error: null, reload: vi.fn(),
+      board: { settings: DEFAULT_BOARD_SETTINGS, settingsVersion: 1, overrides: [], symbols: [] },
+    });
+    render(<ProfessionalDashboard userId="professional-a" preview={false} />);
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Usar prancha" }));
+    for (const name of ["Eu", "Você"]) fireEvent.click(await screen.findByRole("button", { name: `Falar ${name}` }));
+    await waitFor(() => expect(service.recordProfessionalActivity).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(service.fetchProfessionalActivitySummary.mock.calls.length).toBeGreaterThan(1));
+    expect(screen.getByRole("button", { name: "Fechar prancha" })).toBeInTheDocument();
+    expect(service.listProfessionalPatients).toHaveBeenCalledTimes(1);
+  });
+
+  it("deletes only a patient created by the professional, after confirmation", async () => {
+    service.listProfessionalPatients.mockResolvedValue([{ ...patients[0], usuario_id: "professional-a" }, patients[1]]);
+    service.deleteProfessionalPatient.mockResolvedValue(undefined);
+    render(<ProfessionalDashboard userId="professional-a" preview={false} />);
+    await loaded();
+    fireEvent.click(screen.getByRole("button", { name: "Excluir paciente" }));
+    expect(service.deleteProfessionalPatient).not.toHaveBeenCalled();
+    service.listProfessionalPatients.mockResolvedValue([patients[1]]);
+    fireEvent.click(screen.getByRole("button", { name: "Excluir definitivamente" }));
+    await screen.findByRole("heading", { name: patients[1].nome });
+    expect(service.deleteProfessionalPatient).toHaveBeenCalledWith("patient-a", "Ana fictícia");
+    expect(screen.queryByRole("button", { name: "Excluir paciente" })).not.toBeInTheDocument();
   });
 
   it("aborts a pending export when dates change and never downloads the old period", async () => {

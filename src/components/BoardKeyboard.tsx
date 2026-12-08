@@ -60,9 +60,9 @@ export function BoardKeyboard({
           Apagar
         </button>
       </div>
-      <div className="aac-keys">
-        {Array.from("qwertyuiopasdfghjklçzxcvbnm,.?áàâãéêíóôõú!0123456789").map(
-          (letter) => {
+      {["1234567890", "qwertyuiop", "asdfghjklç", "zxcvbnm,.?!", "áàâãéêíóôõú"].map((row) => (
+        <div className="aac-keys" key={row}>
+          {Array.from(row).map((letter) => {
             const key = upper ? letter.toLocaleUpperCase("pt-BR") : letter;
             return (
               <button
@@ -74,9 +74,9 @@ export function BoardKeyboard({
                 {key}
               </button>
             );
-          },
-        )}
-      </div>
+          })}
+        </div>
+      ))}
     </section>
   );
 }

@@ -309,13 +309,15 @@ function RecordingPermissions({
 }
 
 export function PronunciationRecordings({
-  patientId, preview = false, mode = "evolution", observationPeriod, catalog,
+  patientId, preview = false, mode = "evolution", observationPeriod, catalog, ownPatient = false,
 }: {
   patientId?: string;
   preview?: boolean;
   catalog?: readonly Pictogram[];
   mode?: "evolution" | "settings";
   observationPeriod?: ActivityPeriod | null;
+  /** Profile created by the professional, with no guardian to authorize recordings. */
+  ownPatient?: boolean;
 }) {
   const titleId = useId();
   const [loaded, setLoaded] = useState<{ patientId: string; settings?: RecordingSettings; error?: string }>();
@@ -360,7 +362,7 @@ export function PronunciationRecordings({
               }}>Tentar novamente</button>
             </div>
           ) : !settings ? <p role="status" className="text-sm">Carregando ajustes de gravação…</p>
-            : !settings.can_read ? <p className="text-sm text-stone-600">O responsável titular pode autorizar o acesso às gravações.</p>
+            : !settings.can_read ? <p className="text-sm text-stone-600">{ownPatient ? "As gravações ficam disponíveis nos perfis criados por um responsável." : "O responsável titular pode autorizar o acesso às gravações."}</p>
               : (
                 <>
                   {settings.can_record && !manage && (

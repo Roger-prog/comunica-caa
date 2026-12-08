@@ -148,7 +148,7 @@ describe("patientReport", () => {
   });
 
   it("keeps the download filename free of patient identifiers and honors cancellation", async () => {
-    expect(patientReportFileName(period)).toBe("comunica-relatorio-2026-11-01-a-2026-11-30.pdf");
+    expect(patientReportFileName(period)).toBe("digo-relatorio-2026-11-01-a-2026-11-30.pdf");
     const controller = new AbortController();
     controller.abort();
     await expect(downloadPatientReport(input(), { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });

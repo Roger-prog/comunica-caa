@@ -64,7 +64,16 @@ export function getBoardCategoryOptions(catalog: readonly Pictogram[]) {
   return Array.from(options, ([id, label]) => ({ id, label }));
 }
 
-const labelsByCategoryId = new Map(CATEGORY_OPTIONS.map(({ id, label }) => [id, label]));
+/** Everyday areas of the board (see coreVocabulary) that can also receive custom symbols. */
+const EVERYDAY_CATEGORIES = [
+  "Alimentos", "Bebidas", "Frutas", "Legumes", "Refeições", "Brinquedos", "Jogos", "Família", "Escola", "Casa",
+  "Transportes", "Emoções", "Higiene", "Saúde", "Roupas", "Natureza", "Esportes", "Música", "Rotina", "Objetos pessoais",
+];
+export const SYMBOL_CATEGORY_OPTIONS = [...new Map([
+  ...CATEGORY_OPTIONS, ...EVERYDAY_CATEGORIES.map((label) => ({ id: toCategoryId(label), label })),
+].map((option) => [option.id, option])).values()];
+
+const labelsByCategoryId = new Map(SYMBOL_CATEGORY_OPTIONS.map(({ id, label }) => [id, label]));
 
 export function getCategoryLabel(id: string): string {
   return labelsByCategoryId.get(id) ?? id;

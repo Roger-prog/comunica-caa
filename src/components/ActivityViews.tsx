@@ -196,7 +196,7 @@ export function Evolution({
         <span className="evolution-hero-leaf" aria-hidden="true" />
         <div>
           <p>O caminho da comunicação</p>
-          <h2>Pequenos passos, novas conexões</h2>
+          <h2>Cada escolha conta</h2>
           <span>Acompanhe as escolhas e os progressos no seu ritmo.</span>
         </div>
         <img src={mascot} alt="" aria-hidden="true" />

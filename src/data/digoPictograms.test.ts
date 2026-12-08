@@ -39,7 +39,7 @@ it("supplies local art for every default vocabulary word, and for all seven impo
   const catalog = vocabulary(CATALOG_PICTOGRAMS, DEFAULT_BOARD_SETTINGS);
   for (const item of catalog) {
     expect(item.imageUrl, item.id).toBeTruthy();
-    expect(item.imageUrl, item.id).toMatch(/^\/pictograms\/digo/);
+    expect(item.imageUrl, item.id).toMatch(/^\/(?:pictograms\/digo|mascotes\/)/);
     expect(readFileSync("public" + item.imageUrl!).length, item.id).toBeGreaterThan(100);
   }
   for (const name of ["inicio", "categorias", "essencial", "favoritos", "frases-rapidas", "teclado", "ouvir-frase"]) {

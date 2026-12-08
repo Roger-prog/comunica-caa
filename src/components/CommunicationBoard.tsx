@@ -130,7 +130,8 @@ function BoardSurface({
   const { view: selectedView, category: selectedCategory, query, page } = navigation.at(-1)!;
   const view = selectedView === "quick" && !settings.quickPhrasesEnabled ? "home" : selectedView;
   useEffect(() => {
-    if (initialView && view === "home")
+    // A shortcut asks for a specific area, so it wins over the area left open before.
+    if (initialView && view !== initialView)
       setNavigation([{ view: initialView, category: "", query: "", page: 0 }]);
   }, [initialView]);
   const categoryMenuId = useId();
@@ -441,8 +442,8 @@ function BoardSurface({
                 onClick={playSentence}>
                 <DigoControlPicture name="ouvir-frase" /> <span>Ouvir frase</span>
               </button>
-              {speech.speaking && <button type="button" data-scan-target="control" className="board-control" onClick={speech.stop}>
-                <Square size={15} aria-hidden="true" /> Parar áudio
+              {speech.speaking && <button type="button" data-scan-target="control" className="board-control kid-stop" aria-label="Parar áudio" onClick={speech.stop}>
+                <Square size={15} aria-hidden="true" /> <span>Parar áudio</span>
               </button>}
               <button type="button" data-scan-target="control" className="board-control"
                 disabled={!sentence.length} onClick={oops} aria-label="Ops, remover último">
@@ -457,6 +458,7 @@ function BoardSurface({
             {onSavePhrase && !modeling && settings.quickPhrasesEnabled && <button type="button" disabled={saving} onClick={async()=>{
               const text=spokenWords.join(" ");
               if(text.length>150){setNotice("Para salvar, use até 150 caracteres.");return}
+              if(settings.quickPhrases.some(phrase=>phrase.text===text)){setNotice("Esta frase já está em Frases rápidas.");return}
               setSaving(true);
               try {await onSavePhrase(text);setNotice("Salva em Frases rápidas.")}
               catch {setNotice("Não foi possível salvar. Confira a conexão, a permissão e o espaço nas frases rápidas.")}
@@ -473,7 +475,7 @@ function BoardSurface({
             <button type="button" onClick={()=>remove(editing)}>Retirar palavra</button>
             <button type="button" onClick={()=>setEditing(null)}>Fechar</button>
           </div>}
-          <span className="sr-only" role="status">{sentence.length} símbolos na frase.</span>
+          <span className="sr-only" role="status">{sentence.length} {sentence.length === 1 ? "símbolo" : "símbolos"} na frase.</span>
           {showHint && <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-brand-50 p-2">
             <p className="text-base font-semibold">{HINT_PHRASE}</p>
             <button type="button" className="board-control" aria-label="Ocultar frase de dica"
@@ -608,7 +610,7 @@ function BoardSurface({
                   aria-pressed={item.navigationCategory ? undefined : lastSelected === item.id}
                   disabled={!!item.navigationCategory && settings.enabledCategories !== null && !settings.enabledCategories.includes(toCategoryId(item.navigationCategory))}
                   onClick={() => select(item)}
-                  data-found={highlight===item.id} data-digo-art={item.imageUrl?.startsWith("/pictograms/digo") || undefined} style={colorVars({bg:settings.colors[item.id]??settings.colors["class-"+grammarClass(item)]??tones[grammarClass(item)],ink:"#251c36"})}
+                  data-found={highlight===item.id} data-digo-art={item.imageUrl?.match(/^\/(pictograms\/digo|mascotes\/)/) ? true : undefined} style={colorVars({bg:settings.colors[item.id]??settings.colors["class-"+grammarClass(item)]??tones[grammarClass(item)],ink:"#251c36"})}
                   className={[
                     "kid-card relative flex min-w-0 flex-col items-center justify-center gap-1.5 p-2 transition duration-150 hover:shadow-md active:bg-purple-200 active:scale-95 active:duration-0 motion-reduce:active:scale-100",
                     { compact: "min-h-24", regular: "min-h-32", large: "min-h-36 sm:min-h-44" }[cardSize],
@@ -616,7 +618,7 @@ function BoardSurface({
                   ].join(" ")}>
                   {lastSelected === item.id && <Check size={22} strokeWidth={4} className="kid-card-check" aria-hidden="true" />}
                   <PictogramPicture item={item} size={imageSize} big plain />
-                  <span className={["max-w-full break-words font-bold leading-snug", {
+                  <span style={{"--longest-word":Math.max(...item.label.split(/[\s-]/).map(word=>word.length))} as CSSProperties} className={["kid-card-label max-w-full break-words font-bold leading-snug", {
                     regular: "text-lg", large: "text-xl", extra: "text-2xl",
                   }[labelSize]].join(" ")}>{item.label}</span>
                   {(item.navigationCategory || (settings.contextMode!=="off" && destinations(item,settings).length>0)) && <FolderOpen className="aac-link" size={18} aria-hidden="true"/>}

@@ -178,7 +178,6 @@ export default function Workspace({
   const [leaving, setLeaving] = useState(false);
   const [exitError, setExitError] = useState<string | null>(null);
   const active = view === "account" ? accountView : navigation.find((item) => item.id === view)!;
-  const navigationView = view === "account" ? (showProfessionalNavigation ? "professional" : "settings") : view;
   const displayName = (workspace.profile?.nome ?? user?.name ?? "Minha conta");
 
   useEffect(() => {
@@ -310,14 +309,14 @@ export default function Workspace({
                     type="button"
                     onClick={() => navigate(id)}
                     aria-label={label}
-                    aria-current={view === id ? "page" : navigationView === id ? "location" : undefined}
-                    className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-xs font-semibold sm:min-h-14 sm:flex-row sm:gap-2 sm:px-2 sm:py-3 sm:text-sm lg:justify-start lg:gap-3 lg:px-4 ${navigationView === id ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-50"}`}
+                    aria-current={view === id ? "page" : undefined}
+                    className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-1 text-xs font-semibold sm:min-h-14 sm:flex-row sm:gap-2 sm:px-2 sm:py-3 sm:text-sm lg:justify-start lg:gap-3 lg:px-4 ${view === id ? "bg-brand-50 text-brand-700" : "text-stone-600 hover:bg-stone-50"}`}
                   >
                     <Icon size={20} className="shrink-0" aria-hidden="true" />
                     <span className="max-w-full text-xs leading-tight [overflow-wrap:anywhere] sm:text-sm">
                       {label}
                     </span>
-                    {navigationView === id && (
+                    {view === id && (
                       <ChevronRight
                         size={16}
                         className="ml-auto hidden lg:block"
@@ -351,7 +350,7 @@ export default function Workspace({
                   </span>
                   <span className="workspace-profile-copy">
                     <strong title={displayName}>{displayName}</strong>
-                    <small>{preview ? "Perfil demonstrativo" : (user?.role === "responsavel" ? "Responsável" : "Fonoaudiólogo / Profissional")}</small>
+                    <small>{preview ? "Perfil demonstrativo" : (user?.role === "responsavel" ? "Responsável" : "Profissional")}</small>
                   </span>
                   <ChevronRight size={18} aria-hidden="true" />
                 </button>

@@ -398,6 +398,16 @@ export async function createProfessionalPatient(name: string): Promise<Crianca> 
   return { ...data, board_access: true };
 }
 
+export async function deleteProfessionalPatient(patientId: string, name: string): Promise<void> {
+  const { error } = await client()
+    .rpc("delete_caa_professional_patient", { p_crianca_id: patientId, p_expected_name: name });
+  if (!error) return;
+  if (error.code === "42501") throw new ProfessionalError("Somente quem criou o paciente pode excluí-lo.");
+  if (error.code === "23503") throw new ProfessionalError("Este paciente tem outras pessoas vinculadas e não pode ser excluído.");
+  if (error.code === "55000") throw new ProfessionalError("Exclua primeiro as fotos enviadas para a prancha deste paciente.");
+  throw generic();
+}
+
 export async function duplicateProfessionalBoard(
   sourceId: string,
   targetId: string,

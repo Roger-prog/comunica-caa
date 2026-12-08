@@ -84,7 +84,7 @@ export function patientReportFileName(period: PatientReportPeriod, model: Report
   validDay(period.from);
   validDay(period.to);
   const suffix = model === "summary" ? "-resumido" : "";
-  return "comunica-relatorio" + suffix + "-" + period.from + "-a-" + period.to + ".pdf";
+  return "digo-relatorio" + suffix + "-" + period.from + "-a-" + period.to + ".pdf";
 }
 
 export async function buildPatientReport(input: PatientReportInput): Promise<jsPDF> {

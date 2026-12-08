@@ -765,3 +765,49 @@
   [data-aac] .kid-folder { min-height: 6.6rem; }
   [data-aac] .kid-folder .category-picture { width: 3.6rem; height: 3.6rem; }
 }
+
+/* The main action keeps its text visible in high contrast. */
+[data-aac].board-contrast .kid-play { background: #000; color: #fff; border: 2px solid #000; }
+/* Labels shrink to fit their longest word instead of breaking it in the middle. */
+[data-aac] .aac-cell { container-type: inline-size; }
+[data-aac] .kid-card-label { font-size: min(var(--label-size, 1rem), calc((100cqi - 1.9rem) / (var(--longest-word, 1) * .62))); }
+[data-aac] .kid-card-label.text-lg { --label-size: 1.125rem; }
+[data-aac] .kid-card-label.text-xl { --label-size: 1.25rem; }
+[data-aac] .kid-card-label.text-2xl { --label-size: 1.5rem; }
+/* Two full rows of the sentence stay visible. */
+[data-aac] .kid-slots { max-height: 10.5rem; }
+.aac-keyboard .aac-keys { flex-wrap: nowrap; gap: .3rem; margin: .3rem 0; }
+.aac-keyboard .aac-keys button { flex: 1 1 0; min-width: 0; max-width: 4rem; padding-inline: 0; }
+@media (max-width: 600px) {
+  /* Wide touch targets matter more than one line per row. */
+  .aac-keyboard .aac-keys { flex-wrap: wrap; }
+  .aac-keyboard .aac-keys button { flex: 1 0 2.75rem; }
+}
+/* Phones: keep the first symbols in view. Words leave the sentence through Ops or the word menu. */
+@media (max-width: 600px) {
+  [data-aac] .kid-slot { flex-basis: 4.6rem; width: 4.6rem; min-height: 0; padding: .3rem; }
+  [data-aac] .kid-slot-remove { display: none; }
+  [data-aac] .kid-slot-label { font-size: .8rem; max-width: 100%; }
+  [data-aac] .kid-strip { padding: .4rem; }
+  [data-aac] .kid-strip-empty .kid-slots { max-height: 3rem; }
+  [data-aac] .kid-strip-actions { flex-wrap: nowrap; gap: .35rem; }
+  [data-aac] .kid-strip-actions .kid-play { flex: 1 1 auto; white-space: nowrap; padding-inline: .5rem; }
+  [data-aac] .kid-strip-actions button:not(.kid-play) { flex: none; min-width: 0; padding-inline: .45rem; font-size: .82rem; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+  [data-aac] .kid-strip-actions button:not(.kid-play) :is(img, svg) { width: 1.6rem; height: 1.6rem; }
+  [data-aac] .kid-strip-actions .kid-stop { width: 44px; justify-content: center; }
+  [data-aac] .kid-strip-actions .kid-stop svg { width: 1.2rem; height: 1.2rem; }
+  [data-aac] .kid-strip-actions .kid-stop span,
+  [data-aac] .kid-strip-actions:has(.kid-stop) .kid-play .digo-control-art { display: none; }
+  [data-aac] .digo-board-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+  [data-aac] .digo-board-nav > div { grid-column: 1 / -1; max-width: none; }
+  [data-aac] .digo-board-nav :is(button, a) { display: flex; height: auto; align-self: stretch; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; padding: .15rem; font-size: .75rem; line-height: 1.1; text-align: center; }
+  [data-aac] .digo-board-nav .digo-control-art { width: 1.7rem; height: 1.7rem; }
+  [data-aac] .kid-pagination { flex-wrap: nowrap; gap: .35rem; }
+  [data-aac] .kid-pagination-status { flex: none; font-size: .78rem; }
+  [data-aac] .kid-pagination-actions { width: auto; flex-wrap: nowrap; gap: .35rem; }
+  [data-aac] .kid-pagination-btn { font-size: .75rem; }
+  [data-aac] .kid-pagination-btn .kid-previous-pictogram { width: 1.2rem; height: 1.2rem; }
+  [data-aac]:not([data-home-matrix="true"]) .kid-pagination[data-single="true"] { display: none; }
+  .workspace-board header > div { width: 100%; flex-wrap: nowrap; justify-content: space-between; }
+  .workspace-board header .button-secondary:not(.mode-test) { min-width: 44px; padding-inline: .5rem; }
+}

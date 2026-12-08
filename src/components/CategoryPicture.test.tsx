@@ -13,7 +13,7 @@ describe("Digo category pictures", () => {
     expect(categories.length).toBeGreaterThan(30);
     for (const { id } of categories) {
       const source = categoryArtUrl(id, catalog);
-      expect(source, id).toMatch(/^\/pictograms\/digo(?:-|\/)/);
+      expect(source, id).toMatch(/^\/(?:pictograms\/digo[-/]|mascotes\/)/);
       expect(existsSync("public" + source), id).toBe(true);
       expect(source, id).not.toBe("/pictograms/digo-controls/categorias.webp");
     }

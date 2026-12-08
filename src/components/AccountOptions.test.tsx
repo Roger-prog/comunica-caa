@@ -70,7 +70,7 @@ describe("Tipos de perfil", () => {
     account = { ...account, roles: ["fonoaudiologo", "responsavel"], professional_pending: false, professional_validated: true };
     fireEvent.click(screen.getByRole("button", { name: "Atualizar situação" }));
     expect(await screen.findByText("Profissional verificado")).toBeVisible();
-    expect(screen.getByRole("option", { name: "Fonoaudiólogo / Profissional" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Profissional" })).toBeInTheDocument();
   });
 
   it("troca somente para um segundo papel autorizado", async () => {

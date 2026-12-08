@@ -8,6 +8,7 @@ import {
   operationError,
   SubmitButton,
 } from "./AuthLayout";
+import { PasswordInput } from "../components/PasswordInput";
 
 export function RedefinirSenha() {
   const { session, loading, isMock, isRecovery, updatePassword, signOut } =
@@ -95,7 +96,7 @@ export function RedefinirSenha() {
           </Link>
           <Link
             to="/login"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 underline underline-offset-4"
+            className="flex min-h-11 items-center justify-center text-sm font-semibold text-brand-600 underline underline-offset-4"
           >
             Voltar ao login
           </Link>
@@ -104,20 +105,18 @@ export function RedefinirSenha() {
         <form onSubmit={submit} aria-busy={busy} className="space-y-5">
           <label htmlFor="new-password" className="block text-sm font-medium">
             Nova senha
-            <input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={10}
-              maxLength={128}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              disabled={busy}
-              aria-describedby="new-password-requirements"
-              className="input-field mt-2"
-            />
           </label>
+          <PasswordInput
+            id="new-password"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={busy}
+            aria-describedby="new-password-requirements"
+          />
           <p id="new-password-requirements" className="text-xs text-stone-500">
             Use pelo menos 10 caracteres.
           </p>
@@ -126,19 +125,18 @@ export function RedefinirSenha() {
             className="block text-sm font-medium"
           >
             Confirmar nova senha
-            <input
-              id="new-password-confirmation"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={10}
-              maxLength={128}
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              disabled={busy}
-              className="input-field mt-2"
-            />
           </label>
+          <PasswordInput
+            id="new-password-confirmation"
+            autoComplete="new-password"
+            required
+            minLength={10}
+            maxLength={128}
+            subject="confirmação da senha"
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            disabled={busy}
+          />
           {error && <AuthAlert>{error}</AuthAlert>}
           <SubmitButton busy={busy}>Salvar nova senha</SubmitButton>
         </form>

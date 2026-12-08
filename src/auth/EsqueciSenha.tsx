@@ -73,7 +73,7 @@ export function EsqueciSenha() {
       )}
       <Link
         to="/login"
-        className="mt-5 inline-flex min-h-11 items-center text-sm font-semibold text-brand-600 underline underline-offset-4"
+        className="mt-5 flex min-h-11 items-center justify-center text-sm font-semibold text-brand-600 underline underline-offset-4"
       >
         Voltar ao login
       </Link>

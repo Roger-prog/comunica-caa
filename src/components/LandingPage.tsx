@@ -19,7 +19,11 @@ export function LandingPage() {
   function speakSentence() {
     if (!sentence.length || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(sentence.join(" ")));
+    const utterance = new SpeechSynthesisUtterance(sentence.join(" "));
+    utterance.lang = "pt-BR";
+    const voice = window.speechSynthesis.getVoices().find((item) => /^pt[-_]BR/i.test(item.lang));
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
   }
   return (
     <div className="landing-page">
