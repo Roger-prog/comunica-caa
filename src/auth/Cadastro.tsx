@@ -20,6 +20,7 @@ import {
   RoleFields,
   SubmitButton,
 } from "./AuthLayout";
+import { blockedEmailDomain } from "./blockedEmailDomains";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PASSWORD_HELP, passwordProblem } from "./passwordRules";
 
 const EMAIL_PATTERN =
@@ -58,7 +59,8 @@ export function Cadastro() {
   const domain = emailFormatError
     ? null
     : normalizedEmail.slice(normalizedEmail.lastIndexOf("@") + 1).toLowerCase();
-  const emailError = emailFormatError ?? (
+  const blockedDomain = domain ? blockedEmailDomain(domain) : null;
+  const emailError = emailFormatError ?? blockedDomain ?? (
     invalidDomain && invalidDomain === domain
       ? "E-mail inválido. Esse domínio não existe ou não recebe e-mails."
       : emailServerError
@@ -106,7 +108,7 @@ export function Cadastro() {
       setError("Preencha seus dados e confirme o aviso de armazenamento.");
       return;
     }
-    if (!domain || passwordError || confirmationError) return;
+    if (!domain || blockedDomain || passwordError || confirmationError) return;
     setBusy(true);
     try {
       if (await checkDomain(domain) === "invalid") return;
@@ -183,7 +185,7 @@ export function Cadastro() {
             }}
             onBlur={() => {
               checkField("email");
-              if (domain) void checkDomain(domain);
+              if (domain && !blockedDomain) void checkDomain(domain);
             }}
             disabled={busy}
             autoCapitalize="none"

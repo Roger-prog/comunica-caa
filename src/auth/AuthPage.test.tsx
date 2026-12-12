@@ -287,6 +287,23 @@ describe("Cadastro", () => {
     expect(mocks.signUp).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ["alguem@exemplo.com", "endereço de exemplo"],
+    ["alguem@mailinator.com", "temporários não são aceitos"],
+  ])("refuses %s without asking the server", async (address, message) => {
+    mount(<Cadastro />);
+    fillRegistration();
+    fireEvent.click(screen.getByRole("radio", { name: /Responsável/ }));
+    const email = screen.getByLabelText("E-mail");
+    fireEvent.change(email, { target: { value: address } });
+    await act(async () => fireEvent.blur(email));
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email).toHaveAccessibleDescription(new RegExp(message));
+    fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
+    expect(mocks.domainFetch).not.toHaveBeenCalled();
+    expect(mocks.signUp).not.toHaveBeenCalled();
+  });
+
   it("looks up only the domain and blocks signup when the domain cannot receive email", async () => {
     mocks.domainFetch.mockResolvedValueOnce(Response.json({ status: "invalid" }));
     mount(<Cadastro />);
