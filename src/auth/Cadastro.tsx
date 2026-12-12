@@ -20,9 +20,8 @@ import {
   RoleFields,
   SubmitButton,
 } from "./AuthLayout";
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PASSWORD_HELP, passwordProblem } from "./passwordRules";
 
-const MIN_PASSWORD_LENGTH = 10;
-const MAX_PASSWORD_LENGTH = 128;
 const EMAIL_PATTERN =
   /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 const VALIDATED_PASSWORD = "input-field aria-invalid:border-red-600";
@@ -64,12 +63,7 @@ export function Cadastro() {
       ? "E-mail inválido. Esse domínio não existe ou não recebe e-mails."
       : emailServerError
   );
-  const passwordError =
-    password.length < MIN_PASSWORD_LENGTH
-      ? `A senha deve ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`
-      : password.length > MAX_PASSWORD_LENGTH
-        ? `A senha deve ter até ${MAX_PASSWORD_LENGTH} caracteres.`
-        : null;
+  const passwordError = passwordProblem(password);
   const confirmationError = !confirmation
     ? "Confirme sua senha."
     : confirmation !== password
@@ -238,7 +232,7 @@ export function Cadastro() {
           >
             {showPasswordError
               ? passwordError
-              : `Use pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+              : PASSWORD_HELP}
           </p>
         </div>
         <div>

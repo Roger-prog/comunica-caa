@@ -1,4 +1,5 @@
-﻿import { useRef, useState } from "react";
+﻿import { MIN_PASSWORD_LENGTH, PASSWORD_HELP, passwordProblem } from "../auth/passwordRules";
+import { useRef, useState } from "react";
 import type { AuthUser } from "../auth/authTypes";
 import { changeAccountPassword, endOtherSessions, sendAccountRecovery } from "../lib/accountSecurity";
 
@@ -23,16 +24,17 @@ export function AccountSecurity({ user, preview = false }: { user: AuthUser; pre
     <button className="button-secondary" type="button" disabled={preview || busy} aria-expanded={open} onClick={() => setOpen(!open)}>Alterar senha</button>
     {open && <form className="space-y-3" onSubmit={event => {
       event.preventDefault();
-      if (password.length < 10) { setError("A senha deve ter pelo menos 10 caracteres."); return; }
+      const weak = passwordProblem(password);
+      if (weak) { setError(weak); return; }
       if (password !== confirmation) { setError("As senhas informadas não coincidem."); return; }
       void run(async () => {
         await changeAccountPassword(user.id, password, confirmation);
         setPassword(""); setConfirmation(""); setOpen(false);
       }, "Senha alterada. Use a nova senha no próximo acesso.");
     }}>
-      <p id="account-password-help" className="text-sm">Use pelo menos 10 caracteres. Prefira uma frase longa e exclusiva.</p>
-      <label className="grid gap-2">Nova senha<input className="input-field" required minLength={10} autoComplete="new-password" type={visible ? "text" : "password"} value={password} disabled={busy} aria-describedby="account-password-help" onChange={e => setPassword(e.target.value)} /></label>
-      <label className="grid gap-2">Confirmar nova senha<input className="input-field" required minLength={10} autoComplete="new-password" type={visible ? "text" : "password"} value={confirmation} disabled={busy} onChange={e => setConfirmation(e.target.value)} /></label>
+      <p id="account-password-help" className="text-sm">{PASSWORD_HELP}</p>
+      <label className="grid gap-2">Nova senha<input className="input-field" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" type={visible ? "text" : "password"} value={password} disabled={busy} aria-describedby="account-password-help" onChange={e => setPassword(e.target.value)} /></label>
+      <label className="grid gap-2">Confirmar nova senha<input className="input-field" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" type={visible ? "text" : "password"} value={confirmation} disabled={busy} onChange={e => setConfirmation(e.target.value)} /></label>
       <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)} />Mostrar senhas</label>
       <button className="button-primary" disabled={busy} type="submit">Salvar nova senha</button>
     </form>}

@@ -385,7 +385,7 @@ describe("AuthProvider: cadastro, e-mail e Google", () => {
       outcome = await result.current.signUp(
         " Maria ",
         " maria@example.test ",
-        "test-password-only",
+        "Teste#Senha5",
         true,
         "fonoaudiologo",
       );
@@ -394,7 +394,7 @@ describe("AuthProvider: cadastro, e-mail e Google", () => {
     expect(result.current.user).toBeNull();
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: "maria@example.test",
-      password: "test-password-only",
+      password: "Teste#Senha5",
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
         data: {
@@ -406,6 +406,22 @@ describe("AuthProvider: cadastro, e-mail e Google", () => {
       },
     });
     expect(mocks.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("reports an e-mail that already has an account", async () => {
+    mocks.signUp.mockResolvedValueOnce({ data: { user: { id: "obfuscated", identities: [] }, session: null }, error: null });
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await expect(result.current.signUp("Maria", "maria@example.test", "Teste#Senha5", true, "responsavel"))
+      .rejects.toThrow("Já existe uma conta com este e-mail");
+  });
+
+  it("refuses a password without uppercase, lowercase and special characters", async () => {
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await expect(result.current.signUp("Maria", "maria@example.test", "abcdef", true, "responsavel"))
+      .rejects.toThrow("1 letra maiúscula, 1 número, 1 caractere especial");
+    expect(mocks.signUp).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -424,7 +440,7 @@ describe("AuthProvider: cadastro, e-mail e Google", () => {
         result.current.signUp(
           "Maria",
           "maria@example.test",
-          "test-password-only",
+          "Teste#Senha5",
           consent,
           role as "responsavel",
         ),
@@ -495,7 +511,7 @@ describe("AuthProvider: cadastro, e-mail e Google", () => {
       await waitFor(() => expect(result.current.loading).toBe(false));
       await act(async () => {
         await expect(
-          result.current.signIn("alice@example.test", "test-password-only"),
+          result.current.signIn("alice@example.test", "Teste#Senha5"),
         ).rejects.toThrow(expected);
       });
       expect(result.current.error).toContain(expected);
@@ -515,7 +531,7 @@ describe("AuthProvider: recuperação verificada", () => {
     const { result } = await mountSignedIn();
     expect(result.current.isRecovery).toBe(false);
     await expect(
-      result.current.updatePassword("test-new-password-only"),
+      result.current.updatePassword("Nova#Senha2"),
     ).rejects.toThrow("link válido");
     expect(mocks.updateUser).not.toHaveBeenCalled();
   });
@@ -528,10 +544,10 @@ describe("AuthProvider: recuperação verificada", () => {
       JSON.parse(sessionStorage.getItem(RECOVERY_STORAGE_KEY)!),
     ).toMatchObject({ version: 1, userId: "alice" });
     await act(async () => {
-      await result.current.updatePassword("test-new-password-only");
+      await result.current.updatePassword("Nova#Senha2");
     });
     expect(mocks.updateUser).toHaveBeenCalledWith({
-      password: "test-new-password-only",
+      password: "Nova#Senha2",
     });
     expect(sessionStorage.getItem(RECOVERY_STORAGE_KEY)).toBeNull();
     expect(result.current.isRecovery).toBe(false);
@@ -548,7 +564,7 @@ describe("AuthProvider: recuperação verificada", () => {
     expect(result.current.user).toBeNull();
     emit("PASSWORD_RECOVERY", sessionFor("alice"));
     await act(async () => {
-      await result.current.updatePassword("test-new-password-only");
+      await result.current.updatePassword("Nova#Senha2");
     });
     expect(mocks.updateUser).toHaveBeenCalledOnce();
   });
@@ -574,7 +590,7 @@ describe("AuthProvider: recuperação verificada", () => {
     });
     expect(result.current.isRecovery).toBe(false);
     await expect(
-      result.current.updatePassword("test-new-password-only"),
+      result.current.updatePassword("Nova#Senha2"),
     ).rejects.toThrow("link válido");
     expect(mocks.updateUser).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(RECOVERY_STORAGE_KEY)).toBeNull();
@@ -589,7 +605,7 @@ describe("AuthProvider: recuperação verificada", () => {
     });
     await act(async () => {
       await expect(
-        result.current.updatePassword("test-new-password-only"),
+        result.current.updatePassword("Nova#Senha2"),
       ).rejects.toThrow("Sua sessão expirou");
     });
     expect(mocks.updateUser).not.toHaveBeenCalled();
@@ -609,7 +625,7 @@ describe("AuthProvider: recuperação verificada", () => {
     });
     await act(async () => {
       await expect(
-        result.current.updatePassword("test-new-password-only"),
+        result.current.updatePassword("Nova#Senha2"),
       ).rejects.toThrow("Sua sessão mudou");
     });
     expect(send).not.toHaveBeenCalled();
@@ -625,12 +641,12 @@ describe("AuthProvider: recuperação verificada", () => {
     });
     await act(async () => {
       await expect(
-        result.current.updatePassword("test-new-password-only"),
+        result.current.updatePassword("Nova#Senha2"),
       ).rejects.toThrow("senha diferente");
     });
     expect(result.current.isRecovery).toBe(true);
     await act(async () => {
-      await result.current.updatePassword("another-test-password");
+      await result.current.updatePassword("Mais#Senha7");
     });
     expect(result.current.isRecovery).toBe(false);
   });

@@ -330,10 +330,10 @@ describe("App: real account roles and authentication routes", () => {
     };
     const { rerender } = render(routed(initial, "/redefinir-senha"));
     fireEvent.change(screen.getByLabelText("Nova senha", { exact: true }), {
-      target: { value: "ficticia-senha-123" },
+      target: { value: "Ficticia#Senha8" },
     });
     fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
-      target: { value: "ficticia-senha-123" },
+      target: { value: "Ficticia#Senha8" },
     });
     fireEvent.submit(
       screen.getByLabelText("Nova senha", { exact: true }).closest("form")!,

@@ -9,19 +9,19 @@ beforeEach(() => {
   m.updateUser.mockResolvedValue({ error: null }); m.signOut.mockResolvedValue({ error: null }); m.resetPasswordForEmail.mockResolvedValue({ error: null });
 });
 it("updates only the verified account after validation", async () => {
-  await changeAccountPassword("a", "long-safe-password", "long-safe-password");
+  await changeAccountPassword("a", "Longa#Senha1", "Longa#Senha1");
   expect(m.getUser).toHaveBeenCalledWith("fixture-a");
-  expect(m.updateUser).toHaveBeenCalledWith({ password: "long-safe-password" });
+  expect(m.updateUser).toHaveBeenCalledWith({ password: "Longa#Senha1" });
 });
 it("rejects mismatched or short passwords before any mutation", async () => {
   await expect(changeAccountPassword("a", "short", "short")).rejects.toThrow();
-  await expect(changeAccountPassword("a", "long-safe-password", "different-password")).rejects.toThrow();
+  await expect(changeAccountPassword("a", "Longa#Senha1", "Outra#Senha6")).rejects.toThrow();
   expect(m.updateUser).not.toHaveBeenCalled();
 });
 it("rejects a changed session during remote verification", async () => {
   m.getSession.mockResolvedValueOnce({ data: { session: { user: { id: "a" }, access_token: "fixture-a" } }, error: null });
   m.getSession.mockResolvedValue({ data: { session: { user: { id: "b" }, access_token: "fixture-b" } }, error: null });
-  await expect(changeAccountPassword("a", "long-safe-password", "long-safe-password")).rejects.toThrow();
+  await expect(changeAccountPassword("a", "Longa#Senha1", "Longa#Senha1")).rejects.toThrow();
   expect(m.updateUser).not.toHaveBeenCalled();
 });
 it("binds other-session revocation to the captured token", async () => {

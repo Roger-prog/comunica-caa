@@ -12,8 +12,8 @@ it("reveals passwords on demand and prevents mismatched confirmation", () => {
   expect(password).toHaveAttribute("type", "password");
   fireEvent.click(screen.getByLabelText("Mostrar senhas"));
   expect(password).toHaveAttribute("type", "text");
-  fireEvent.change(password, { target: { value: "long-safe-password" } });
-  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), { target: { value: "different-password" } });
+  fireEvent.change(password, { target: { value: "Longa#Senha1" } });
+  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), { target: { value: "Outra#Senha6" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
   expect(screen.getByRole("alert")).toHaveTextContent(/não coincidem/);
   expect(m.changeAccountPassword).not.toHaveBeenCalled();
@@ -21,8 +21,8 @@ it("reveals passwords on demand and prevents mismatched confirmation", () => {
 it("clears credential fields after a successful update", async () => {
   render(<AccountSecurity user={user} />);
   fireEvent.click(screen.getByRole("button", { name: "Alterar senha" }));
-  fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "long-safe-password" } });
-  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), { target: { value: "long-safe-password" } });
+  fireEvent.change(screen.getByLabelText("Nova senha"), { target: { value: "Longa#Senha1" } });
+  fireEvent.change(screen.getByLabelText("Confirmar nova senha"), { target: { value: "Longa#Senha1" } });
   fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/Senha alterada/));
   fireEvent.click(screen.getByRole("button", { name: "Alterar senha" }));

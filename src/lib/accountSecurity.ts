@@ -1,5 +1,6 @@
 ﻿import { withPasswordUpdateToken } from "../auth/passwordMutation";
 import { supabase } from "./supabase";
+import { passwordProblem } from "../auth/passwordRules";
 
 export async function verifiedAccount(expectedId: string) {
   if (!supabase) throw new Error("Conexão com a conta indisponível.");
@@ -17,7 +18,8 @@ export async function verifiedAccount(expectedId: string) {
 }
 
 export async function changeAccountPassword(id: string, password: string, confirmation: string) {
-  if (password.length < 10) throw new Error("A senha deve ter pelo menos 10 caracteres.");
+  const weak = passwordProblem(password);
+  if (weak) throw new Error(weak);
   if (password !== confirmation) throw new Error("As senhas informadas não coincidem.");
   const { client, token } = await verifiedAccount(id);
   const { error } = await withPasswordUpdateToken(token, () => client.auth.updateUser({ password }));

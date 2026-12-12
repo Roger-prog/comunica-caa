@@ -85,10 +85,10 @@ function fillRegistration() {
     target: { value: "perfil@example.test" },
   });
   fireEvent.change(screen.getByLabelText("Senha", { exact: true }), {
-    target: { value: "test-only-password" },
+    target: { value: "Teste#Senha4" },
   });
   fireEvent.change(screen.getByLabelText("Confirmar senha"), {
-    target: { value: "test-only-password" },
+    target: { value: "Teste#Senha4" },
   });
   fireEvent.click(screen.getByRole("checkbox"));
 }
@@ -161,12 +161,12 @@ describe("Login", () => {
       target: { value: "perfil@example.test" },
     });
     fireEvent.change(screen.getByLabelText("Senha", { exact: true }), {
-      target: { value: "test-only-password" },
+      target: { value: "Teste#Senha4" },
     });
     await submitForm("E-mail");
     expect(mocks.signIn).toHaveBeenCalledExactlyOnceWith(
       "perfil@example.test",
-      "test-only-password",
+      "Teste#Senha4",
     );
     expect(
       screen.queryByText(/Confirme seu e-mail pelo link recebido/),
@@ -235,7 +235,7 @@ describe("Cadastro", () => {
     expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith(
       "Perfil fictício",
       "perfil@example.test",
-      "test-only-password",
+      "Teste#Senha4",
       true,
       "fonoaudiologo",
     );
@@ -254,7 +254,7 @@ describe("Cadastro", () => {
     expect(screen.getByLabelText("Registro profissional (se houver)")).not.toBeRequired();
     await submitForm("Nome");
     expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith(
-      "Perfil fictício", "perfil@example.test", "test-only-password", true, "fonoaudiologo",
+      "Perfil fictício", "perfil@example.test", "Teste#Senha4", true, "fonoaudiologo",
       { category: "Professor", registration: "" },
     );
   });
@@ -274,12 +274,12 @@ describe("Cadastro", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar minha conta" }));
     expect(mocks.signUp).not.toHaveBeenCalled();
     expect(password).toHaveAttribute("aria-invalid", "true");
-    expect(password).toHaveAccessibleDescription(/pelo menos 10 caracteres/);
+    expect(password).toHaveAccessibleDescription(/1 letra maiúscula/);
     expect(confirmation).toHaveAttribute("aria-invalid", "true");
     expect(confirmation).toHaveAccessibleDescription(/não coincidem/);
 
     fireEvent.change(email, { target: { value: "perfil@example.test" } });
-    fireEvent.change(password, { target: { value: "test-only-password" } });
+    fireEvent.change(password, { target: { value: "Teste#Senha4" } });
     for (const field of [email, password, confirmation]) {
       expect(field).not.toHaveAttribute("aria-invalid");
     }
@@ -398,14 +398,14 @@ describe("RedefinirSenha", () => {
     mocks.signOut.mockRejectedValueOnce(new Error("private diagnostic"));
     mount(<RedefinirSenha />);
     fireEvent.change(screen.getByLabelText("Nova senha", { exact: true }), {
-      target: { value: "updated-test-password" },
+      target: { value: "Atual#Senha3" },
     });
     fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
-      target: { value: "updated-test-password" },
+      target: { value: "Atual#Senha3" },
     });
     await submitForm("Nova senha");
     expect(mocks.updatePassword).toHaveBeenCalledExactlyOnceWith(
-      "updated-test-password",
+      "Atual#Senha3",
     );
     expect(screen.getByRole("status")).toHaveTextContent("Senha atualizada");
     expect(
@@ -435,10 +435,10 @@ describe("RedefinirSenha", () => {
     mocks.isRecovery = true;
     mount(<RedefinirSenha />);
     fireEvent.change(screen.getByLabelText("Nova senha", { exact: true }), {
-      target: { value: "updated-test-password" },
+      target: { value: "Atual#Senha3" },
     });
     fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
-      target: { value: "different-password" },
+      target: { value: "Outra#Senha6" },
     });
     await submitForm("Nova senha");
     expect(mocks.updatePassword).not.toHaveBeenCalled();
@@ -452,14 +452,14 @@ describe("RedefinirSenha", () => {
     mocks.isRecovery = true;
     mount(<RedefinirSenha />);
     fireEvent.change(screen.getByLabelText("Nova senha", { exact: true }), {
-      target: { value: "updated-test-password" },
+      target: { value: "Atual#Senha3" },
     });
     fireEvent.change(screen.getByLabelText("Confirmar nova senha"), {
-      target: { value: "updated-test-password" },
+      target: { value: "Atual#Senha3" },
     });
     await submitForm("Nova senha");
     expect(mocks.updatePassword).toHaveBeenCalledExactlyOnceWith(
-      "updated-test-password",
+      "Atual#Senha3",
     );
     expect(screen.getByRole("status")).toHaveTextContent("Senha atualizada");
   });

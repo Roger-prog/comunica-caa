@@ -1,3 +1,4 @@
+import { PASSWORD_HELP } from "./passwordRules";
 /** Never expose server diagnostics, credentials or tokens in the interface. */
 export function authErrorMessage(error: unknown): string {
   const detail =
@@ -40,7 +41,7 @@ export function authErrorMessage(error: unknown): string {
     case "over_request_rate_limit":
       return "Muitas tentativas em pouco tempo. Aguarde alguns minutos antes de tentar novamente.";
     case "weak_password":
-      return "Escolha uma senha mais forte, com pelo menos 10 caracteres.";
+      return "Escolha uma senha mais forte. " + PASSWORD_HELP;
     case "signup_disabled":
       return "O cadastro está indisponível no momento. Contate o administrador do sistema.";
     case "user_already_exists":

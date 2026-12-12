@@ -25,6 +25,8 @@ export async function lookupEmailDomain(
 export class SignupEmailError extends Error {
   static from(cause: unknown): SignupEmailError | null {
     if (!cause || typeof cause !== "object" || !("code" in cause)) return null;
+    if (cause.code === "user_already_exists" || cause.code === "email_exists")
+      return new SignupEmailError("Já existe uma conta com este e-mail. Entre na sua conta ou use Esqueci minha senha.");
     if (cause.code === "email_address_invalid")
       return new SignupEmailError("Informe um e-mail válido.");
     if (cause.code === "email_address_not_authorized")

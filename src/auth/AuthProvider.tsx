@@ -1,3 +1,4 @@
+import { passwordProblem } from "./passwordRules";
 import {forgetDevice} from "../offline/session";
 import { clearProfessionalCache } from "../offline/professionalCache";
 import {
@@ -361,8 +362,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ): Promise<SignUpResult> => {
       const client = requireClient();
       validateProfileInput(nome, consent, role);
-      if (password.length < 10)
-        throw new Error("A senha deve ter pelo menos 10 caracteres.");
+      const weak = passwordProblem(password);
+      if (weak) throw new Error(weak);
       authIntent.current++;
       callbackInvalid.current = false;
       setAuthError(null);
@@ -382,6 +383,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           },
         });
         if (error) throw error;
+        // With e-mail confirmation on, Auth answers an existing address with a
+        // placeholder user that has no identities instead of an error.
+        if (!data.session && data.user?.identities?.length === 0)
+          throw { code: "user_already_exists" };
         return data.session && data.session.user.email_confirmed_at
           ? "signed-in"
           : "confirmation-required";
@@ -446,8 +451,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(
           "Abra um link válido de recuperação recebido por e-mail para redefinir sua senha.",
         );
-      if (password.length < 10)
-        throw new Error("A senha deve ter pelo menos 10 caracteres.");
+      const weak = passwordProblem(password);
+      if (weak) throw new Error(weak);
       setAuthError(null);
       try {
         const verified = await client.auth.getUser(current.access_token);

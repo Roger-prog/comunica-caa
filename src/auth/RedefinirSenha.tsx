@@ -1,3 +1,4 @@
+import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, PASSWORD_HELP, passwordProblem } from "./passwordRules";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthProvider";
@@ -23,8 +24,9 @@ export function RedefinirSenha() {
     event.preventDefault();
     if (busy || !isRecovery || !session?.user.id || isMock) return;
     setError(null);
-    if (password.length < 10) {
-      setError("A senha deve ter pelo menos 10 caracteres.");
+    const weak = passwordProblem(password);
+    if (weak) {
+      setError(weak);
       return;
     }
     if (password !== confirmation) {
@@ -110,15 +112,15 @@ export function RedefinirSenha() {
             id="new-password"
             autoComplete="new-password"
             required
-            minLength={10}
-            maxLength={128}
+            minLength={MIN_PASSWORD_LENGTH}
+            maxLength={MAX_PASSWORD_LENGTH}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             disabled={busy}
             aria-describedby="new-password-requirements"
           />
           <p id="new-password-requirements" className="text-xs text-stone-500">
-            Use pelo menos 10 caracteres.
+            {PASSWORD_HELP}
           </p>
           <label
             htmlFor="new-password-confirmation"
@@ -130,8 +132,8 @@ export function RedefinirSenha() {
             id="new-password-confirmation"
             autoComplete="new-password"
             required
-            minLength={10}
-            maxLength={128}
+            minLength={MIN_PASSWORD_LENGTH}
+            maxLength={MAX_PASSWORD_LENGTH}
             subject="confirmação da senha"
             value={confirmation}
             onChange={(event) => setConfirmation(event.target.value)}
