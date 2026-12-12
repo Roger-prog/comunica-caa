@@ -40,7 +40,7 @@ function listed(domain: string, list: Set<string>) {
 /** Returns the message for a blocked domain, or null when it may be used. */
 export function blockedEmailDomain(domain: string): string | null {
   if (listed(domain, EXAMPLE))
-    return "Este é um endereço de exemplo. Informe o seu e-mail de verdade.";
+    return "Informe um e-mail válido.";
   if (listed(domain, DISPOSABLE))
     return "E-mails temporários não são aceitos. Use um e-mail que você continue acessando.";
   return null;

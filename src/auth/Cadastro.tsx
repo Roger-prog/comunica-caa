@@ -54,7 +54,7 @@ export function Cadastro() {
   const emailFormatError = !normalizedEmail
     ? "Informe seu e-mail."
     : normalizedEmail.length > 254 || !EMAIL_PATTERN.test(normalizedEmail)
-      ? "Informe um e-mail válido, como voce@exemplo.com."
+      ? "Informe um e-mail válido."
       : null;
   const domain = emailFormatError
     ? null
