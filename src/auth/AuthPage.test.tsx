@@ -288,7 +288,7 @@ describe("Cadastro", () => {
   });
 
   it.each([
-    ["alguem@exemplo.com", "endereço de exemplo"],
+    ["alguem@exemplo.com", "Informe um e-mail válido"],
     ["alguem@mailinator.com", "temporários não são aceitos"],
   ])("refuses %s without asking the server", async (address, message) => {
     mount(<Cadastro />);
